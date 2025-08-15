@@ -119,3 +119,27 @@ export interface Homework {
   status: 'assigned' | 'in_progress' | 'done' | 'skipped';
   progress_note?: string;
 }
+
+export interface Consents {
+  id: string;
+  couple_id: string;
+  user_id: string;
+  share_with_partner: boolean;
+  share_with_coach: boolean;
+  allow_raw_text: boolean;
+  allow_palmistry: boolean;
+  allow_astrology: boolean;
+  allow_numerology: boolean;
+  share_media_with_coach: boolean;
+  updated_at: string;
+}
+
+export interface Message {
+  id: string;
+  couple_id: string;
+  from_role: 'partner' | 'coach';
+  user_id?: string;
+  body: string;
+  is_private_to_coach: boolean;
+  created_at: string;
+}
