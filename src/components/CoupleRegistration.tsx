@@ -370,3 +370,5 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
   return null;
 };
+
+export default CoupleRegistration
