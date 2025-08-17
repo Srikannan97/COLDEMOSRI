@@ -1,0 +1,22 @@
+[build]
+  builder = "nixpacks"
+  buildCommand = "npm run build"
+
+[deploy]
+  startCommand = "npm run preview"
+  restartPolicyType = "on_failure"
+  restartPolicyMaxRetries = 3
+
+[env]
+  NODE_ENV = "production"
+
+[[services]]
+  name = "heartconnect-therapy-portal"
+  
+  [services.healthcheck]
+    path = "/"
+    timeout = 100
+    interval = 300
+    
+  [services.variables]
+    PORT = "4173"
