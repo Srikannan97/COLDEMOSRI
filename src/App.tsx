@@ -7,7 +7,7 @@ import CouplesLanding from './components/couples/CouplesLanding';
 import CoachesLanding from './components/coaches/CoachesLanding';
 import CoupleRegistration from './components/couples/CoupleRegistration';
 import ConsentManagement from './components/ConsentManagement';
-import CouplesDashboard from './components/couples/CouplesDashboard';
+import CouplesDashboard from './components/CouplesDashboard';
 import AssessmentModule from './components/assessment/AssessmentModule';
 import CoachLogin from './components/auth/CoachLogin';
 import CoachDashboard from './components/coach/CoachDashboard';
