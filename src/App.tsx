@@ -6,7 +6,7 @@ import AuthGuard from './components/auth/AuthGuard';
 import CouplesLanding from './components/couples/CouplesLanding';
 import CoachesLanding from './components/coaches/CoachesLanding';
 import CoupleRegistration from './components/couples/CoupleRegistration';
-import ConsentManagement from './components/couples/ConsentManagement';
+import ConsentManagement from './components/ConsentManagement';
 import CouplesDashboard from './components/couples/CouplesDashboard';
 import AssessmentModule from './components/assessment/AssessmentModule';
 import CoachLogin from './components/auth/CoachLogin';
