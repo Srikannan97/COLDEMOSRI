@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { database } from '../../lib/database';
+import * as database from '../../lib/database';
 import { Users, AlertTriangle, TrendingUp, Calendar, LogOut, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 
