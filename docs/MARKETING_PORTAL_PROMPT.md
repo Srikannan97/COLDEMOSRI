@@ -31,71 +31,49 @@ PoojaBharat HeartConnect Complete Ecosystem:
 
 ---
 
-## **💰 BUSINESS MODULE & PRICING SYSTEM**
+## **🎯 54-POINT CLIENT DISCOVERY FRAMEWORK**
 
-### **🎯 Credit-Based Business Model:**
+### **🧠 Complete Customer Discovery Database (CDD):**
 
-**Free Tier (All Users):**
-```typescript
-interface FreeTierAccess {
-  therapy_portal: 'unlimited';           // Full coaching tools access
-  marketing_portal: {
-    crm_customers: 10;                   // Basic customer management
-    basic_invoicing: true;               // GST-compliant billing
-    team_members: 5;                     // Small team collaboration
-    email_campaigns: 'limited';         // Basic email marketing
-    ai_products: 1;                      // ONE free AI-generated product
-  };
-}
+**Revolutionary Business Positioning:**
+```sql
+client_discovery_profiles -- Complete business framework
+├── ideal_client (text)              -- "Couples struggling with communication"
+├── biggest_result (text)            -- "Transformed relationship in 8 weeks"
+├── biggest_problem (text)           -- "Feeling disconnected and misunderstood"
+├── quickest_timeframe (text)        -- "See improvement in first 2 sessions"
+├── without_actions (text[])         -- 7 consequences of inaction
+├── foundational_beliefs (jsonb)     -- 3 core relationship principles
+├── belief_explanations (jsonb)      -- Detailed belief justifications
+├── what_people_do_wrong (jsonb)     -- 5 common relationship mistakes
+├── required_actions (jsonb)         -- 5 essential steps for success
+├── big_key (text)                   -- "Communication is a learnable skill"
+├── big_benefit (text)               -- "Lifetime of deeper connection"
+├── case_studies (jsonb)             -- 4 detailed success transformations
+├── free_gifts (text[])              -- Lead magnets and value-adds
+├── client_conflicts (text[])        -- 7 internal struggles clients face
+├── unique_benefits (text[])         -- 6 value propositions vs competitors
+├── had_enough_of (text[])           -- 5 frustrations driving action
+├── things_to_gain (text[])          -- 7 positive outcome motivators
+├── pains_frustrations (text[])      -- 7 emotional pain points
+├── long_term_effects (text[])       -- 5 long-term consequences
+├── monetary_consequences (text[])   -- Financial impact of relationship problems
+├── most_dreaded_consequence (text)  -- Ultimate fear (divorce, loneliness)
+├── method_name (text)               -- "The HeartConnect Method"
+├── method_modules (jsonb)           -- 5 framework components
+├── bad_advice_items (jsonb)         -- 5 objections and responses
+├── client_sayings (jsonb)           -- 10 actual client testimonials
+├── tried_before (text[])            -- 5 failed previous attempts
+├── progress_stages (jsonb)          -- 4 transformation stages
+└── personal_story (text)            -- Coach's compelling origin story
 ```
 
-**Professional Tier:**
-```typescript
-interface ProfessionalTierAccess {
-  therapy_portal: 'unlimited';           // Full coaching tools
-  marketing_portal: {
-    crm_customers: 'unlimited';          // Complete CRM system
-    advanced_invoicing: true;            // Multi-currency, advanced features
-    team_members: 'unlimited';           // Large team management
-    ai_products: 'unlimited';            // All AI agents available
-    additional_modules: Module[];        // Industry-specific modules
-  };
-  pricing: {
-    monthly: 47;                         // AUD per additional AI product
-    currency: 'AUD';                     // Australian market focus
-    payment_methods: ['Stripe', 'Bank Transfer'];
-  };
-}
-```
-
-**Available Business Modules:**
-```typescript
-interface BusinessModules {
-  // CORE MODULES (Always Free)
-  core: ['CRM', 'Invoicing', 'Team Management', 'Basic Analytics'];
-  
-  // AI MODULES (1 Free, $47 AUD each additional)
-  ai_agents: [
-    'AI Marketing Agent',              // Complete content creation
-    'AI Sales Agent',                  // Lead qualification & follow-up  
-    'eBook Generation Agent',          // Professional book creation
-    'Webinar Automation Agent',        // EverWebinar-style delivery
-    'Social Media Agent',              // Multi-platform content
-    'Email Marketing Agent'            // Campaign automation
-  ];
-  
-  // INDUSTRY MODULES (Professional Tier)
-  industry_specific: [
-    'Healthcare & Medical Practice',    // Patient management
-    'Legal & Law Firm',                // Case and client management
-    'Real Estate & Property',          // Listings and transactions
-    'Education & Training',            // Student and course management
-    'Event Planning & Management',     // Venue and vendor coordination
-    'Manufacturing & Production',      // Inventory and quality control
-    'Fitness & Personal Training',     // Client programs and nutrition
-  ];
-}
-```
+**AI Auto-Complete Discovery:**
+- **Input:** Basic service description (2 minutes)
+- **AI Processing:** Generates complete 54-point framework (30 seconds)
+- **Output:** Professional business positioning ready for marketing
+- **Customization:** Edit and refine any generated element
+- **Integration:** Feeds into webinar slides, emails, social content
 
 ## **🗄️ SHARED DATABASE SCHEMA**
 
