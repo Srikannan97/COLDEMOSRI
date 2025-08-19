@@ -278,6 +278,12 @@ npm install
 cp .env.example .env
 # Add your Supabase credentials to .env
 
+# 4. Configure Server-Side Environment Variables
+# In Railway dashboard, add these SECURE variables:
+# RESEND_API_KEY=your_resend_api_key
+# OPENAI_API_KEY=your_openai_api_key (optional)
+# ANTHROPIC_API_KEY=your_anthropic_api_key (optional)
+
 # 4. Start Development
 npm run dev
 ```

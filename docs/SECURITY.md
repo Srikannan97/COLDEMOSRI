@@ -11,9 +11,13 @@ Any environment variable prefixed with `VITE_` is **exposed to the browser** and
 - `VITE_SUPABASE_ANON_KEY` - Anonymous key (designed to be public)
 - `VITE_APP_NAME` - Public app name
 - `VITE_APP_URL` - Public app URL
+- `VITE_EMAIL_SERVICE_URL` - Public Supabase function endpoint
+- `VITE_MARKETING_PORTAL_URL` - Public marketing portal URL
 
 ### **❌ NEVER use VITE_ prefix for:**
 - Service role keys
+- AI API keys (OpenAI, Anthropic, etc.)
+- Email service API keys (Resend, SendGrid, etc.)
 - API secrets
 - Database passwords
 - JWT secrets

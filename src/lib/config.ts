@@ -14,8 +14,9 @@ export const publicConfig = {
   },
   app: {
     name: import.meta.env.VITE_APP_NAME || 'HeartConnect Therapy Portal',
-    url: import.meta.env.VITE_APP_URL || 'https://localhost:3000',
+    url: import.meta.env.VITE_APP_URL || 'https://connect.poojabharat.com',
     marketingPortalUrl: import.meta.env.VITE_MARKETING_PORTAL_URL || 'https://support.poojabharat.com',
+    emailServiceUrl: import.meta.env.VITE_EMAIL_SERVICE_URL,
   },
   // User role configuration (emails are public info)
   auth: {

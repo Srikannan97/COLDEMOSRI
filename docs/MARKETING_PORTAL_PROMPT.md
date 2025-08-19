@@ -466,13 +466,17 @@ VITE_SUPABASE_URL=https://jfjxamnnmsleiozzuccj.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQwMTUyNTEsImV4cCI6MjA2OTU5MTI1MX0.0hUoytXUMmknot5CDu-9EymlndBraAfBU-bLgGuEsb4
 
 # 2. Marketing portal specific environment variables
-VITE_MARKETING_PORTAL_URL=https://support.poojabharat.com
+VITE_APP_URL=https://support.poojabharat.com
 VITE_THERAPY_PORTAL_URL=https://connect.poojabharat.com
-VITE_EMAIL_SERVICE_URL=your-email-service
-VITE_AI_CONTENT_API=your-ai-api-key
+VITE_EMAIL_SERVICE_URL=https://jfjxamnnmsleiozzuccj.supabase.co/functions/v1/send-contact-email
+
+# SERVER-SIDE ONLY (No VITE_ prefix - SECURE)
+OPENAI_API_KEY=your-openai-api-key-server-side-only
+ANTHROPIC_API_KEY=your-anthropic-api-key-server-side-only
+RESEND_API_KEY=your-resend-api-key-server-side-only
 
 # 3. Deployment configuration  
-RAILWAY_MARKETING_DOMAIN=support.poojabharat.com
+RAILWAY_CUSTOM_DOMAIN=support.poojabharat.com
 ```
 
 ### **🔄 Shared Authentication Context:**
