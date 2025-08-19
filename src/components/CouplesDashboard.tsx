@@ -124,6 +124,22 @@ const CouplesDashboard: React.FC = () => {
               </div>
             </div>
             <div className="flex items-center gap-4">
+              {/* NEW: Portal switcher for coaches */}
+              {(['coach', 'admin'].includes(user.role)) && (
+                <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+                  <div className="flex items-center gap-2 bg-white dark:bg-gray-800 px-3 py-2 rounded-md shadow-sm">
+                    <Heart className="h-4 w-4 text-teal-600" />
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">Therapy Portal</span>
+                  </div>
+                  <a 
+                    href="https://support.poojabharat.com"
+                    className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-white dark:hover:bg-gray-800 transition-colors"
+                  >
+                    <TrendingUp className="h-4 w-4 text-gray-600" />
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Marketing Portal</span>
+                  </a>
+                </div>
+              )}
               <div className="flex items-center gap-2 text-sm">
                 <User className="h-4 w-4 text-gray-500" />
                 <span className="text-gray-600 dark:text-gray-400">

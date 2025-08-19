@@ -27,10 +27,10 @@ const CoachesLanding: React.FC = () => {
             </div>
             <div className="flex items-center gap-4">
               <button
-                onClick={() => navigate('/')}
+                onClick={() => window.location.href = 'https://connect.poojabharat.com'}
                 className="text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium"
               >
-                Couples Portal
+                Therapy Portal
               </button>
               <button
                 onClick={() => navigate('/coach/login')}
