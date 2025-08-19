@@ -80,6 +80,7 @@ const Resources = () => {
       icon: Play,
       readTime: '15 min watch',
       category: 'Intimacy',
+     path: '/resources/emotional-intimacy-guide',
       difficulty: 'Beginner',
       rating: 4.6
     },
@@ -122,6 +123,7 @@ const Resources = () => {
       icon: BookOpen,
       readTime: '10 min read',
       category: 'Research',
+     path: '/resources/science-of-love',
       difficulty: 'Intermediate',
       rating: 4.5
     },
@@ -132,6 +134,7 @@ const Resources = () => {
       icon: Heart,
       readTime: '15 min setup',
       category: 'Gratitude',
+     path: '/resources/daily-appreciation',
       difficulty: 'Beginner',
       rating: 4.7
     },
@@ -142,6 +145,7 @@ const Resources = () => {
       icon: Heart,
       readTime: '9 min read',
       category: 'Trust',
+     path: '/resources/emotional-safety',
       difficulty: 'Intermediate',
       rating: 4.9
     },
@@ -152,18 +156,9 @@ const Resources = () => {
       icon: Users,
       readTime: '30 min exercise',
       category: 'Conflict Resolution',
+     path: '/resources/conflict-toolkit',
       difficulty: 'Advanced',
       rating: 4.6
-    },
-    {
-      type: 'Video',
-      title: 'Date Night Ideas That Actually Connect You',
-      description: 'Move beyond dinner and movies with creative date ideas designed to deepen your bond.',
-      icon: Star,
-      readTime: '8 min watch',
-      category: 'Connection',
-      difficulty: 'Beginner',
-      rating: 4.4
     },
     {
       type: 'Article',
@@ -172,6 +167,7 @@ const Resources = () => {
       icon: TrendingUp,
       readTime: '15 min read',
       category: 'Trust',
+     path: '/resources/trust-after-betrayal',
       difficulty: 'Advanced',
       rating: 4.8
     },
@@ -182,18 +178,9 @@ const Resources = () => {
       icon: Target,
       readTime: '45 min exercise',
       category: 'Financial',
+     path: '/resources/financial-alignment',
       difficulty: 'Intermediate',
       rating: 4.5
-    },
-    {
-      type: 'Video',
-      title: 'Mindful Communication Techniques',
-      description: 'Learn mindfulness practices that improve listening, empathy, and emotional regulation.',
-      icon: Lightbulb,
-      readTime: '20 min watch',
-      category: 'Mindfulness',
-      difficulty: 'Intermediate',
-      rating: 4.7
     },
     {
       type: 'Article',
@@ -202,6 +189,7 @@ const Resources = () => {
       icon: Heart,
       readTime: '11 min read',
       category: 'Long-Distance',
+     path: '/resources/long-distance-relationships',
       difficulty: 'Intermediate',
       rating: 4.6
     },
@@ -212,6 +200,29 @@ const Resources = () => {
       icon: BookOpen,
       readTime: '35 min exercise',
       category: 'Boundaries',
+     path: '/resources/boundaries-assessment',
+     difficulty: 'Advanced',
+     rating: 4.8
+   },
+   {
+     type: 'Video',
+     title: 'Love Languages in Action: Real Relationship Examples',
+     description: 'See how understanding love languages transforms relationship dynamics with real couple stories and examples.',
+     icon: Star,
+     readTime: '12 min watch',
+     category: 'Love Languages',
+     path: '/resources/love-languages-guide',
+     difficulty: 'Beginner',
+     rating: 4.8
+   },
+   {
+     type: 'Video',
+     title: 'Mindful Communication Techniques',
+     description: 'Learn mindfulness practices that improve listening, empathy, and emotional regulation with 6 interactive techniques.',
+     icon: Lightbulb,
+     readTime: '20 min watch',
+     category: 'Mindfulness',
+     path: '/resources/mindful-communication',
       difficulty: 'Advanced',
       rating: 4.8
     }
