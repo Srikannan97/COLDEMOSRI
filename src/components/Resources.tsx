@@ -85,6 +85,28 @@ const Resources = () => {
     },
     {
       type: 'Video',
+      title: 'Date Night Ideas That Actually Connect You',
+      description: 'Move beyond dinner and movies with creative date ideas designed to deepen your bond with 20+ research-backed activities.',
+      icon: Calendar,
+      readTime: '8 min watch',
+      category: 'Connection',
+      path: '/resources/date-night-ideas',
+      difficulty: 'Beginner',
+      rating: 4.4
+    },
+    {
+      type: 'Video',
+      title: 'Mindful Communication Techniques',
+      description: 'Learn mindfulness practices that improve listening, empathy, and emotional regulation with 6 interactive techniques.',
+      icon: Lightbulb,
+      readTime: '20 min watch',
+      category: 'Mindfulness',
+      path: '/resources/mindful-communication',
+      difficulty: 'Intermediate',
+      rating: 4.7
+    },
+    {
+      type: 'Video',
       title: 'Love Languages in Action: Real Relationship Examples',
       description: 'See how understanding love languages can transform your relationship dynamics with real couple stories.',
       icon: Play,

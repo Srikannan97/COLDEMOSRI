@@ -25,6 +25,8 @@ import ConflictResolutionToolkit from './components/worksheets/ConflictResolutio
 import BoundariesAssessment from './components/worksheets/BoundariesAssessment';
 import FinancialValuesAlignment from './components/worksheets/FinancialValuesAlignment';
 import EmotionalIntimacyGuide from './components/videos/EmotionalIntimacyGuide';
+import DateNightIdeasGuide from './components/videos/DateNightIdeasGuide';
+import MindfulCommunicationGuide from './components/videos/MindfulCommunicationGuide';
 import LoveLanguagesGuide from './components/videos/LoveLanguagesGuide';
 
 function App() {
@@ -94,6 +96,8 @@ function App() {
               <Route path="/resources/boundaries-assessment" element={<BoundariesAssessment />} />
               <Route path="/resources/financial-alignment" element={<FinancialValuesAlignment />} />
               <Route path="/resources/emotional-intimacy-guide" element={<EmotionalIntimacyGuide />} />
+              <Route path="/resources/date-night-ideas" element={<DateNightIdeasGuide />} />
+              <Route path="/resources/mindful-communication" element={<MindfulCommunicationGuide />} />
               <Route path="/resources/love-languages-guide" element={<LoveLanguagesGuide />} />
 
               {/* Catch all - redirect to landing */}
