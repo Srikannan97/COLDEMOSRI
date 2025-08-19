@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { 
   Heart, 
   Users, 
@@ -13,65 +15,109 @@ import {
   CheckCircle,
   AlertTriangle,
   User,
-  LogOut
+  LogOut,
+  Play,
+  BarChart3
 } from 'lucide-react';
+import MonitoringDashboard from './couples/MonitoringDashboard';
+import ActionDashboard from './couples/ActionDashboard';
+import * as database from '../lib/database';
 
-interface CouplesDashboardProps {
-  coupleId: string;
-  partnerLabel: 'A' | 'B';
-  onLogout: () => void;
-}
+const CouplesDashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
+  const [activeTab, setActiveTab] = useState('monitoring');
+  const [coupleData, setCoupleData] = useState<any>(null);
+  const [partnerLabel, setPartnerLabel] = useState<'A' | 'B'>('A');
+  const [isLoading, setIsLoading] = useState(true);
 
-const CouplesDashboard: React.FC<CouplesDashboardProps> = ({ coupleId, partnerLabel, onLogout }) => {
-  const [activeTab, setActiveTab] = useState('overview');
+  useEffect(() => {
+    if (user) {
+      loadCoupleData();
+    }
+  }, [user]);
 
-  // Mock data - in real app, this would come from API
-  const mockData = {
-    partnerName: partnerLabel === 'A' ? 'Sarah' : 'Michael',
-    otherPartnerName: partnerLabel === 'A' ? 'Michael' : 'Sarah',
-    assessmentComplete: partnerLabel === 'A' ? true : false,
-    otherAssessmentComplete: partnerLabel === 'A' ? false : true,
-    domainScores: [
-      { domain: 'Communication', myScore: 78, partnerScore: 65, gap: 13 },
-      { domain: 'Trust', myScore: 85, partnerScore: 82, gap: 3 },
-      { domain: 'Conflict Resolution', myScore: 60, partnerScore: 70, gap: 10 },
-      { domain: 'Intimacy', myScore: 72, partnerScore: 75, gap: 3 },
-      { domain: 'Time Together', myScore: 68, partnerScore: 71, gap: 3 },
-    ],
-    riskIndex: 32,
-    upcomingSessions: [
-      { id: 1, title: 'Communication Workshop', date: '2025-01-15', time: '2:00 PM' },
-      { id: 2, title: 'Individual Check-in', date: '2025-01-18', time: '10:00 AM' },
-    ]
+  const loadCoupleData = async () => {
+    if (!user) return;
+
+    try {
+      // Get couple information for current user
+      const { data: member, error } = await database.supabase
+        .from('couple_members')
+        .select(`
+          couple_id,
+          label,
+          couples (
+            id,
+            pair_code,
+            created_at
+          )
+        `)
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) throw error;
+
+      setCoupleData(member.couples);
+      setPartnerLabel(member.label);
+    } catch (error) {
+      console.error('Failed to load couple data:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      navigate('/');
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
   };
 
   const navigation = [
-    { id: 'overview', label: 'Overview', icon: TrendingUp },
-    { id: 'assessment', label: 'Assessment', icon: Target },
-    { id: 'insights', label: 'Insights', icon: BookOpen },
-    { id: 'sessions', label: 'Sessions', icon: Calendar },
-    { id: 'messages', label: 'Messages', icon: MessageCircle },
-    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'monitoring', label: 'Insights & Analytics', icon: BarChart3, description: 'View your relationship analysis' },
+    { id: 'action', label: 'Tasks & Messages', icon: Play, description: 'Complete tasks and chat with coaches' },
+    { id: 'assessment', label: 'Assessment', icon: Target, description: 'Take or retake relationship assessment' },
+    { id: 'spiritual', label: 'Spiritual Insights', icon: BookOpen, description: 'Optional palmistry, astrology, numerology' },
+    { id: 'sessions', label: 'Sessions', icon: Calendar, description: 'Schedule and manage therapy sessions' },
+    { id: 'settings', label: 'Settings', icon: Settings, description: 'Privacy and account preferences' },
   ];
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-teal-600 rounded-full flex items-center justify-center animate-pulse mx-auto mb-4">
+            <Heart className="h-8 w-8 text-white" />
+          </div>
+          <p className="text-gray-600 dark:text-gray-400">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+      <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-2">
               <Heart className="h-8 w-8 text-teal-600" />
-              <span className="text-xl font-bold text-gray-900">Couple Insights</span>
+              <span className="text-xl font-bold text-gray-900 dark:text-white">HeartConnect</span>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm">
                 <User className="h-4 w-4 text-gray-500" />
-                <span className="text-gray-600">Partner {partnerLabel} - {mockData.partnerName}</span>
+                <span className="text-gray-600 dark:text-gray-400">
+                  Partner {partnerLabel} - {user?.profile?.first_name || 'User'}
+                </span>
               </div>
               <button
-                onClick={onLogout}
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                onClick={handleLogout}
+                className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors duration-200"
               >
                 <LogOut className="h-4 w-4" />
                 Logout
@@ -85,20 +131,23 @@ const CouplesDashboard: React.FC<CouplesDashboardProps> = ({ coupleId, partnerLa
         <div className="grid lg:grid-cols-4 gap-8">
           {/* Sidebar Navigation */}
           <div className="lg:col-span-1">
-            <nav className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+            <nav className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
               <ul className="space-y-2">
-                {navigation.map(({ id, label, icon: Icon }) => (
+                {navigation.map(({ id, label, icon: Icon, description }) => (
                   <li key={id}>
                     <button
                       onClick={() => setActiveTab(id)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                      className={`w-full flex items-start gap-3 px-4 py-3 rounded-lg transition-all duration-200 text-left ${
                         activeTab === id
-                          ? 'bg-teal-50 text-teal-600 border border-teal-200'
-                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                          ? 'bg-teal-50 dark:bg-teal-900/20 text-teal-600 border border-teal-200 dark:border-teal-800'
+                          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white'
                       }`}
                     >
-                      <Icon className="h-5 w-5" />
-                      {label}
+                      <Icon className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <div className="font-medium">{label}</div>
+                        <div className="text-xs opacity-75">{description}</div>
+                      </div>
                     </button>
                   </li>
                 ))}
@@ -108,168 +157,44 @@ const CouplesDashboard: React.FC<CouplesDashboardProps> = ({ coupleId, partnerLa
 
           {/* Main Content */}
           <div className="lg:col-span-3">
-            {activeTab === 'overview' && (
-              <div className="space-y-8">
-                {/* Assessment Status */}
-                <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                  <h2 className="text-2xl font-semibold text-gray-900 mb-6">Assessment Progress</h2>
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div className={`p-6 rounded-xl ${mockData.assessmentComplete ? 'bg-green-50 border border-green-200' : 'bg-amber-50 border border-amber-200'}`}>
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                          mockData.assessmentComplete ? 'bg-green-600' : 'bg-amber-600'
-                        }`}>
-                          {mockData.assessmentComplete ? (
-                            <CheckCircle className="h-5 w-5 text-white" />
-                          ) : (
-                            <Clock className="h-5 w-5 text-white" />
-                          )}
-                        </div>
-                        <h3 className="font-semibold text-gray-900">Your Assessment</h3>
-                      </div>
-                      <p className={`text-sm ${mockData.assessmentComplete ? 'text-green-700' : 'text-amber-700'}`}>
-                        {mockData.assessmentComplete ? 'Complete' : 'In Progress - 7 of 20 questions remaining'}
-                      </p>
-                    </div>
+            {activeTab === 'monitoring' && coupleData && (
+              <MonitoringDashboard coupleId={coupleData.id} partnerLabel={partnerLabel} />
+            )}
 
-                    <div className={`p-6 rounded-xl ${mockData.otherAssessmentComplete ? 'bg-green-50 border border-green-200' : 'bg-amber-50 border border-amber-200'}`}>
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                          mockData.otherAssessmentComplete ? 'bg-green-600' : 'bg-amber-600'
-                        }`}>
-                          {mockData.otherAssessmentComplete ? (
-                            <CheckCircle className="h-5 w-5 text-white" />
-                          ) : (
-                            <Clock className="h-5 w-5 text-white" />
-                          )}
-                        </div>
-                        <h3 className="font-semibold text-gray-900">{mockData.otherPartnerName}'s Assessment</h3>
-                      </div>
-                      <p className={`text-sm ${mockData.otherAssessmentComplete ? 'text-green-700' : 'text-amber-700'}`}>
-                        {mockData.otherAssessmentComplete ? 'Complete' : 'Waiting for completion'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {!(mockData.assessmentComplete && mockData.otherAssessmentComplete) && (
-                    <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-                      <p className="text-sm text-blue-700">
-                        💡 Your complete relationship report will be available once both partners finish their assessments.
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Quick Stats */}
-                {mockData.assessmentComplete && mockData.otherAssessmentComplete && (
-                  <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                    <h2 className="text-2xl font-semibold text-gray-900 mb-6">Relationship Overview</h2>
-                    <div className="grid md:grid-cols-3 gap-6 mb-6">
-                      <div className="text-center p-6 bg-teal-50 rounded-xl">
-                        <div className="text-3xl font-bold text-teal-600 mb-2">
-                          {Math.round(mockData.domainScores.reduce((sum, d) => sum + (d.myScore + d.partnerScore) / 2, 0) / mockData.domainScores.length)}
-                        </div>
-                        <div className="text-sm text-gray-600">Overall Compatibility</div>
-                      </div>
-                      <div className="text-center p-6 bg-rose-50 rounded-xl">
-                        <div className="text-3xl font-bold text-rose-600 mb-2">{mockData.riskIndex}</div>
-                        <div className="text-sm text-gray-600">Risk Index</div>
-                      </div>
-                      <div className="text-center p-6 bg-amber-50 rounded-xl">
-                        <div className="text-3xl font-bold text-amber-600 mb-2">
-                          {Math.round(mockData.domainScores.reduce((sum, d) => sum + d.gap, 0) / mockData.domainScores.length)}
-                        </div>
-                        <div className="text-sm text-gray-600">Avg Gap Score</div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <h3 className="font-semibold text-gray-900">Domain Scores</h3>
-                      {mockData.domainScores.map((domain, index) => (
-                        <div key={index} className="p-4 border border-gray-200 rounded-lg">
-                          <div className="flex justify-between items-center mb-2">
-                            <span className="font-medium text-gray-900">{domain.domain}</span>
-                            <span className={`text-sm px-2 py-1 rounded-full ${
-                              domain.gap <= 5 ? 'bg-green-100 text-green-700' :
-                              domain.gap <= 15 ? 'bg-amber-100 text-amber-700' :
-                              'bg-red-100 text-red-700'
-                            }`}>
-                              {domain.gap} point gap
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-4 text-sm">
-                            <div>
-                              <span className="text-gray-600">You: </span>
-                              <span className="font-medium">{domain.myScore}%</span>
-                            </div>
-                            <div>
-                              <span className="text-gray-600">{mockData.otherPartnerName}: </span>
-                              <span className="font-medium">{domain.partnerScore}%</span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Upcoming Sessions */}
-                <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                  <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-2xl font-semibold text-gray-900">Upcoming Sessions</h2>
-                    <button className="text-teal-600 hover:text-teal-700 font-medium">
-                      View All
-                    </button>
-                  </div>
-                  <div className="space-y-4">
-                    {mockData.upcomingSessions.map((session) => (
-                      <div key={session.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-teal-200 transition-colors">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center">
-                            <Calendar className="h-6 w-6 text-teal-600" />
-                          </div>
-                          <div>
-                            <p className="font-semibold text-gray-900">{session.title}</p>
-                            <p className="text-sm text-gray-600">{session.date} at {session.time}</p>
-                          </div>
-                        </div>
-                        <ArrowRight className="h-5 w-5 text-gray-400" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+            {activeTab === 'action' && coupleData && (
+              <ActionDashboard coupleId={coupleData.id} partnerLabel={partnerLabel} />
             )}
 
             {activeTab === 'assessment' && (
-              <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                <h2 className="text-2xl font-semibold text-gray-900 mb-6">Assessment Center</h2>
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="text-center py-12">
                   <Target className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">Assessment Module</h3>
-                  <p className="text-gray-600 mb-6">
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Assessment Center</h3>
+                  <p className="text-gray-600 dark:text-gray-400 mb-6">
                     Complete your relationship assessment to unlock insights and recommendations.
                   </p>
-                  <button className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200">
-                    {mockData.assessmentComplete ? 'Review Assessment' : 'Continue Assessment'}
+                  <button 
+                    onClick={() => navigate(`/assessment?couple=${coupleData?.id}&label=${partnerLabel}`)}
+                    className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200"
+                  >
+                    Start Assessment
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Other tabs would be implemented similarly */}
-            {activeTab !== 'overview' && activeTab !== 'assessment' && (
-              <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                <h2 className="text-2xl font-semibold text-gray-900 mb-6">
+            {(activeTab === 'spiritual' || activeTab === 'sessions' || activeTab === 'settings') && (
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
+                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
                   {navigation.find(n => n.id === activeTab)?.label}
                 </h2>
                 <div className="text-center py-12">
-                  <div className="h-16 w-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <div className="h-16 w-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
                     {React.createElement(navigation.find(n => n.id === activeTab)?.icon || TrendingUp, {
                       className: "h-8 w-8 text-gray-400"
                     })}
                   </div>
-                  <p className="text-gray-600">This section is coming soon!</p>
+                  <p className="text-gray-600 dark:text-gray-400">This section is coming soon!</p>
                 </div>
               </div>
             )}

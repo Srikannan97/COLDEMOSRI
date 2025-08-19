@@ -23,16 +23,13 @@ function App() {
               {/* Public Routes */}
               <Route path="/" element={<CouplesLanding />} />
               <Route path="/coaches" element={<CoachesLanding />} />
-              <Route path="/register" element={<CoupleRegistration onComplete={(coupleId, label) => window.location.href = `/consents?couple=${coupleId}&label=${label}`} />} />
+              <Route path="/register" element={<CoupleRegistration />} />
               <Route path="/coach/login" element={<CoachLogin />} />
 
               {/* Protected Couple Routes */}
               <Route path="/consents" element={
                 <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
-                  <ConsentManagement 
-                    onComplete={() => window.location.href = '/dashboard'} 
-                    partnerLabel={new URLSearchParams(window.location.search).get('label') as 'A' | 'B' || 'A'} 
-                  />
+                  <ConsentManagement />
                 </AuthGuard>
               } />
               
@@ -44,12 +41,7 @@ function App() {
 
               <Route path="/assessment" element={
                 <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
-                  <AssessmentModule 
-                    coupleId={new URLSearchParams(window.location.search).get('couple') || ''}
-                    userId={''} // Will be filled by component
-                    partnerLabel={new URLSearchParams(window.location.search).get('label') as 'A' | 'B' || 'A'}
-                    onComplete={() => window.location.href = '/dashboard'}
-                  />
+                  <AssessmentModule />
                 </AuthGuard>
               } />
 

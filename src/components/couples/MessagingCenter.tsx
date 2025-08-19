@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Send, MessageCircle, User, Clock, Loader, CheckCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { sendMessage, getMessagesForCouple } from '../../lib/database';
+import * as database from '../../lib/database';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface Message {
@@ -57,7 +57,7 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
     if (!user) return;
     
     try {
-      const messagesData = await getMessagesForCouple(coupleId, user.id);
+      const messagesData = await database.getMessagesForCouple(coupleId, user.id);
       setMessages(messagesData || []);
     } catch (error) {
       console.error('Failed to load messages:', error);
@@ -113,7 +113,7 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
 
     setIsSending(true);
     try {
-      await sendMessage(coupleId, user.id, selectedCoach, newMessage.trim());
+      await database.sendMessage(coupleId, user.id, selectedCoach, newMessage.trim());
       setNewMessage('');
     } catch (error) {
       console.error('Failed to send message:', error);
@@ -131,18 +131,18 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 h-96 flex items-center justify-center">
         <Loader className="h-6 w-6 animate-spin text-teal-600" />
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 h-96 flex flex-col">
+    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 h-96 flex flex-col">
       {/* Header */}
-      <div className="p-6 border-b border-gray-200">
+      <div className="p-6 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
             <MessageCircle className="h-5 w-5 text-teal-600" />
             Coach Messages
           </h3>
@@ -150,7 +150,7 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
             <select
               value={selectedCoach || ''}
               onChange={(e) => setSelectedCoach(e.target.value)}
-              className="text-sm border border-gray-300 rounded-lg px-3 py-1 focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+              className="text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-1 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
             >
               <option value="">Select Coach</option>
               {coaches.map((coach) => (
@@ -168,7 +168,7 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
         {messages.length === 0 ? (
           <div className="text-center py-8">
             <MessageCircle className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500">No messages yet. Start a conversation with your coach!</p>
+            <p className="text-gray-500 dark:text-gray-400">No messages yet. Start a conversation with your coach!</p>
           </div>
         ) : (
           messages.map((message) => (
@@ -181,8 +181,8 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
                   isFromCurrentUser(message)
                     ? 'bg-teal-600 text-white'
                     : isFromCoach(message)
-                    ? 'bg-rose-50 text-gray-900 border border-rose-200'
-                    : 'bg-gray-100 text-gray-900'
+                    ? 'bg-rose-50 dark:bg-rose-900/20 text-gray-900 dark:text-white border border-rose-200 dark:border-rose-800'
+                    : 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white'
                 }`}
               >
                 <div className="flex items-center gap-2 mb-1">
@@ -190,7 +190,7 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
                   <span className="text-xs font-medium">
                     {isFromCurrentUser(message) ? 'You' : `${message.from_user.first_name} ${message.from_user.last_name}`}
                     {isFromCoach(message) && !isFromCurrentUser(message) && (
-                      <span className="ml-1 text-rose-600">(Coach)</span>
+                      <span className="ml-1 text-rose-600 dark:text-rose-400">(Coach)</span>
                     )}
                   </span>
                 </div>
@@ -212,10 +212,10 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
       </div>
 
       {/* Message Input */}
-      <div className="p-4 border-t border-gray-200">
+      <div className="p-4 border-t border-gray-200 dark:border-gray-700">
         {!selectedCoach ? (
           <div className="text-center py-4">
-            <p className="text-sm text-gray-500">Select a coach to start messaging</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Select a coach to start messaging</p>
           </div>
         ) : (
           <form onSubmit={handleSendMessage} className="flex gap-2">
@@ -224,7 +224,7 @@ const MessagingCenter: React.FC<MessagingCenterProps> = ({ coupleId, partnerLabe
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               placeholder="Type your message..."
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+              className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors dark:bg-gray-700 dark:text-white"
               disabled={isSending}
             />
             <button

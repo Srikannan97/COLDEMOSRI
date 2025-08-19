@@ -1,22 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Target, ArrowRight, ArrowLeft, CheckCircle, Loader, Book } from 'lucide-react';
-import { getActiveAssessment, createSubmission, saveResponse, completeSubmission } from '../../lib/database';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Target, ArrowRight, ArrowLeft, CheckCircle, Loader, Book, Heart } from 'lucide-react';
+import * as database from '../../lib/database';
 import { generateCoachingPlan } from '../../lib/coaching-engine';
+import { useAuth } from '../../contexts/AuthContext';
 import type { Assessment, Question, Submission, Response } from '../../types/database';
 
-interface AssessmentModuleProps {
-  coupleId: string;
-  userId: string;
-  partnerLabel: 'A' | 'B';
-  onComplete: () => void;
-}
+const AssessmentModule: React.FC = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const coupleId = searchParams.get('couple') || '';
+  const partnerLabel = (searchParams.get('label') as 'A' | 'B') || 'A';
 
-const AssessmentModule: React.FC<AssessmentModuleProps> = ({ 
-  coupleId, 
-  userId, 
-  partnerLabel, 
-  onComplete 
-}) => {
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -26,18 +22,36 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadAssessment();
-  }, []);
+    if (user && coupleId) {
+      loadAssessment();
+    }
+  }, [user, coupleId]);
 
   const loadAssessment = async () => {
+    if (!user) return;
+
     try {
       setIsLoading(true);
-      const assessmentData = await getActiveAssessment();
+      const assessmentData = await database.getActiveAssessment();
       setAssessment(assessmentData);
 
       // Create or get existing submission
-      const submissionData = await createSubmission(assessmentData.id, userId);
+      const submissionData = await database.createSubmission(assessmentData.id, user.id);
       setSubmission(submissionData);
+
+      // Load existing responses if any
+      const { data: existingResponses, error: responsesError } = await database.supabase
+        .from('responses')
+        .select('question_id, value_numeric, value_text')
+        .eq('submission_id', submissionData.id);
+
+      if (responsesError) throw responsesError;
+
+      const responseMap: Record<string, number | string> = {};
+      existingResponses?.forEach(response => {
+        responseMap[response.question_id] = response.value_numeric ?? response.value_text ?? '';
+      });
+      setResponses(responseMap);
 
     } catch (error: any) {
       console.error('Failed to load assessment:', error);
@@ -54,7 +68,7 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
 
     try {
       setIsSaving(true);
-      await saveResponse(assessment.id, submission.id, questionId, userId, value);
+      await database.saveResponse(assessment.id, submission.id, questionId, user!.id, value);
     } catch (error: any) {
       console.error('Failed to save response:', error);
       setError('Failed to save response. Please try again.');
@@ -80,12 +94,25 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
       setIsLoading(true);
       
       // Complete submission
-      await completeSubmission(submission.id);
+      await database.completeSubmission(submission.id);
       
-      // Generate coaching plan
-      await generateCoachingPlan(coupleId);
+      // Check if both partners have completed
+      const { data: bothCompleted, error: checkError } = await database.supabase
+        .from('submissions')
+        .select('user_id, status')
+        .eq('assessment_id', assessment!.id)
+        .in('user_id', await getCoupleUserIds());
+
+      if (checkError) throw checkError;
+
+      const completedCount = bothCompleted?.filter(s => s.status === 'complete').length || 0;
       
-      onComplete();
+      if (completedCount === 2) {
+        // Both completed - generate coaching plan
+        await generateCoachingPlan(coupleId);
+      }
+      
+      navigate('/dashboard');
     } catch (error: any) {
       console.error('Failed to complete assessment:', error);
       setError('Failed to complete assessment. Please try again.');
@@ -94,12 +121,22 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
     }
   };
 
+  const getCoupleUserIds = async () => {
+    const { data, error } = await database.supabase
+      .from('couple_members')
+      .select('user_id')
+      .eq('couple_id', coupleId);
+
+    if (error) throw error;
+    return data?.map(m => m.user_id) || [];
+  };
+
   if (isLoading && !assessment) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <Loader className="h-8 w-8 animate-spin text-teal-600 mx-auto mb-4" />
-          <p className="text-gray-600">Loading assessment...</p>
+          <p className="text-gray-600 dark:text-gray-400">Loading assessment...</p>
         </div>
       </div>
     );
@@ -107,13 +144,13 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 text-center">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 text-center">
+          <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
             <Target className="h-8 w-8 text-red-600" />
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Assessment Error</h2>
-          <p className="text-gray-600 mb-6">{error}</p>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">Assessment Error</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">{error}</p>
           <button
             onClick={loadAssessment}
             className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
@@ -145,9 +182,9 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
   }, {} as Record<string, { total: number; answered: number }>);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+      <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40">
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -155,18 +192,18 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
                 <Target className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold text-gray-900">Relationship Assessment</h1>
-                <p className="text-sm text-gray-600">Partner {partnerLabel}</p>
+                <h1 className="text-lg font-semibold text-gray-900 dark:text-white">Relationship Assessment</h1>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Partner {partnerLabel}</p>
               </div>
             </div>
-            <div className="text-sm text-gray-600">
+            <div className="text-sm text-gray-600 dark:text-gray-400">
               Question {currentQuestionIndex + 1} of {assessment.questions.length}
             </div>
           </div>
           
           {/* Progress Bar */}
           <div className="mt-4">
-            <div className="w-full bg-gray-200 rounded-full h-2">
+            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
               <div
                 className="bg-teal-600 h-2 rounded-full transition-all duration-300"
                 style={{ width: `${progress}%` }}
@@ -180,16 +217,16 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
         <div className="grid lg:grid-cols-4 gap-8">
           {/* Domain Progress Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-24">
-              <h3 className="font-semibold text-gray-900 mb-4">Domain Progress</h3>
+            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 sticky top-24">
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Domain Progress</h3>
               <div className="space-y-3">
                 {Object.entries(domainProgress).map(([domain, progress]) => (
                   <div key={domain} className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 capitalize">
+                    <span className="text-sm text-gray-600 dark:text-gray-400 capitalize">
                       {domain.replace('_', ' ')}
                     </span>
                     <div className="flex items-center gap-2">
-                      <div className="w-8 bg-gray-200 rounded-full h-1.5">
+                      <div className="w-8 bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
                         <div
                           className="bg-teal-600 h-1.5 rounded-full transition-all duration-300"
                           style={{ width: `${(progress.answered / progress.total) * 100}%` }}
@@ -207,7 +244,7 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
 
           {/* Question Content */}
           <div className="lg:col-span-3">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-8">
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-4">
                   <Book className="h-5 w-5 text-teal-600" />
@@ -215,7 +252,7 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
                     {currentQuestion.domain.replace('_', ' ')}
                   </span>
                 </div>
-                <h2 className="text-2xl font-semibold text-gray-900 leading-relaxed">
+                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white leading-relaxed">
                   {currentQuestion.prompt}
                 </h2>
               </div>
@@ -224,7 +261,7 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
               <div className="mb-8">
                 {currentQuestion.qtype === 'likert' && (
                   <div className="space-y-4">
-                    <div className="flex justify-between text-sm text-gray-600 mb-2">
+                    <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
                       <span>Strongly Disagree</span>
                       <span>Strongly Agree</span>
                     </div>
@@ -235,8 +272,8 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
                           onClick={() => handleResponse(currentQuestion.id, value)}
                           className={`flex-1 py-4 rounded-lg border-2 transition-all duration-200 ${
                             responses[currentQuestion.id] === value
-                              ? 'border-teal-600 bg-teal-50 text-teal-600'
-                              : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                              ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/20 text-teal-600'
+                              : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-700 dark:text-gray-300'
                           }`}
                         >
                           <div className="text-lg font-semibold">{value}</div>
@@ -254,8 +291,8 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
                         onClick={() => handleResponse(currentQuestion.id, option.value)}
                         className={`w-full p-4 text-left border-2 rounded-lg transition-all duration-200 ${
                           responses[currentQuestion.id] === option.value
-                            ? 'border-teal-600 bg-teal-50 text-teal-600'
-                            : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                            ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/20 text-teal-600'
+                            : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-700 dark:text-gray-300'
                         }`}
                       >
                         {option.label}
@@ -268,7 +305,7 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
                   <textarea
                     value={responses[currentQuestion.id] as string || ''}
                     onChange={(e) => handleResponse(currentQuestion.id, e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors resize-none"
+                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors resize-none dark:bg-gray-700 dark:text-white"
                     rows={6}
                     placeholder="Share your thoughts..."
                   />
@@ -280,7 +317,7 @@ const AssessmentModule: React.FC<AssessmentModuleProps> = ({
                 <button
                   onClick={handlePrevious}
                   disabled={currentQuestionIndex === 0}
-                  className="flex items-center gap-2 px-6 py-3 text-gray-600 hover:text-gray-900 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+                  className="flex items-center gap-2 px-6 py-3 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Previous

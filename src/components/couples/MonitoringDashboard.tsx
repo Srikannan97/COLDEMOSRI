@@ -8,9 +8,11 @@ import {
   Clock,
   CheckCircle,
   Target,
-  Loader
+  Loader,
+  Award,
+  TrendingDown
 } from 'lucide-react';
-import { getPartnerDomainScores, getCoupleRiskIndex, getCoupleAnalysis } from '../../lib/database';
+import * as database from '../../lib/database';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface MonitoringDashboardProps {
@@ -45,9 +47,9 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
       setIsLoading(true);
       
       const [scoresData, riskData, analysisData] = await Promise.all([
-        getPartnerDomainScores(coupleId),
-        getCoupleRiskIndex(coupleId),
-        getCoupleAnalysis(coupleId)
+        database.getPartnerDomainScores(coupleId),
+        database.getCoupleRiskIndex(coupleId),
+        database.getCoupleAnalysis(coupleId)
       ]);
 
       setDomainScores(scoresData || []);
@@ -67,7 +69,7 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <Loader className="h-8 w-8 animate-spin text-teal-600 mx-auto mb-4" />
-          <p className="text-gray-600">Loading your relationship insights...</p>
+          <p className="text-gray-600 dark:text-gray-400">Loading your relationship insights...</p>
         </div>
       </div>
     );
@@ -77,8 +79,8 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
     return (
       <div className="text-center py-12">
         <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-4" />
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">Unable to Load Analysis</h3>
-        <p className="text-gray-600 mb-4">{error}</p>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Unable to Load Analysis</h3>
+        <p className="text-gray-600 dark:text-gray-400 mb-4">{error}</p>
         <button
           onClick={loadAnalysisData}
           className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
@@ -103,15 +105,17 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
 
   if (!hasCompleteData) {
     return (
-      <div className="text-center py-12">
-        <Target className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">Analysis Pending</h3>
-        <p className="text-gray-600 mb-4">
-          Your relationship analysis will be available once both partners complete their assessments.
-        </p>
-        <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-lg">
-          <Clock className="h-4 w-4" />
-          Waiting for partner completion
+      <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
+        <div className="text-center py-12">
+          <Target className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Analysis Pending</h3>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
+            Your relationship analysis will be available once both partners complete their assessments.
+          </p>
+          <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 px-4 py-2 rounded-lg">
+            <Clock className="h-4 w-4" />
+            Waiting for partner completion
+          </div>
         </div>
       </div>
     );
@@ -123,9 +127,9 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
   }, 0) / domains.length;
 
   const getRiskLevel = (risk: number) => {
-    if (risk < 20) return { level: 'Low', color: 'text-green-600 bg-green-50', icon: CheckCircle };
-    if (risk < 50) return { level: 'Moderate', color: 'text-amber-600 bg-amber-50', icon: Clock };
-    return { level: 'High', color: 'text-red-600 bg-red-50', icon: AlertTriangle };
+    if (risk < 20) return { level: 'Low', color: 'text-green-600 bg-green-50 dark:bg-green-900/20', icon: CheckCircle };
+    if (risk < 50) return { level: 'Moderate', color: 'text-amber-600 bg-amber-50 dark:bg-amber-900/20', icon: Clock };
+    return { level: 'High', color: 'text-red-600 bg-red-50 dark:bg-red-900/20', icon: AlertTriangle };
   };
 
   const riskLevel = getRiskLevel(riskIndex.risk_index_0_100);
@@ -134,41 +138,41 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
     <div className="space-y-8">
       {/* Overview Cards */}
       <div className="grid md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-br from-teal-50 to-teal-100 rounded-2xl p-6 border border-teal-200">
+        <div className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 rounded-2xl p-6 border border-teal-200 dark:border-teal-800">
           <div className="flex items-center justify-between mb-4">
             <Heart className="h-8 w-8 text-teal-600" />
-            <span className="text-2xl font-bold text-teal-700">{Math.round(overallScore)}%</span>
+            <span className="text-2xl font-bold text-teal-700 dark:text-teal-400">{Math.round(overallScore)}%</span>
           </div>
-          <h3 className="font-semibold text-gray-900 mb-1">Overall Compatibility</h3>
-          <p className="text-sm text-gray-600">Combined relationship score</p>
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Overall Compatibility</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Combined relationship score</p>
         </div>
 
-        <div className={`rounded-2xl p-6 border ${riskLevel.color.includes('green') ? 'border-green-200' : riskLevel.color.includes('amber') ? 'border-amber-200' : 'border-red-200'}`}>
+        <div className={`rounded-2xl p-6 border ${riskLevel.color.includes('green') ? 'border-green-200 dark:border-green-800' : riskLevel.color.includes('amber') ? 'border-amber-200 dark:border-amber-800' : 'border-red-200 dark:border-red-800'} ${riskLevel.color}`}>
           <div className="flex items-center justify-between mb-4">
             <riskLevel.icon className={`h-8 w-8 ${riskLevel.color.split(' ')[0]}`} />
             <span className={`text-2xl font-bold ${riskLevel.color.split(' ')[0]}`}>
               {Math.round(riskIndex.risk_index_0_100)}
             </span>
           </div>
-          <h3 className="font-semibold text-gray-900 mb-1">Risk Level: {riskLevel.level}</h3>
-          <p className="text-sm text-gray-600">Relationship stability indicator</p>
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Risk Level: {riskLevel.level}</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Relationship stability indicator</p>
         </div>
 
-        <div className="bg-gradient-to-br from-rose-50 to-rose-100 rounded-2xl p-6 border border-rose-200">
+        <div className="bg-gradient-to-br from-rose-50 to-rose-100 dark:from-rose-900/20 dark:to-rose-800/20 rounded-2xl p-6 border border-rose-200 dark:border-rose-800">
           <div className="flex items-center justify-between mb-4">
             <Users className="h-8 w-8 text-rose-600" />
-            <span className="text-2xl font-bold text-rose-700">{domains.length}</span>
+            <span className="text-2xl font-bold text-rose-700 dark:text-rose-400">{domains.length}</span>
           </div>
-          <h3 className="font-semibold text-gray-900 mb-1">Domains Assessed</h3>
-          <p className="text-sm text-gray-600">Areas of relationship analyzed</p>
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Domains Assessed</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Areas of relationship analyzed</p>
         </div>
       </div>
 
       {/* Domain Comparison Chart */}
-      <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
         <div className="flex items-center gap-2 mb-6">
           <BarChart3 className="h-6 w-6 text-teal-600" />
-          <h3 className="text-xl font-semibold text-gray-900">Domain Comparison</h3>
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Domain Comparison</h3>
         </div>
 
         <div className="space-y-6">
@@ -181,13 +185,13 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
             return (
               <div key={domain} className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <h4 className="font-medium text-gray-900 capitalize">
+                  <h4 className="font-medium text-gray-900 dark:text-white capitalize">
                     {domain.replace('_', ' ')}
                   </h4>
                   <span className={`text-sm px-2 py-1 rounded-full ${
-                    gap <= 10 ? 'bg-green-100 text-green-700' :
-                    gap <= 20 ? 'bg-amber-100 text-amber-700' :
-                    'bg-red-100 text-red-700'
+                    gap <= 10 ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400' :
+                    gap <= 20 ? 'bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400' :
+                    'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400'
                   }`}>
                     {gap} point gap
                   </span>
@@ -196,10 +200,10 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-600">You (Partner {partnerLabel})</span>
-                      <span className="font-medium">{Math.round(myScore)}%</span>
+                      <span className="text-gray-600 dark:text-gray-400">You (Partner {partnerLabel})</span>
+                      <span className="font-medium text-gray-900 dark:text-white">{Math.round(myScore)}%</span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                       <div
                         className="bg-teal-600 h-2 rounded-full transition-all duration-300"
                         style={{ width: `${myScore}%` }}
@@ -209,10 +213,10 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
 
                   <div>
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-600">Partner {partnerLabel === 'A' ? 'B' : 'A'}</span>
-                      <span className="font-medium">{Math.round(partnerScore)}%</span>
+                      <span className="text-gray-600 dark:text-gray-400">Partner {partnerLabel === 'A' ? 'B' : 'A'}</span>
+                      <span className="font-medium text-gray-900 dark:text-white">{Math.round(partnerScore)}%</span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                       <div
                         className="bg-rose-500 h-2 rounded-full transition-all duration-300"
                         style={{ width: `${partnerScore}%` }}
@@ -228,32 +232,38 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
 
       {/* Insights Summary */}
       {analysis && (
-        <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-          <h3 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-6 flex items-center gap-2">
             <TrendingUp className="h-6 w-6 text-teal-600" />
             Relationship Insights
           </h3>
 
           <div className="grid md:grid-cols-2 gap-6">
             <div>
-              <h4 className="font-semibold text-gray-900 mb-3">Strengths</h4>
+              <h4 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                <Award className="h-5 w-5 text-green-600" />
+                Strengths
+              </h4>
               <div className="space-y-2">
                 {analysis.strengths?.map((strength: string, index: number) => (
-                  <div key={index} className="flex items-center gap-2 p-3 bg-green-50 rounded-lg">
+                  <div key={index} className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" />
-                    <span className="text-sm text-green-800">{strength}</span>
+                    <span className="text-sm text-green-800 dark:text-green-300">{strength}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             <div>
-              <h4 className="font-semibold text-gray-900 mb-3">Growth Areas</h4>
+              <h4 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                <TrendingDown className="h-5 w-5 text-amber-600" />
+                Growth Areas
+              </h4>
               <div className="space-y-2">
                 {analysis.growth_areas?.map((area: string, index: number) => (
-                  <div key={index} className="flex items-center gap-2 p-3 bg-amber-50 rounded-lg">
+                  <div key={index} className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
                     <Target className="h-4 w-4 text-amber-600 flex-shrink-0" />
-                    <span className="text-sm text-amber-800">{area}</span>
+                    <span className="text-sm text-amber-800 dark:text-amber-300">{area}</span>
                   </div>
                 ))}
               </div>
@@ -261,9 +271,9 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
           </div>
 
           {analysis.recommendations && (
-            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-              <h4 className="font-semibold text-blue-900 mb-2">Key Recommendations</h4>
-              <p className="text-sm text-blue-800 leading-relaxed">{analysis.recommendations}</p>
+            <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+              <h4 className="font-semibold text-blue-900 dark:text-blue-300 mb-2">Key Recommendations</h4>
+              <p className="text-sm text-blue-800 dark:text-blue-300 leading-relaxed">{analysis.recommendations}</p>
             </div>
           )}
         </div>

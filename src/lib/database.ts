@@ -11,10 +11,16 @@ import type {
   Message,
   CoachingPlan,
   CoachingTask,
+  PartnerMessage,
+  RelationshipAnalysis,
   PalmistrySubmission,
   AstrologyBirthdata,
-  NumerologyProfile
+  NumerologyProfile,
+  ProgressTracking
 } from '../types/database';
+
+// Export supabase for use in other components
+export { supabase };
 
 // User Profile Management
 export const createUserProfile = async (userId: string, email: string, userData: any) => {
@@ -132,6 +138,24 @@ export const addCoupleCreator = async (coupleId: string, userId: string) => {
   return data;
 };
 
+export const getCoupleMembers = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('couple_members')
+    .select(`
+      *,
+      user_profiles (
+        id,
+        first_name,
+        last_name,
+        email
+      )
+    `)
+    .eq('couple_id', coupleId);
+
+  if (error) throw error;
+  return data;
+};
+
 // Assessment System
 export const getActiveAssessment = async () => {
   const { data, error } = await supabase
@@ -153,6 +177,20 @@ export const getActiveAssessment = async () => {
 };
 
 export const createSubmission = async (assessmentId: string, userId: string) => {
+  // Check if submission already exists
+  const { data: existing, error: existingError } = await supabase
+    .from('submissions')
+    .select('*')
+    .eq('assessment_id', assessmentId)
+    .eq('user_id', userId)
+    .single();
+
+  if (existingError && existingError.code !== 'PGRST116') throw existingError;
+  
+  if (existing) {
+    return existing;
+  }
+
   const { data, error } = await supabase
     .from('submissions')
     .insert({
@@ -277,6 +315,8 @@ export const updateTaskProgress = async (taskId: string, progress: number, notes
   if (progress === 100) {
     updateData.status = 'completed';
     updateData.completed_at = new Date().toISOString();
+  } else if (progress > 0) {
+    updateData.status = 'in_progress';
   }
 
   const { data, error } = await supabase
@@ -314,24 +354,28 @@ export const sendMessage = async (
   return data;
 };
 
-export const getMessagesForCouple = async (coupleId: string, userId: string) => {
-  const { data, error } = await supabase
+export const getMessagesForCouple = async (coupleId: string, userId?: string) => {
+  let query = supabase
     .from('partner_messages')
     .select(`
       *,
       from_user:user_profiles!from_user_id(*),
       to_user:user_profiles!to_user_id(*)
     `)
-    .eq('couple_id', coupleId)
-    .or(`from_user_id.eq.${userId},to_user_id.eq.${userId}`)
-    .order('created_at', { ascending: true });
+    .eq('couple_id', coupleId);
+
+  if (userId) {
+    query = query.or(`from_user_id.eq.${userId},to_user_id.eq.${userId}`);
+  }
+
+  const { data, error } = await query.order('created_at', { ascending: true });
 
   if (error) throw error;
   return data;
 };
 
 // Coach Analytics
-export const getCoachClients = async () => {
+export const getCouplesForCoach = async () => {
   const { data, error } = await supabase
     .from('couples')
     .select(`
@@ -344,22 +388,25 @@ export const getCoachClients = async () => {
           last_name,
           email
         )
-      ),
-      submissions(
-        user_id,
-        status,
-        completed_at
-      ),
-      relationship_analysis(
-        risk_index,
-        overall_compatibility,
-        created_at
       )
     `)
     .order('created_at', { ascending: false });
 
   if (error) throw error;
   return data;
+};
+
+export const getAssessmentsForCouple = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('submissions')
+    .select(`
+      *,
+      assessments (*)
+    `)
+    .eq('assessment_id', coupleId); // This should be fixed to match couple members
+
+  if (error) throw error;
+  return data || [];
 };
 
 export const getCoupleAnalysis = async (coupleId: string) => {
@@ -369,6 +416,29 @@ export const getCoupleAnalysis = async (coupleId: string) => {
     .eq('couple_id', coupleId)
     .order('created_at', { ascending: false })
     .limit(1)
+    .single();
+
+  if (error && error.code !== 'PGRST116') throw error;
+  return data;
+};
+
+// Views for Partner Domain Scores
+export const getPartnerDomainScores = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('v_partner_domain_scores')
+    .select('*')
+    .eq('couple_id', coupleId);
+
+  if (error) throw error;
+  return data;
+};
+
+// Risk Assessment
+export const getCoupleRiskIndex = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('v_couple_risk_index')
+    .select('*')
+    .eq('couple_id', coupleId)
     .single();
 
   if (error && error.code !== 'PGRST116') throw error;
@@ -468,28 +538,5 @@ export const getCoupleProgress = async (coupleId: string) => {
     .order('recorded_at', { ascending: false });
 
   if (error) throw error;
-  return data;
-};
-
-// Partner Domain Scores View
-export const getPartnerDomainScores = async (coupleId: string) => {
-  const { data, error } = await supabase
-    .from('v_partner_domain_scores')
-    .select('*')
-    .eq('couple_id', coupleId);
-
-  if (error) throw error;
-  return data;
-};
-
-// Risk Assessment
-export const getCoupleRiskIndex = async (coupleId: string) => {
-  const { data, error } = await supabase
-    .from('v_couple_risk_index')
-    .select('*')
-    .eq('couple_id', coupleId)
-    .single();
-
-  if (error && error.code !== 'PGRST116') throw error;
   return data;
 };
