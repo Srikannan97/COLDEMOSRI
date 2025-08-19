@@ -55,7 +55,7 @@ const Contact = () => {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Email</p>
-                  <p className="text-gray-600">hello@heartconnect.com</p>
+                  <p className="text-gray-600">support@poojabharat.com</p>
                 </div>
               </div>
 
@@ -65,7 +65,7 @@ const Contact = () => {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Phone</p>
-                  <p className="text-gray-600">(555) 123-4567</p>
+                  <p className="text-gray-600">+61 401771981</p>
                 </div>
               </div>
 
@@ -75,7 +75,7 @@ const Contact = () => {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Office</p>
-                  <p className="text-gray-600">Online & San Francisco, CA</p>
+                  <p className="text-gray-600">Carlingford, Sydney & Online</p>
                 </div>
               </div>
             </div>

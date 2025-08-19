@@ -21,15 +21,15 @@ const Footer = () => {
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-gray-300">
                 <Mail className="h-4 w-4" />
-                <span className="text-sm">hello@heartconnect.com</span>
+                <span className="text-sm">support@poojabharat.com</span>
               </div>
               <div className="flex items-center gap-2 text-gray-300">
                 <Phone className="h-4 w-4" />
-                <span className="text-sm">(555) 123-4567</span>
+                <span className="text-sm">+61 401771981</span>
               </div>
               <div className="flex items-center gap-2 text-gray-300">
                 <MapPin className="h-4 w-4" />
-                <span className="text-sm">Online & San Francisco, CA</span>
+                <span className="text-sm">Carlingford, Sydney & Online</span>
               </div>
             </div>
           </div>
