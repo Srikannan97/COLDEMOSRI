@@ -1,0 +1,452 @@
+/* =========================================================
+   POOJABHARAT – Global Brand Styles
+   File: poojabharat.css
+   Purpose: One stylesheet to drop into all web apps (Bolt.new)
+   Notes:
+   - Uses CSS variables (design tokens) for easy theming.
+   - Honors brand rules: colors, typography, logo usage, spacing.
+   - Accessible focus states and color contrast baked in.
+   ========================================================= */
+
+/* ------------------------------
+   1) Design Tokens
+   ------------------------------ */
+:root {
+  /* Brand palette (from style guide) */
+  --pb-navy: #00263E;      /* Primary / text on light */
+  --pb-baltic: #2CD5C4;    /* Baltic Green – accent */
+  --pb-sky: #59CBE8;       /* Sky Blue – links / info accent */
+  --pb-coral: #FA9370;     /* Coral – warm accent / warn */
+  --pb-clear: #99D6EA;     /* Clear Blue – subtle tints */
+  --pb-white: #FFFFFF;
+
+  /* Semantic colors */
+  --pb-bg: var(--pb-white);
+  --pb-surface: #ffffff;
+  --pb-surface-2: color-mix(in oklab, var(--pb-clear) 12%, white);
+  --pb-text: var(--pb-navy);
+  --pb-text-muted: color-mix(in oklab, var(--pb-navy) 55%, white);
+  --pb-border: color-mix(in oklab, var(--pb-navy) 14%, white);
+  --pb-primary: var(--pb-navy);
+  --pb-accent: var(--pb-baltic);
+  --pb-link: var(--pb-sky);
+  --pb-success: var(--pb-baltic);
+  --pb-warning: var(--pb-coral);
+  --pb-info: var(--pb-sky);
+  --pb-danger: var(--pb-coral);
+
+  /* Typography */
+  --pb-font-sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI",
+                  system-ui, -apple-system, "Noto Sans", sans-serif;
+  --pb-font-weight-thin: 200;
+  --pb-font-weight-light: 300;
+  --pb-font-weight-normal: 400;
+  --pb-font-weight-regular: 400;
+  --pb-font-weight-bold: 700;
+
+  /* Type scale (rem) */
+  --pb-fs-xxl: 2.5rem;   /* 40 */
+  --pb-fs-xl:  2rem;     /* 32 */
+  --pb-fs-lg:  1.5rem;   /* 24 */
+  --pb-fs-md:  1.25rem;  /* 20 */
+  --pb-fs-base:1rem;     /* 16 */
+  --pb-fs-sm:  0.875rem; /* 14 */
+  --pb-fs-xs:  0.75rem;  /* 12 */
+
+  --pb-lh-tight: 1.2;
+  --pb-lh-snug:  1.3;
+  --pb-lh-normal:1.5;
+
+  /* Spacing scale (px) */
+  --pb-space-1: 4px;
+  --pb-space-2: 8px;
+  --pb-space-3: 12px;
+  --pb-space-4: 16px;
+  --pb-space-5: 24px;
+  --pb-space-6: 32px;
+  --pb-space-7: 40px;
+  --pb-space-8: 56px;
+
+  /* Radii & shadows */
+  --pb-radius-sm: 8px;
+  --pb-radius-md: 12px;
+  --pb-radius-lg: 16px;
+  --pb-radius-pill: 999px;
+
+  --pb-shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --pb-shadow-md: 0 6px 16px rgba(0,0,0,0.08);
+  --pb-shadow-lg: 0 16px 40px rgba(0,0,0,0.10);
+
+  /* Focus ring */
+  --pb-focus-ring: 0 0 0 3px color-mix(in oklab, var(--pb-baltic) 40%, transparent);
+}
+
+/* Dark mode (optional, brand respectful) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pb-bg: var(--pb-navy);
+    --pb-surface: color-mix(in oklab, var(--pb-navy) 85%, black);
+    --pb-surface-2: color-mix(in oklab, var(--pb-navy) 75%, black);
+    --pb-text: var(--pb-white);
+    --pb-text-muted: color-mix(in oklab, var(--pb-white) 65%, var(--pb-navy));
+    --pb-border: color-mix(in oklab, var(--pb-white) 16%, var(--pb-navy));
+    --pb-link: var(--pb-sky);
+  }
+}
+
+/* ------------------------------
+   2) Base / Reset-ish
+   ------------------------------ */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: var(--pb-font-sans);
+  font-weight: var(--pb-font-weight-regular);
+  line-height: var(--pb-lh-normal);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img, svg, video, canvas { max-width: 100%; height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+a {
+  color: var(--pb-link);
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: var(--pb-focus-ring); border-radius: 6px; }
+
+/* ------------------------------
+   3) Typography
+   (Helvetica Neue weights per guide:
+    Thin, Light, Regular, Bold)
+   ------------------------------ */
+.h1, h1 {
+  font-size: var(--pb-fs-xxl);
+  line-height: var(--pb-lh-tight);
+  font-weight: var(--pb-font-weight-bold);
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--pb-space-4);
+}
+.h2, h2 {
+  font-size: var(--pb-fs-xl);
+  line-height: var(--pb-lh-tight);
+  font-weight: var(--pb-font-weight-bold);
+  letter-spacing: -0.005em;
+  margin: 0 0 var(--pb-space-4);
+}
+.h3, h3 {
+  font-size: var(--pb-fs-lg);
+  line-height: var(--pb-lh-snug);
+  font-weight: 600;
+  margin: 0 0 var(--pb-space-3);
+}
+.h4, h4 {
+  font-size: var(--pb-fs-md);
+  line-height: var(--pb-lh-snug);
+  font-weight: 600;
+  margin: 0 0 var(--pb-space-2);
+}
+.lead {
+  font-size: 1.125rem;
+  color: var(--pb-text-muted);
+}
+small, .caption {
+  font-size: var(--pb-fs-sm);
+  color: var(--pb-text-muted);
+}
+.micro { font-size: var(--pb-fs-xs); color: var(--pb-text-muted); }
+
+/* Optional: brand tagline helper */
+.tagline {
+  font-weight: var(--pb-font-weight-bold);
+  letter-spacing: 0.02em;
+  line-height: var(--pb-lh-snug);
+}
+
+/* ------------------------------
+   4) Layout Helpers
+   ------------------------------ */
+.container {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: var(--pb-space-4);
+}
+.stack > * + * { margin-top: var(--pb-space-4); }
+.cluster {
+  display: flex; gap: var(--pb-space-3); align-items: center; flex-wrap: wrap;
+}
+.center {
+  box-sizing: content-box;
+  margin-inline: auto;
+  max-width: 70ch;
+  padding-inline: var(--pb-space-4);
+}
+
+/* ------------------------------
+   5) Surfaces, Cards, Dividers
+   ------------------------------ */
+.card {
+  background: var(--pb-surface);
+  border: 1px solid var(--pb-border);
+  border-radius: var(--pb-radius-lg);
+  box-shadow: var(--pb-shadow-sm);
+  padding: var(--pb-space-5);
+}
+.divider {
+  height: 1px;
+  background: var(--pb-border);
+  width: 100%;
+}
+
+/* ------------------------------
+   6) Buttons
+   ------------------------------ */
+.btn {
+  --_bg: var(--pb-surface);
+  --_fg: var(--pb-text);
+  --_bd: var(--pb-border);
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--pb-radius-md);
+  border: 1px solid var(--_bd);
+  background: var(--_bg);
+  color: var(--_fg);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .06s ease;
+}
+.btn:focus-visible { outline: var(--pb-focus-ring); }
+.btn:active { transform: translateY(1px); }
+
+/* Primary (Navy on White) */
+.btn--primary {
+  --_bg: var(--pb-primary);
+  --_fg: var(--pb-white);
+  --_bd: var(--pb-primary);
+}
+.btn--primary:hover {
+  background: color-mix(in oklab, var(--pb-primary) 88%, black);
+  border-color: color-mix(in oklab, var(--pb-primary) 88%, black);
+}
+
+/* Accent (Baltic) */
+.btn--accent {
+  --_bg: var(--pb-accent);
+  --_fg: var(--pb-navy);
+  --_bd: var(--pb-accent);
+}
+.btn--accent:hover {
+  background: color-mix(in oklab, var(--pb-accent) 88%, black);
+  border-color: color-mix(in oklab, var(--pb-accent) 88%, black);
+}
+
+/* Outline */
+.btn--outline {
+  --_bg: transparent;
+  --_fg: var(--pb-primary);
+  --_bd: var(--pb-primary);
+}
+.btn--outline:hover {
+  background: color-mix(in oklab, var(--pb-primary) 8%, white);
+}
+
+/* Ghost */
+.btn--ghost {
+  --_bg: transparent;
+  --_fg: var(--pb-text);
+  --_bd: transparent;
+}
+.btn--ghost:hover {
+  background: color-mix(in oklab, var(--pb-clear) 20%, transparent);
+}
+
+/* Destructive */
+.btn--danger {
+  --_bg: var(--pb-danger);
+  --_fg: var(--pb-white);
+  --_bd: var(--pb-danger);
+}
+.btn--danger:hover {
+  background: color-mix(in oklab, var(--pb-danger) 85%, black);
+}
+
+/* ------------------------------
+   7) Forms
+   ------------------------------ */
+.field {
+  display: grid; gap: 6px;
+}
+.label { font-weight: 600; }
+.input, .textarea, .select {
+  width: 100%;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--pb-radius-md);
+  background: var(--pb-surface);
+  color: var(--pb-text);
+  padding: 10px 12px;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.textarea { min-height: 120px; resize: vertical; }
+.input::placeholder, .textarea::placeholder { color: var(--pb-text-muted); }
+.input:focus, .textarea:focus, .select:focus {
+  outline: none;
+  border-color: var(--pb-accent);
+  box-shadow: var(--pb-focus-ring);
+}
+.help { color: var(--pb-text-muted); font-size: var(--pb-fs-sm); }
+
+/* ------------------------------
+   8) Badges & Alerts
+   ------------------------------ */
+.badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--pb-radius-pill);
+  font-weight: 600; font-size: var(--pb-fs-sm);
+  border: 1px solid transparent;
+}
+.badge--info    { background: color-mix(in oklab, var(--pb-sky) 18%, white); color: var(--pb-primary); }
+.badge--success { background: color-mix(in oklab, var(--pb-baltic) 22%, white); color: var(--pb-primary); }
+.badge--warn    { background: color-mix(in oklab, var(--pb-coral) 22%, white); color: var(--pb-primary); }
+
+.alert {
+  border: 1px solid var(--pb-border);
+  background: var(--pb-surface-2);
+  color: var(--pb-text);
+  border-radius: var(--pb-radius-lg);
+  padding: var(--pb-space-4) var(--pb-space-5);
+}
+.alert--info    { border-color: color-mix(in oklab, var(--pb-sky) 40%, white); }
+.alert--success { border-color: color-mix(in oklab, var(--pb-baltic) 40%, white); }
+.alert--warn    { border-color: color-mix(in oklab, var(--pb-coral) 40%, white); }
+
+/* ------------------------------
+   9) Navigation & Footer
+   ------------------------------ */
+.navbar {
+  background: var(--pb-white);
+  border-bottom: 1px solid var(--pb-border);
+}
+.navbar .nav {
+  display: flex; align-items: center; gap: var(--pb-space-4);
+  padding: var(--pb-space-3) var(--pb-space-4);
+}
+.nav a {
+  color: var(--pb-text);
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.nav a[aria-current="page"],
+.nav a.active {
+  background: color-mix(in oklab, var(--pb-clear) 22%, white);
+}
+
+.footer {
+  border-top: 1px solid var(--pb-border);
+  background: var(--pb-surface-2);
+  padding: var(--pb-space-6) 0;
+  color: var(--pb-text-muted);
+}
+
+/* ------------------------------
+   10) Logo Handling (helper classes)
+   ------------------------------ */
+/* Use only Navy or White versions of the logo.
+   These helpers ensure compliant placement. */
+.logo { display: inline-block; }
+.logo--on-light img { filter: none; }          /* Navy mark on light */
+.logo--on-dark img { filter: brightness(0) invert(1); } /* White mark on dark */
+
+/* Maintain clear-space around logo (1x cap height proxy) */
+.logo { margin: var(--pb-space-3); }
+
+/* Never stretch/warp the logo – CSS prevents non-uniform scaling */
+.logo img { max-width: 100%; height: auto; }
+
+/* ------------------------------
+   11) Utilities
+   ------------------------------ */
+.text-muted { color: var(--pb-text-muted) !important; }
+.text-accent { color: var(--pb-accent) !important; }
+.bg-surface { background: var(--pb-surface) !important; }
+.border { border: 1px solid var(--pb-border) !important; border-radius: var(--pb-radius-md); }
+.rounded { border-radius: var(--pb-radius-md) !important; }
+.shadow-sm { box-shadow: var(--pb-shadow-sm) !important; }
+.shadow-md { box-shadow: var(--pb-shadow-md) !important; }
+.shadow-lg { box-shadow: var(--pb-shadow-lg) !important; }
+.p-4 { padding: var(--pb-space-4) !important; }
+.mt-4 { margin-top: var(--pb-space-4) !important; }
+.mb-4 { margin-bottom: var(--pb-space-4) !important; }
+
+/* ------------------------------
+   12) Brand-specific component overrides for React components
+   ------------------------------ */
+
+/* Override Tailwind colors to match brand */
+.bg-teal-600 { background-color: var(--pb-accent) !important; }
+.bg-teal-700 { background-color: color-mix(in oklab, var(--pb-accent) 88%, black) !important; }
+.bg-teal-50 { background-color: color-mix(in oklab, var(--pb-accent) 12%, white) !important; }
+.bg-teal-100 { background-color: color-mix(in oklab, var(--pb-accent) 22%, white) !important; }
+
+.text-teal-600 { color: var(--pb-accent) !important; }
+.text-teal-700 { color: color-mix(in oklab, var(--pb-accent) 88%, black) !important; }
+
+.border-teal-200 { border-color: color-mix(in oklab, var(--pb-accent) 30%, white) !important; }
+.border-teal-300 { border-color: color-mix(in oklab, var(--pb-accent) 40%, white) !important; }
+.border-teal-600 { border-color: var(--pb-accent) !important; }
+
+.bg-rose-500 { background-color: var(--pb-coral) !important; }
+.bg-rose-600 { background-color: color-mix(in oklab, var(--pb-coral) 88%, black) !important; }
+.bg-rose-50 { background-color: color-mix(in oklab, var(--pb-coral) 12%, white) !important; }
+
+.text-rose-600 { color: var(--pb-coral) !important; }
+
+.bg-blue-600 { background-color: var(--pb-sky) !important; }
+.bg-blue-700 { background-color: color-mix(in oklab, var(--pb-sky) 88%, black) !important; }
+.bg-blue-50 { background-color: color-mix(in oklab, var(--pb-sky) 12%, white) !important; }
+
+.text-blue-600 { color: var(--pb-sky) !important; }
+
+/* Ensure brand font is applied */
+body, .font-sans {
+  font-family: var(--pb-font-sans) !important;
+}
+
+/* Brand-compliant hover states */
+.hover\:bg-teal-700:hover { background-color: color-mix(in oklab, var(--pb-accent) 88%, black) !important; }
+.hover\:bg-blue-700:hover { background-color: color-mix(in oklab, var(--pb-sky) 88%, black) !important; }
+.hover\:text-teal-600:hover { color: var(--pb-accent) !important; }
+
+/* Focus states using brand colors */
+.focus\:ring-teal-500:focus { 
+  outline: none !important;
+  box-shadow: var(--pb-focus-ring) !important;
+}
+.focus\:border-teal-500:focus { 
+  border-color: var(--pb-accent) !important;
+}
+
+/* Gradient overrides to use brand colors */
+.bg-gradient-to-br.from-teal-50.to-rose-50 {
+  background: linear-gradient(to bottom right, 
+    color-mix(in oklab, var(--pb-accent) 8%, white), 
+    color-mix(in oklab, var(--pb-coral) 8%, white)) !important;
+}
+
+.bg-gradient-to-br.from-teal-50.via-white.to-rose-50 {
+  background: linear-gradient(to bottom right, 
+    color-mix(in oklab, var(--pb-accent) 8%, white), 
+    white, 
+    color-mix(in oklab, var(--pb-coral) 8%, white)) !important;
+}

@@ -23,7 +23,7 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center py-4">
           <div className="flex items-center space-x-2">
-            <Heart className="h-8 w-8 text-teal-600" />
+            <Heart className="h-8 w-8 text-baltic-600" />
             <span className="text-xl font-bold text-gray-900">HeartConnect</span>
           </div>
 
@@ -33,14 +33,14 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
               <a
                 key={item.label}
                 href={item.href}
-                className="text-gray-600 hover:text-teal-600 transition-colors duration-200 font-medium"
+                className="text-gray-600 hover:text-baltic-600 transition-colors duration-200 font-medium"
               >
                 {item.label}
               </a>
             ))}
             <button
               onClick={() => window.location.href = '/coaches'}
-              className="text-gray-600 hover:text-teal-600 transition-colors duration-200 font-medium"
+              className="text-gray-600 hover:text-baltic-600 transition-colors duration-200 font-medium"
             >
               For Coaches
             </button>
@@ -52,7 +52,7 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
               <>
                 <button
                   onClick={onDashboard}
-                  className="text-teal-600 hover:text-teal-700 transition-colors duration-200 font-medium"
+                  className="text-baltic-600 hover:text-baltic-700 transition-colors duration-200 font-medium"
                 >
                   Dashboard
                 </button>
@@ -66,7 +66,7 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
             ) : (
               <button
                 onClick={onLogin}
-                className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
+                className="bg-baltic-600 hover:bg-baltic-700 text-navy-900 px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
               >
                 Get Started
               </button>
@@ -107,7 +107,7 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                       onDashboard();
                       setIsMenuOpen(false);
                     }}
-                    className="text-left text-teal-600 hover:text-teal-700 transition-colors duration-200 font-medium"
+                    className="text-left text-baltic-600 hover:text-baltic-700 transition-colors duration-200 font-medium"
                   >
                     Dashboard
                   </button>
@@ -127,7 +127,7 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                     onLogin();
                     setIsMenuOpen(false);
                   }}
-                  className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium w-fit"
+                  className="bg-baltic-600 hover:bg-baltic-700 text-navy-900 px-6 py-2 rounded-lg transition-colors duration-200 font-medium w-fit"
                 >
                   Get Started
                 </button>
