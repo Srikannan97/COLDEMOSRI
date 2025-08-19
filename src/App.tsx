@@ -73,6 +73,7 @@ function App() {
               <Route path="/resources/communication-patterns" element={<CommunicationPatternsArticle />} />
               <Route path="/resources/conflict-navigation" element={<ConflictNavigationArticle />} />
               <Route path="/resources/values-assessment" element={<RelationshipValuesAssessment />} />
+              <Route path="/resources/values-assessment" element={<RelationshipValuesAssessment />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />
