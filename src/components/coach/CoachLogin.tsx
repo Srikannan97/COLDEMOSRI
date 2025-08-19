@@ -20,9 +20,13 @@ const CoachLogin: React.FC = () => {
 
     try {
       await signIn(formData.email, formData.password);
-      navigate('/coach/dashboard');
+      
+      // Check for redirect path or default to coach dashboard
+      const redirectPath = sessionStorage.getItem('post_login_redirect') || '/coach/dashboard';
+      sessionStorage.removeItem('post_login_redirect');
+      navigate(redirectPath);
     } catch (err) {
-      setError('Invalid credentials. Please check your email and password.');
+      setError('Invalid credentials or unauthorized access. Please check your email and password, or contact support@poojabharat.com for account setup.');
     } finally {
       setLoading(false);
     }
@@ -59,6 +63,18 @@ const CoachLogin: React.FC = () => {
             <p className="text-gray-600 dark:text-gray-300">
               Access your professional dashboard
             </p>
+            
+            {/* Login Instructions */}
+            <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+              <p className="text-sm text-blue-800 dark:text-blue-300 mb-2">
+                <strong>Login Instructions for Coaches:</strong>
+              </p>
+              <div className="text-xs text-blue-700 dark:text-blue-400 space-y-1">
+                <p>1. Use the same email and password you used when your account was created</p>
+                <p>2. Your account must be pre-configured by the system administrator</p>
+                <p>3. Contact support@poojabharat.com if you need account setup</p>
+              </div>
+            </div>
           </div>
 
           {/* Error Message */}

@@ -38,6 +38,12 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                 {item.label}
               </a>
             ))}
+            <button
+              onClick={() => window.location.href = '/coaches'}
+              className="text-gray-600 hover:text-teal-600 transition-colors duration-200 font-medium"
+            >
+              For Coaches
+            </button>
           </nav>
 
           {/* Desktop Auth Buttons */}

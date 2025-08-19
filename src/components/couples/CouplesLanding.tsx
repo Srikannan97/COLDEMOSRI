@@ -48,6 +48,23 @@ const CouplesLanding: React.FC = () => {
 
   return (
     <div className="min-h-screen">
+      {/* Portal Selection Banner */}
+      <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between">
+            <div className="text-sm">
+              <span className="font-medium">Are you a professional coach or therapist?</span>
+            </div>
+            <button
+              onClick={() => navigate('/coaches')}
+              className="bg-white/20 hover:bg-white/30 text-white px-4 py-1 rounded-lg text-sm font-medium transition-colors"
+            >
+              Access Coach Portal →
+            </button>
+          </div>
+        </div>
+      </div>
+      
       <Header
         isAuthenticated={!!user}
         onLogin={handleLogin}

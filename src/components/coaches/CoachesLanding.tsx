@@ -15,12 +15,20 @@ const CoachesLanding: React.FC = () => {
               <Heart className="h-8 w-8 text-teal-600" />
               <span className="text-xl font-bold text-gray-900">HeartConnect Pro</span>
             </div>
-            <button
-              onClick={() => navigate('/coach/login')}
-              className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
-            >
-              Coach Login
-            </button>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => navigate('/')}
+                className="text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium"
+              >
+                Couples Portal
+              </button>
+              <button
+                onClick={() => navigate('/coach/login')}
+                className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
+              >
+                Coach Login
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -38,6 +46,22 @@ const CoachesLanding: React.FC = () => {
               Comprehensive platform for relationship coaches to manage clients, track progress, 
               and deliver personalized coaching experiences with automated insights and analytics.
             </p>
+            
+            {/* Professional Access Notice */}
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 max-w-2xl mx-auto mb-8">
+              <h3 className="font-semibold text-blue-900 mb-2">Professional Access Only</h3>
+              <p className="text-blue-800 text-sm mb-4">
+                This portal is for certified relationship coaches and therapists. If you already have an account, 
+                click the login button below. New coach accounts must be created by system administrators.
+              </p>
+              <div className="text-xs text-blue-700">
+                <p><strong>Authorized Coaches:</strong></p>
+                <p>• Pooja Sethi (poojaset@gmail.com)</p>
+                <p>• Bharat Consultant (bharat.consultant@gmail.com)</p>
+                <p>• System Admin (support@poojabharat.com)</p>
+              </div>
+            </div>
+            
             <button
               onClick={() => navigate('/coach/login')}
               className="bg-teal-600 hover:bg-teal-700 text-white px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg flex items-center justify-center gap-2 mx-auto"
