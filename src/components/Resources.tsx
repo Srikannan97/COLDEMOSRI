@@ -37,7 +37,8 @@ const Resources = () => {
       description: 'Transform conflicts into opportunities for growth and deeper understanding.',
       icon: BookOpen,
       readTime: '12 min read',
-      category: 'Conflict Resolution'
+      category: 'Conflict Resolution',
+      path: '/resources/conflict-navigation'
     },
     {
       type: 'Video',
