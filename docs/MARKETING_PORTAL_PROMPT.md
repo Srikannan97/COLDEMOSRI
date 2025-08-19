@@ -2,24 +2,31 @@
 
 ## **📋 Project Overview**
 
-You are building the **Marketing Portal** component of the **PoojaBharat HeartConnect** ecosystem. This marketing portal is the second major component that shares the same Supabase database with the **Therapy Portal** (relationship coaching platform).
+You are building the **AI Marketing Portal** (support.poojabharat.com) component of the **PoojaBharat HeartConnect** ecosystem. This is a revolutionary business automation platform that shares the same Supabase database with the **Therapy Portal** (connect.poojabharat.com) to create a complete coaching business ecosystem.
 
 ### **🏗️ System Architecture:**
 ```
-PoojaBharat HeartConnect Ecosystem:
-├── 🏥 Therapy Portal (COMPLETED)
+PoojaBharat HeartConnect Complete Ecosystem:
+├── 🏥 Therapy Portal (connect.poojabharat.com) - COMPLETED
 │   ├── Couples relationship assessment & coaching
 │   ├── Coach client management dashboard  
 │   ├── Partner communication system
-│   └── Spiritual insights (palmistry, astrology, numerology)
+│   ├── Spiritual insights (palmistry, astrology, numerology)
+│   └── Professional therapy session management
 │
-└── 📈 Marketing Portal (this application)
-    ├── Lead generation & CRM
-    ├── Email marketing campaigns
-    ├── Webinar management & automation
-    ├── AI content generation
-    ├── Customer analytics & tracking
-    └── Business intelligence dashboard
+└── 📈 AI Marketing Portal (support.poojabharat.com) - THIS APPLICATION
+    ├── 🤖 AI Marketing Agent (Revolutionary 6-Step Process)
+    ├── 🎥 EverWebinar-Style Automation (100+ slides, dummy attendees)
+    ├── 📚 AI eBook Generation Agent (13-15 chapters, British English)
+    ├── 🎯 54-Point Client Discovery Framework (CDD)
+    ├── 💼 Professional Business CRM & Customer Management
+    ├── 🧾 GST-Compliant Invoicing & Payment Processing
+    ├── 👥 Team Collaboration & Multi-User Management
+    ├── 📧 Email Marketing & Campaign Automation
+    ├── 📱 Social Media Content Generation & Scheduling
+    ├── 📊 Advanced Business Analytics & ROI Tracking
+    ├── 💰 Credit-Based Business Module System
+    └── 🔗 Complete Integration with Therapy Portal Data
 ```
 
 ---

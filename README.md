@@ -1,11 +1,12 @@
 # 🌟 HeartConnect Couples Therapy Portal
 
-A comprehensive digital platform for relationship coaching and therapy, featuring automated analysis, personalized coaching plans, spiritual insights, and professional coach management tools.
+A comprehensive digital platform for relationship coaching and therapy that integrates with PoojaBharat's complete business ecosystem, featuring automated analysis, personalized coaching plans, spiritual insights, and seamless integration with the AI-powered marketing platform.
 
 ## 🎯 **Application Overview**
 
-**HeartConnect** is a complete couples therapy ecosystem that bridges traditional relationship counseling with modern digital wellness tools, providing:
+**HeartConnect Therapy Portal** (connect.poojabharat.com) is the relationship coaching component of the PoojaBharat ecosystem, working alongside the AI Marketing Portal (support.poojabharat.com) to provide coaches with complete business and therapeutic tools:
 
+### **🏥 Therapy Portal Features:**
 - **📊 Comprehensive relationship assessment** across 10 core domains
 - **🤖 Automated coaching plan generation** based on assessment results  
 - **🔮 Optional spiritual insights** through palmistry, astrology, and numerology
@@ -13,16 +14,54 @@ A comprehensive digital platform for relationship coaching and therapy, featurin
 - **📈 Progress tracking and analytics** for both couples and coaches
 - **🔒 Privacy-first design** with granular consent management
 
+### **📈 Marketing Portal Integration (support.poojabharat.com):**
+- **🤖 AI Marketing Agent** - Revolutionary 6-step content creation
+- **🎥 Automated Webinar System** - EverWebinar-style delivery with 100+ slides
+- **📚 eBook Generation Agent** - British English novel-like content
+- **💼 Complete Business Suite** - CRM, invoicing (GST), team management
+- **📧 Email Marketing Automation** - Campaigns and nurture sequences
+- **🎯 54-Point Client Discovery** - Automated customer profiling
+- **💰 Credit-Based Pricing** - 1 free product, $47 AUD additional modules
+
+### **🔄 Cross-Portal Benefits for Coaches:**
+- **Morning:** Manage couple therapy sessions and assessments
+- **Afternoon:** Generate marketing content and run automated webinars
+- **Evening:** Follow up with marketing leads and therapy clients
+- **Unified Business:** Therapy success fuels marketing credibility
 ## 👥 **Target Users**
 
-- **💕 Couples** seeking relationship improvement and guidance
-- **👨‍⚕️ Professional coaches** managing multiple client relationships  
-- **🏢 Therapy practice administrators** overseeing operations
+- **💕 Couples** seeking relationship improvement and professional coaching guidance
+- **👨‍⚕️ Professional relationship coaches** who want to provide excellent therapy AND grow their business
+- **🏢 Coaching practice owners** managing teams and scaling their therapeutic services
+- **🎯 Business-minded therapists** who understand that helping couples requires sustainable business practices
 
 ---
 
-## 🏗️ **System Architecture**
+## 🏗️ **Ecosystem Architecture**
 
+### **🌟 PoojaBharat HeartConnect Complete Ecosystem**
+```
+PoojaBharat Platform (Shared Database):
+├── 🏥 Therapy Portal (connect.poojabharat.com) - THIS APPLICATION
+│   ├── 40-question relationship assessment (10 domains)
+│   ├── Automated coaching plan generation
+│   ├── Individual partner task management
+│   ├── Coach-couple communication system
+│   ├── Spiritual insights (palmistry, astrology, numerology)
+│   └── Progress tracking and analytics
+│
+└── 📈 Marketing Portal (support.poojabharat.com) - BUSINESS PLATFORM
+    ├── 🤖 AI Marketing Agent (6-step content creation)
+    ├── 🎥 Automated Webinar System (100+ slides, dummy attendees)
+    ├── 📚 eBook Generation Agent (13-15 chapters, British English)
+    ├── 💼 Professional CRM (lead scoring, lifecycle management)
+    ├── 🧾 GST-Compliant Invoicing (Australian tax compliance)
+    ├── 👥 Team Management (5 permission levels)
+    ├── 📧 Email Marketing Automation (sequences, campaigns)
+    ├── 🎯 54-Point Client Discovery Framework
+    ├── 📊 Advanced Business Analytics
+    └── 💰 Business Module System (1 free, $47 AUD additional)
+```
 ### **Tech Stack**
 - **Frontend**: React 18 + TypeScript + Vite
 - **Backend**: Supabase (PostgreSQL + Auth + Storage + RLS)
@@ -31,6 +70,21 @@ A comprehensive digital platform for relationship coaching and therapy, featurin
 - **Deployment**: Railway.com optimized with health checks
 
 ### **Database Design**
+
+#### **🔄 Cross-Portal Integration**
+```sql
+-- SHARED AUTHENTICATION (both portals)
+user_profiles         -- Coaches use both therapy AND marketing portals
+├── therapy_features: couple management, assessments, coaching
+├── marketing_features: CRM, campaigns, webinars, AI content
+├── tier_limits: 'free' therapy coaching, marketing credits system
+└── cross_portal_access: seamless switching for professional users
+
+team_members         -- Marketing portal team management
+├── business_accounts: multi-coach practices  
+├── permission_levels: Owner > Admin > Manager > Member > Viewer
+└── shared_access: team members can access coach's therapy clients
+```
 
 #### **🔐 Core User Management**
 ```sql
@@ -409,14 +463,26 @@ Pre-configured professional users:
 7. Ongoing Coaching → Tasks, Messages, Progress Tracking
 ```
 
-### **👨‍⚕️ Coach Experience Flow**  
+### **👨‍⚕️ Coach Experience Flow (Cross-Portal)**  
 ```
-1. Coach Portal Landing → Professional Overview
-2. Email Validation → Whitelist Check + Login
-3. Dashboard → Client Portfolio with Risk Prioritization
-4. Individual Couple → Detailed Analytics + Communication
-5. Task Assignment → Personalized Partner Tasks
-6. Progress Monitoring → Intervention Effectiveness
+MORNING (Therapy Portal - connect.poojabharat.com):
+1. Login → Client Portfolio with Risk Prioritization
+2. Review → New assessment completions and high-risk couples
+3. Communicate → Individual partner messaging and task assignment
+4. Conduct → Therapy sessions and progress monitoring
+
+AFTERNOON (Marketing Portal - support.poojabharat.com):
+1. Switch Portal → AI Marketing Agent for content creation
+2. Generate → Webinar slides and social media content from therapy insights
+3. Automate → Tuesday 6:30 PM AEST webinar with 45+ dummy attendees
+4. Convert → Marketing leads to therapy clients
+5. Invoice → GST-compliant billing for all services
+
+INTEGRATION BENEFITS:
+- Therapy success stories → Marketing credibility content
+- Marketing leads → New therapy couple clients
+- Business growth → More time for quality therapy delivery
+- Unified platform → Professional coaching practice management
 ```
 
 ---
