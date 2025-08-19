@@ -29,7 +29,8 @@ const Resources = () => {
       description: 'Discover your core relationship values and how to align them with your partner\'s.',
       icon: Download,
       readTime: '20 min exercise',
-      category: 'Self-Discovery'
+      category: 'Self-Discovery',
+      path: '/resources/values-assessment'
     },
     {
       type: 'Article',

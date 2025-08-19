@@ -14,6 +14,7 @@ import CoachDashboard from './components/coach/CoachDashboard';
 import CoachClientDashboard from './components/coach/CoachClientDashboard';
 import CommunicationPatternsArticle from './components/articles/CommunicationPatternsArticle';
 import ConflictNavigationArticle from './components/articles/ConflictNavigationArticle';
+import RelationshipValuesAssessment from './components/worksheets/RelationshipValuesAssessment';
 
 function App() {
   const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
@@ -71,6 +72,7 @@ function App() {
               {/* Public Resource Routes */}
               <Route path="/resources/communication-patterns" element={<CommunicationPatternsArticle />} />
               <Route path="/resources/conflict-navigation" element={<ConflictNavigationArticle />} />
+              <Route path="/resources/values-assessment" element={<RelationshipValuesAssessment />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />
