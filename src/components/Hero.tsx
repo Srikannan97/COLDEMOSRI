@@ -30,7 +30,6 @@ const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                 Start Your Journey
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform duration-200" />
               </button>
-              <button className="border-2 border-gray-300 hover:border-teal-600 text-gray-700 hover:text-teal-600 px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg">
               <button className="border-2 border-gray-300 hover:border-baltic-600 text-gray-700 hover:text-baltic-600 px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg">
                 Learn More
               </button>
