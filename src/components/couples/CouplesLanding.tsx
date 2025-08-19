@@ -90,5 +90,3 @@ const CouplesLanding: React.FC = () => {
 };
 
 export default CouplesLanding;
-  )
-}
