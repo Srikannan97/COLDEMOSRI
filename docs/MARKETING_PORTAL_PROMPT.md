@@ -462,17 +462,17 @@ CREATE POLICY "team_access_customers" ON customers
 
 ```bash
 # 1. Use the SAME Supabase project (shared database)
-VITE_SUPABASE_URL=https://your-existing-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-existing-anon-key
+VITE_SUPABASE_URL=https://jfjxamnnmsleiozzuccj.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQwMTUyNTEsImV4cCI6MjA2OTU5MTI1MX0.0hUoytXUMmknot5CDu-9EymlndBraAfBU-bLgGuEsb4
 
 # 2. Marketing portal specific environment variables
-VITE_MARKETING_PORTAL_URL=https://marketing.poojabharat.com
-VITE_THERAPY_PORTAL_URL=https://therapy.poojabharat.com
+VITE_MARKETING_PORTAL_URL=https://support.poojabharat.com
+VITE_THERAPY_PORTAL_URL=https://connect.poojabharat.com
 VITE_EMAIL_SERVICE_URL=your-email-service
 VITE_AI_CONTENT_API=your-ai-api-key
 
 # 3. Deployment configuration  
-RAILWAY_MARKETING_DOMAIN=marketing.poojabharat.com
+RAILWAY_MARKETING_DOMAIN=support.poojabharat.com
 ```
 
 ### **🔄 Shared Authentication Context:**
