@@ -29,50 +29,73 @@ PoojaBharat HeartConnect Complete Ecosystem:
     └── 🔗 Complete Integration with Therapy Portal Data
 ```
 
-## **📚 AI EBOOK GENERATION AGENT**
+---
 
-### **🖋️ Revolutionary eBook Creation System:**
+## **💰 BUSINESS MODULE & PRICING SYSTEM**
 
-**Intelligent Content Generation:**
+### **🎯 Credit-Based Business Model:**
+
+**Free Tier (All Users):**
 ```typescript
-interface EbookGeneration {
-  outline_creation: {
-    chapter_count: number;              // 13-15 intelligent chapters
-    story_arc: StoryStructure;          // Novel-like progression
-    content_themes: Theme[];            // Relationship transformation journey
-    target_length: number;              // 40,000-60,000 words
-  };
-  
-  writing_style: {
-    language: 'british_english';        // Professional UK English
-    tone: 'storytelling_professional';  // Engaging yet authoritative
-    examples: 'real_case_studies';      // Anonymized therapy success stories
-    structure: 'problem_solution_transformation';
-  };
-  
-  content_integration: {
-    therapy_insights: boolean;          // Use therapy portal success data
-    case_study_sources: 'anonymized_couples';
-    professional_credibility: 'coach_expertise';
-    actionable_exercises: Exercise[];   // Therapy-backed relationship tools
-  };
-  
-  publishing_ready: {
-    format: ['HTML', 'EPUB', 'PDF'];    // Multiple export formats
-    kindle_optimized: boolean;          // Amazon KDP ready
-    professional_layout: boolean;       // Typography and formatting
-    cover_generation: boolean;          // AI-designed book covers
+interface FreeTierAccess {
+  therapy_portal: 'unlimited';           // Full coaching tools access
+  marketing_portal: {
+    crm_customers: 10;                   // Basic customer management
+    basic_invoicing: true;               // GST-compliant billing
+    team_members: 5;                     // Small team collaboration
+    email_campaigns: 'limited';         // Basic email marketing
+    ai_products: 1;                      // ONE free AI-generated product
   };
 }
 ```
 
-**eBook Topics for Relationship Coaches:**
-- "The 10-Domain Relationship Assessment: A Therapist's Guide"
-- "From Conflict to Connection: Evidence-Based Couple Transformation"
-- "The Spiritual Dimensions of Love: Integrating Ancient Wisdom with Modern Therapy"
-- "Building a Thriving Coaching Practice: From First Client to Business Success"
+**Professional Tier:**
+```typescript
+interface ProfessionalTierAccess {
+  therapy_portal: 'unlimited';           // Full coaching tools
+  marketing_portal: {
+    crm_customers: 'unlimited';          // Complete CRM system
+    advanced_invoicing: true;            // Multi-currency, advanced features
+    team_members: 'unlimited';           // Large team management
+    ai_products: 'unlimited';            // All AI agents available
+    additional_modules: Module[];        // Industry-specific modules
+  };
+  pricing: {
+    monthly: 47;                         // AUD per additional AI product
+    currency: 'AUD';                     // Australian market focus
+    payment_methods: ['Stripe', 'Bank Transfer'];
+  };
+}
+```
 
----
+**Available Business Modules:**
+```typescript
+interface BusinessModules {
+  // CORE MODULES (Always Free)
+  core: ['CRM', 'Invoicing', 'Team Management', 'Basic Analytics'];
+  
+  // AI MODULES (1 Free, $47 AUD each additional)
+  ai_agents: [
+    'AI Marketing Agent',              // Complete content creation
+    'AI Sales Agent',                  // Lead qualification & follow-up  
+    'eBook Generation Agent',          // Professional book creation
+    'Webinar Automation Agent',        // EverWebinar-style delivery
+    'Social Media Agent',              // Multi-platform content
+    'Email Marketing Agent'            // Campaign automation
+  ];
+  
+  // INDUSTRY MODULES (Professional Tier)
+  industry_specific: [
+    'Healthcare & Medical Practice',    // Patient management
+    'Legal & Law Firm',                // Case and client management
+    'Real Estate & Property',          // Listings and transactions
+    'Education & Training',            // Student and course management
+    'Event Planning & Management',     // Venue and vendor coordination
+    'Manufacturing & Production',      // Inventory and quality control
+    'Fitness & Personal Training',     // Client programs and nutrition
+  ];
+}
+```
 
 ## **🗄️ SHARED DATABASE SCHEMA**
 
