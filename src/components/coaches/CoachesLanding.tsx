@@ -11,9 +11,19 @@ const CoachesLanding: React.FC = () => {
       <header className="bg-white/95 backdrop-blur-sm border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-2">
-              <Heart className="h-8 w-8 text-teal-600" />
-              <span className="text-xl font-bold text-gray-900">HeartConnect Pro</span>
+            <div className="flex items-center space-x-3">
+              <div className="logo logo--on-light">
+                <img 
+                  src="/PBlogoBlack.png" 
+                  alt="PoojaaBharat" 
+                  className="h-10 w-auto"
+                />
+              </div>
+              <div className="h-6 w-px bg-gray-300"></div>
+              <div className="flex items-center space-x-2">
+                <Heart className="h-6 w-6 text-teal-600" />
+                <span className="text-lg font-bold text-gray-900">HeartConnect Pro</span>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <button

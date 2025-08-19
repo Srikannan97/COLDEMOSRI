@@ -12,6 +12,17 @@ const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-8">
             <div className="space-y-4">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="logo logo--on-light">
+                  <img 
+                    src="/PBlogoBlack.png" 
+                    alt="PoojaaBharat" 
+                    className="h-16 w-auto"
+                  />
+                </div>
+                <div className="h-12 w-px bg-gray-300"></div>
+                <Heart className="h-12 w-12 text-coral-500" />
+              </div>
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
                 Transform Your
                 <span className="text-baltic-600 block">Relationships</span>

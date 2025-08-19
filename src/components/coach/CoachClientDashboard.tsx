@@ -88,9 +88,24 @@ const CoachClientDashboard: React.FC = () => {
                 <ArrowLeft className="h-5 w-5" />
                 Back to Dashboard
               </button>
-              <div className="flex items-center space-x-2">
-                <Heart className="h-8 w-8 text-teal-600" />
-                <span className="text-xl font-bold text-gray-900 dark:text-white">Client Management</span>
+              <div className="flex items-center space-x-3">
+                <div className="logo logo--on-light dark:logo--on-dark">
+                  <img 
+                    src="/PBlogoBlack.png" 
+                    alt="PoojaaBharat" 
+                    className="h-8 w-auto dark:hidden"
+                  />
+                  <img 
+                    src="/PBlogoWhite.png" 
+                    alt="PoojaaBharat" 
+                    className="h-8 w-auto hidden dark:block"
+                  />
+                </div>
+                <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
+                <div className="flex items-center space-x-2">
+                  <Heart className="h-6 w-6 text-teal-600" />
+                  <span className="text-lg font-bold text-gray-900 dark:text-white">Client Management</span>
+                </div>
               </div>
             </div>
           </div>

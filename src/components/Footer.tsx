@@ -10,9 +10,19 @@ const Footer = () => {
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="lg:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <Heart className="h-8 w-8 text-teal-400" />
-              <span className="text-xl font-bold">HeartConnect</span>
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="logo logo--on-dark">
+                <img 
+                  src="/PBlogoWhite.png" 
+                  alt="PoojaaBharat" 
+                  className="h-8 w-auto"
+                />
+              </div>
+              <div className="h-6 w-px bg-gray-600"></div>
+              <div className="flex items-center space-x-2">
+                <Heart className="h-6 w-6 text-teal-400" />
+                <span className="text-lg font-bold">HeartConnect</span>
+              </div>
             </div>
             <p className="text-gray-300 leading-relaxed mb-6 max-w-md">
               Professional relationship coaching to help you build deeper connections, 

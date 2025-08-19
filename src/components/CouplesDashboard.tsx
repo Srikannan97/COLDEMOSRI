@@ -104,9 +104,24 @@ const CouplesDashboard: React.FC = () => {
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-2">
-              <Heart className="h-8 w-8 text-teal-600" />
-              <span className="text-xl font-bold text-gray-900 dark:text-white">HeartConnect</span>
+            <div className="flex items-center space-x-3">
+              <div className="logo logo--on-light dark:logo--on-dark">
+                <img 
+                  src="/PBlogoBlack.png" 
+                  alt="PoojaaBharat" 
+                  className="h-8 w-auto dark:hidden"
+                />
+                <img 
+                  src="/PBlogoWhite.png" 
+                  alt="PoojaaBharat" 
+                  className="h-8 w-auto hidden dark:block"
+                />
+              </div>
+              <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
+              <div className="flex items-center space-x-2">
+                <Heart className="h-6 w-6 text-teal-600" />
+                <span className="text-lg font-bold text-gray-900 dark:text-white">HeartConnect</span>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm">
