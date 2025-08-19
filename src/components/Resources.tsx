@@ -1,7 +1,10 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BookOpen, Play, Download, ArrowRight } from 'lucide-react';
 
 const Resources = () => {
+  const navigate = useNavigate();
+
   const resources = [
     {
       type: 'Article',
@@ -9,7 +12,8 @@ const Resources = () => {
       description: 'Learn the essential communication techniques that research shows improve relationship satisfaction.',
       icon: BookOpen,
       readTime: '8 min read',
-      category: 'Communication'
+      category: 'Communication',
+      path: '/resources/communication-patterns'
     },
     {
       type: 'Video',
@@ -97,6 +101,7 @@ const Resources = () => {
               <div
                 key={index}
                 className="group bg-white rounded-2xl p-6 hover:shadow-lg transition-all duration-300 cursor-pointer border border-gray-100 hover:border-teal-200"
+                onClick={() => resource.path ? navigate(resource.path) : undefined}
               >
                 <div className="flex items-start justify-between mb-4">
                   <div className="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center group-hover:bg-teal-200 transition-colors duration-300">

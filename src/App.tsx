@@ -12,6 +12,7 @@ import AssessmentModule from './components/assessment/AssessmentModule';
 import CoachLogin from './components/coach/CoachLogin';
 import CoachDashboard from './components/coach/CoachDashboard';
 import CoachClientDashboard from './components/coach/CoachClientDashboard';
+import CommunicationPatternsArticle from './components/articles/CommunicationPatternsArticle';
 
 function App() {
   const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
@@ -65,6 +66,9 @@ function App() {
                   <CoachClientDashboard />
                 </AuthGuard>
               } />
+
+              {/* Public Resource Routes */}
+              <Route path="/resources/communication-patterns" element={<CommunicationPatternsArticle />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />
