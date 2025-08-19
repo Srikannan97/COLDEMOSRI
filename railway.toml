@@ -9,14 +9,9 @@
 
 [env]
   NODE_ENV = "production"
+  PORT = "4173"
 
-[[services]]
-  name = "heartconnect-therapy-portal"
-  
-  [services.healthcheck]
-    path = "/"
-    timeout = 100
-    interval = 300
-    
-  [services.variables]
-    PORT = "4173"
+[healthcheck]
+  path = "/"
+  timeout = 100
+  interval = 300
