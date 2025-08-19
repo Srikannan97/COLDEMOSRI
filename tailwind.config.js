@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // PoojaaBharat Brand Colors
+        // PoojaBharat Brand Colors
         navy: {
           DEFAULT: '#00263E',
           50: '#f0f9ff',

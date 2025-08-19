@@ -2,11 +2,11 @@
 
 ## **📋 Project Overview**
 
-You are building the **Marketing Portal** component of the **PoojaaBharat HeartConnect** ecosystem. This marketing portal is the second major component that shares the same Supabase database with the **Therapy Portal** (relationship coaching platform).
+You are building the **Marketing Portal** component of the **PoojaBharat HeartConnect** ecosystem. This marketing portal is the second major component that shares the same Supabase database with the **Therapy Portal** (relationship coaching platform).
 
 ### **🏗️ System Architecture:**
 ```
-PoojaaBharat HeartConnect Ecosystem:
+PoojaBharat HeartConnect Ecosystem:
 ├── 🏥 Therapy Portal (COMPLETED)
 │   ├── Couples relationship assessment & coaching
 │   ├── Coach client management dashboard  
@@ -216,6 +216,7 @@ Role Hierarchy & Portal Access:
 ## **🎨 DESIGN SYSTEM & BRANDING**
 
 ### **🏷️ PoojaaBharat Brand Guidelines:**
+### **🏷️ PoojaBharat Brand Guidelines:**
 
 ```css
 Primary Brand Colors:

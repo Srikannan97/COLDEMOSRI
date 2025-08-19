@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
         <div style="margin-top: 30px; padding: 20px; background: #f0f9ff; border-radius: 12px; text-align: center;">
           <p style="color: #00263E; margin: 0; font-size: 14px;">
             This email was sent from the HeartConnect contact form.<br>
-            Reply directly to this email to respond to ${name}.
+            Reply directly to this email to respond to ${name}. Support: support@poojabharat.com
           </p>
         </div>
       </div>
