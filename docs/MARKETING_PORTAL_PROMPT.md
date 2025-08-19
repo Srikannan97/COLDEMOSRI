@@ -215,7 +215,6 @@ Role Hierarchy & Portal Access:
 
 ## **🎨 DESIGN SYSTEM & BRANDING**
 
-### **🏷️ PoojaaBharat Brand Guidelines:**
 ### **🏷️ PoojaBharat Brand Guidelines:**
 
 ```css
@@ -252,7 +251,7 @@ Typography:
 ```typescript
 Frontend: React 18 + TypeScript + Vite
 Backend: Supabase (PostgreSQL + Auth + Storage + Edge Functions)
-Styling: Tailwind CSS + PoojaaBharat brand system
+Styling: Tailwind CSS + PoojaBharat brand system
 Authentication: Shared Supabase Auth with role-based routing
 Database: Shared PostgreSQL with RLS policies
 Deployment: Railway.com with environment variable management
@@ -775,8 +774,8 @@ Dashboard showing:
 ## **📞 SUPPORT & COLLABORATION**
 
 ### **👥 Key Stakeholders:**
-- **Pooja Sethi** (poojaset@gmail.com) - Lead Therapist & Business Owner
-- **Bharat Consultant** (bharat.consultant@gmail.com) - Senior Coach & Marketing Strategist  
+- **👩‍⚕️ Pooja Sethi** (poojaset@gmail.com) - Lead Therapist & Business Owner
+- **👨‍💼 Bharat Consultant** (bharat.consultant@gmail.com) - Senior Coach & Marketing Strategist  
 - **System Admin** (support@poojabharat.com) - Technical oversight
 
 ### **🔄 Feedback Loop:**
