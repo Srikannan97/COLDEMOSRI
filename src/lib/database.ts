@@ -16,7 +16,8 @@ import type {
   PalmistrySubmission,
   AstrologyBirthdata,
   NumerologyProfile,
-  ProgressTracking
+  ProgressTracking,
+  UserProfile
 } from '../types/database';
 
 // Export supabase for use in other components
@@ -87,7 +88,7 @@ export const joinCouple = async (pairCode: string, userId: string) => {
   const { data: couple, error: coupleError } = await supabase
     .from('couples')
     .select('*')
-    .eq('pair_code', pairCode)
+    .eq('pair_code', pairCode.toUpperCase())
     .single();
 
   if (coupleError) throw coupleError;
@@ -293,6 +294,25 @@ export const getCoachingPlan = async (coupleId: string) => {
   return data;
 };
 
+export const createCoachingPlan = async (planData: {
+  couple_id: string;
+  plan_type: string;
+  title: string;
+  description: string;
+  priority_domains: string[];
+  duration_weeks: number;
+  created_by?: string;
+}) => {
+  const { data, error } = await supabase
+    .from('coaching_plans')
+    .insert(planData)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
 export const getTasksForPartner = async (coupleId: string, userId: string) => {
   const { data, error } = await supabase
     .from('coaching_tasks')
@@ -330,6 +350,28 @@ export const updateTaskProgress = async (taskId: string, progress: number, notes
   return data;
 };
 
+export const createCoachingTask = async (taskData: {
+  coaching_plan_id: string;
+  couple_id: string;
+  assigned_to: string;
+  title: string;
+  description: string;
+  task_type?: string;
+  priority?: string;
+  due_date?: string;
+  estimated_duration?: number;
+  coach_notes?: string;
+}) => {
+  const { data, error } = await supabase
+    .from('coaching_tasks')
+    .insert(taskData)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
 // Messaging System
 export const sendMessage = async (
   coupleId: string,
@@ -359,8 +401,8 @@ export const getMessagesForCouple = async (coupleId: string, userId?: string) =>
     .from('partner_messages')
     .select(`
       *,
-      from_user:user_profiles!from_user_id(*),
-      to_user:user_profiles!to_user_id(*)
+      from_user:user_profiles!from_user_id(id, first_name, last_name, role),
+      to_user:user_profiles!to_user_id(id, first_name, last_name, role)
     `)
     .eq('couple_id', coupleId);
 
@@ -369,6 +411,85 @@ export const getMessagesForCouple = async (coupleId: string, userId?: string) =>
   }
 
   const { data, error } = await query.order('created_at', { ascending: true });
+
+  if (error) throw error;
+  return data;
+};
+
+export const markMessageAsRead = async (messageId: string) => {
+  const { data, error } = await supabase
+    .from('partner_messages')
+    .update({ read_at: new Date().toISOString() })
+    .eq('id', messageId)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+// Analysis & Insights
+export const createRelationshipAnalysis = async (analysisData: {
+  couple_id: string;
+  assessment_id?: string;
+  domain_scores: any;
+  risk_index: number;
+  overall_compatibility: number;
+  strengths: string[];
+  growth_areas: string[];
+  recommendations: string;
+}) => {
+  const { data, error } = await supabase
+    .from('relationship_analysis')
+    .insert(analysisData)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const getCoupleAnalysis = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('relationship_analysis')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
+
+  if (error && error.code !== 'PGRST116') throw error;
+  return data;
+};
+
+// Views for Partner Domain Scores
+export const getPartnerDomainScores = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('v_partner_domain_scores')
+    .select('*')
+    .eq('couple_id', coupleId);
+
+  if (error) throw error;
+  return data;
+};
+
+export const getCoupleRiskIndex = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('v_couple_risk_index')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .single();
+
+  if (error && error.code !== 'PGRST116') throw error;
+  return data;
+};
+
+export const getCoupleGaps = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('v_couple_domain_gaps')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .order('gap', { ascending: false });
 
   if (error) throw error;
   return data;
@@ -397,52 +518,28 @@ export const getCouplesForCoach = async () => {
 };
 
 export const getAssessmentsForCouple = async (coupleId: string) => {
+  // Get submissions for couple members
+  const { data: members, error: membersError } = await supabase
+    .from('couple_members')
+    .select('user_id')
+    .eq('couple_id', coupleId);
+
+  if (membersError) throw membersError;
+
+  if (!members || members.length === 0) return [];
+
+  const userIds = members.map(m => m.user_id);
+
   const { data, error } = await supabase
     .from('submissions')
     .select(`
       *,
       assessments (*)
     `)
-    .eq('assessment_id', coupleId); // This should be fixed to match couple members
+    .in('user_id', userIds);
 
   if (error) throw error;
   return data || [];
-};
-
-export const getCoupleAnalysis = async (coupleId: string) => {
-  const { data, error } = await supabase
-    .from('relationship_analysis')
-    .select('*')
-    .eq('couple_id', coupleId)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .single();
-
-  if (error && error.code !== 'PGRST116') throw error;
-  return data;
-};
-
-// Views for Partner Domain Scores
-export const getPartnerDomainScores = async (coupleId: string) => {
-  const { data, error } = await supabase
-    .from('v_partner_domain_scores')
-    .select('*')
-    .eq('couple_id', coupleId);
-
-  if (error) throw error;
-  return data;
-};
-
-// Risk Assessment
-export const getCoupleRiskIndex = async (coupleId: string) => {
-  const { data, error } = await supabase
-    .from('v_couple_risk_index')
-    .select('*')
-    .eq('couple_id', coupleId)
-    .single();
-
-  if (error && error.code !== 'PGRST116') throw error;
-  return data;
 };
 
 // Spiritual Insights
@@ -536,6 +633,173 @@ export const getCoupleProgress = async (coupleId: string) => {
     .select('*')
     .eq('couple_id', coupleId)
     .order('recorded_at', { ascending: false });
+
+  if (error) throw error;
+  return data;
+};
+
+export const recordProgress = async (progressData: {
+  couple_id: string;
+  user_id?: string;
+  tracking_type: string;
+  metric_name: string;
+  metric_value: number;
+  target_value?: number;
+  notes?: string;
+  recorded_by?: string;
+}) => {
+  const { data, error } = await supabase
+    .from('progress_tracking')
+    .insert(progressData)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+// Session Management
+export const getTherapySessions = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('therapy_sessions')
+    .select(`
+      *,
+      coach:user_profiles(first_name, last_name)
+    `)
+    .eq('couple_id', coupleId)
+    .order('scheduled_at', { ascending: false });
+
+  if (error) throw error;
+  return data;
+};
+
+export const createTherapySession = async (sessionData: {
+  couple_id: string;
+  coach_id?: string;
+  session_type: string;
+  scheduled_at: string;
+  duration_minutes?: number;
+  session_notes?: string;
+}) => {
+  const { data, error } = await supabase
+    .from('therapy_sessions')
+    .insert(sessionData)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+// Helper functions for user lookup
+export const getUserProfile = async (userId: string) => {
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('id', userId)
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const getCoupleForUser = async (userId: string) => {
+  const { data, error } = await supabase
+    .from('couple_members')
+    .select(`
+      couple_id,
+      label,
+      couples (
+        id,
+        pair_code,
+        created_at
+      )
+    `)
+    .eq('user_id', userId)
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+// Coach-specific queries
+export const getCoachClients = async (coachId: string) => {
+  // For now, coaches can see all couples. In future, implement assignment system
+  const { data, error } = await supabase
+    .from('couples')
+    .select(`
+      *,
+      couple_members (
+        user_id,
+        label,
+        user_profiles (first_name, last_name, email)
+      )
+    `)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data;
+};
+
+export const getCoupleById = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('couples')
+    .select(`
+      *,
+      couple_members (
+        user_id,
+        label,
+        user_profiles (id, first_name, last_name, email, role)
+      )
+    `)
+    .eq('id', coupleId)
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+// Homework Management (from the schema)
+export const getHomeworkForCouple = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('homework')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .order('assigned_at', { ascending: false });
+
+  if (error) throw error;
+  return data;
+};
+
+export const createHomework = async (homeworkData: {
+  couple_id: string;
+  session_id?: string;
+  domain?: string;
+  title: string;
+  description?: string;
+  due_date?: string;
+  assigned_by: string;
+}) => {
+  const { data, error } = await supabase
+    .from('homework')
+    .insert(homeworkData)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const updateHomeworkStatus = async (homeworkId: string, status: string, progressNote?: string) => {
+  const updateData: any = { status };
+  if (progressNote) updateData.progress_note = progressNote;
+
+  const { data, error } = await supabase
+    .from('homework')
+    .update(updateData)
+    .eq('id', homeworkId)
+    .select()
+    .single();
 
   if (error) throw error;
   return data;

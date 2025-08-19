@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import * as database from './database';
 import type { Domain } from '../types/database';
 
 interface AssessmentData {
@@ -10,26 +11,18 @@ interface AssessmentData {
 
 export const generateCoachingPlan = async (coupleId: string) => {
   try {
+    console.log('Generating coaching plan for couple:', coupleId);
+
     // Get assessment results
-    const { data: domainScores, error: scoresError } = await supabase
-      .from('v_partner_domain_scores')
-      .select('*')
-      .eq('couple_id', coupleId);
-
-    if (scoresError) throw scoresError;
-
+    const domainScores = await database.getPartnerDomainScores(coupleId);
+    
     if (!domainScores || domainScores.length === 0) {
-      throw new Error('No assessment data found');
+      throw new Error('No assessment data found for this couple');
     }
 
     // Calculate risk index
-    const { data: riskData, error: riskError } = await supabase
-      .from('v_couple_risk_index')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .single();
-
-    if (riskError && riskError.code !== 'PGRST116') throw riskError;
+    const riskData = await database.getCoupleRiskIndex(coupleId);
+    const riskIndex = riskData?.risk_index_0_100 || 0;
 
     // Group scores by domain and calculate gaps
     const domainAnalysis = domainScores.reduce((acc, score) => {
@@ -42,9 +35,9 @@ export const generateCoachingPlan = async (coupleId: string) => {
 
     const domainGaps = Object.entries(domainAnalysis).map(([domain, scores]) => ({
       domain: domain as Domain,
-      partner_a_score: scores.A,
-      partner_b_score: scores.B,
-      gap: Math.abs(scores.A - scores.B)
+      partner_a_score: scores.A || 0,
+      partner_b_score: scores.B || 0,
+      gap: Math.abs((scores.A || 0) - (scores.B || 0))
     }));
 
     // Identify priority areas (highest gaps and lowest scores)
@@ -57,47 +50,35 @@ export const generateCoachingPlan = async (coupleId: string) => {
       .slice(0, 3);
 
     // Generate analysis insights
-    const analysis = await generateAnalysisInsights(domainGaps, riskData?.risk_index_0_100 || 0);
+    const analysis = await generateAnalysisInsights(domainGaps, riskIndex);
 
     // Create relationship analysis record
-    const { data: analysisRecord, error: analysisError } = await supabase
-      .from('relationship_analysis')
-      .insert({
-        couple_id: coupleId,
-        domain_scores: domainGaps,
-        risk_index: riskData?.risk_index_0_100 || 0,
-        overall_compatibility: domainGaps.reduce((sum, d) => sum + (d.partner_a_score + d.partner_b_score) / 2, 0) / domainGaps.length,
-        strengths: analysis.strengths,
-        growth_areas: analysis.growthAreas,
-        recommendations: analysis.recommendations
-      })
-      .select()
-      .single();
-
-    if (analysisError) throw analysisError;
+    const analysisRecord = await database.createRelationshipAnalysis({
+      couple_id: coupleId,
+      domain_scores: domainGaps,
+      risk_index: riskIndex,
+      overall_compatibility: domainGaps.reduce((sum, d) => sum + (d.partner_a_score + d.partner_b_score) / 2, 0) / domainGaps.length,
+      strengths: analysis.strengths,
+      growth_areas: analysis.growthAreas,
+      recommendations: analysis.recommendations
+    });
 
     // Create coaching plan
-    const planDescription = generatePlanDescription(priorityDomains, riskData?.risk_index_0_100 || 0);
+    const planDescription = generatePlanDescription(priorityDomains, riskIndex);
     
-    const { data: coachingPlan, error: planError } = await supabase
-      .from('coaching_plans')
-      .insert({
-        couple_id: coupleId,
-        plan_type: 'automated',
-        title: 'Personalized Relationship Enhancement Plan',
-        description: planDescription,
-        priority_domains: priorityDomains.map(d => d.domain),
-        duration_weeks: calculateDurationWeeks(riskData?.risk_index_0_100 || 0),
-        is_active: true
-      })
-      .select()
-      .single();
-
-    if (planError) throw planError;
+    const coachingPlan = await database.createCoachingPlan({
+      couple_id: coupleId,
+      plan_type: 'automated',
+      title: 'Personalized Relationship Enhancement Plan',
+      description: planDescription,
+      priority_domains: priorityDomains.map(d => d.domain),
+      duration_weeks: calculateDurationWeeks(riskIndex)
+    });
 
     // Generate tasks for each partner
     await generateCoachingTasks(coupleId, coachingPlan.id, priorityDomains);
 
+    console.log('Coaching plan generated successfully');
     return { coachingPlan, analysis: analysisRecord };
 
   } catch (error) {
@@ -158,13 +139,15 @@ const generateCoachingTasks = async (coupleId: string, planId: string, priorityD
         title: 'Daily Check-in Practice',
         description: 'Spend 10 minutes each evening sharing highlights and challenges from your day without offering solutions.',
         duration: 10,
-        priority: 'high'
+        priority: 'high',
+        type: 'communication'
       },
       {
         title: 'Active Listening Exercise',
         description: 'Practice reflecting back what you hear before responding. Take turns being speaker and listener.',
         duration: 15,
-        priority: 'medium'
+        priority: 'medium',
+        type: 'exercise'
       }
     ],
     trust: [
@@ -172,13 +155,15 @@ const generateCoachingTasks = async (coupleId: string, planId: string, priorityD
         title: 'Vulnerability Practice',
         description: 'Share one small fear or insecurity with your partner each week in a safe, supportive environment.',
         duration: 20,
-        priority: 'high'
+        priority: 'high',
+        type: 'reflection'
       },
       {
         title: 'Promise Keeping Tracker',
         description: 'Make and keep small daily promises to each other. Track completion for one week.',
         duration: 5,
-        priority: 'medium'
+        priority: 'medium',
+        type: 'activity'
       }
     ],
     conflict: [
@@ -186,13 +171,15 @@ const generateCoachingTasks = async (coupleId: string, planId: string, priorityD
         title: 'Pause and Breathe Technique',
         description: 'When conflict arises, practice taking a 5-minute break before continuing the discussion.',
         duration: 5,
-        priority: 'high'
+        priority: 'high',
+        type: 'exercise'
       },
       {
         title: 'I-Statement Practice',
         description: 'Reframe complaints using "I feel..." statements instead of "You always..." statements.',
         duration: 15,
-        priority: 'medium'
+        priority: 'medium',
+        type: 'communication'
       }
     ],
     intimacy: [
@@ -200,13 +187,15 @@ const generateCoachingTasks = async (coupleId: string, planId: string, priorityD
         title: 'Appreciation Expression',
         description: 'Express one specific thing you appreciate about your partner daily for one week.',
         duration: 5,
-        priority: 'medium'
+        priority: 'medium',
+        type: 'activity'
       },
       {
         title: 'Physical Affection Goal',
         description: 'Increase non-sexual physical touch (hand-holding, hugs) by 20% this week.',
         duration: 10,
-        priority: 'high'
+        priority: 'high',
+        type: 'activity'
       }
     ],
     time: [
@@ -214,24 +203,104 @@ const generateCoachingTasks = async (coupleId: string, planId: string, priorityD
         title: 'Device-Free Time',
         description: 'Establish 30 minutes of device-free quality time together daily.',
         duration: 30,
-        priority: 'high'
+        priority: 'high',
+        type: 'activity'
       },
       {
         title: 'Weekly Date Planning',
         description: 'Plan and execute one meaningful date activity together this week.',
         duration: 120,
-        priority: 'medium'
+        priority: 'medium',
+        type: 'activity'
+      }
+    ],
+    money: [
+      {
+        title: 'Financial Values Discussion',
+        description: 'Have a 20-minute conversation about your individual money values and find common ground.',
+        duration: 20,
+        priority: 'high',
+        type: 'communication'
+      },
+      {
+        title: 'Budget Review Together',
+        description: 'Review your monthly budget together and identify one area for improvement.',
+        duration: 30,
+        priority: 'medium',
+        type: 'activity'
+      }
+    ],
+    family: [
+      {
+        title: 'Boundary Setting Exercise',
+        description: 'Discuss and establish clear boundaries with extended family members.',
+        duration: 25,
+        priority: 'high',
+        type: 'communication'
+      },
+      {
+        title: 'Family Values Alignment',
+        description: 'Identify your shared family values and how to honor them together.',
+        duration: 20,
+        priority: 'medium',
+        type: 'reflection'
+      }
+    ],
+    responsibility: [
+      {
+        title: 'Responsibility Audit',
+        description: 'List all household and relationship responsibilities and evaluate current distribution.',
+        duration: 30,
+        priority: 'high',
+        type: 'activity'
+      },
+      {
+        title: 'Support System Check',
+        description: 'Discuss how you can better support each other\'s individual goals.',
+        duration: 15,
+        priority: 'medium',
+        type: 'communication'
+      }
+    ],
+    repair: [
+      {
+        title: 'Forgiveness Practice',
+        description: 'Practice a structured forgiveness exercise for a minor past hurt.',
+        duration: 25,
+        priority: 'high',
+        type: 'exercise'
+      },
+      {
+        title: 'Growth Mindset Reflection',
+        description: 'Write about a recent challenge and what you learned from it as a couple.',
+        duration: 15,
+        priority: 'medium',
+        type: 'reflection'
+      }
+    ],
+    wellbeing: [
+      {
+        title: 'Individual Self-Care Plan',
+        description: 'Create personal self-care routines that support your relationship.',
+        duration: 20,
+        priority: 'high',
+        type: 'reflection'
+      },
+      {
+        title: 'Stress Management Together',
+        description: 'Practice a stress-reduction technique together (meditation, breathing, etc.).',
+        duration: 15,
+        priority: 'medium',
+        type: 'exercise'
       }
     ]
   };
 
   // Get couple members to assign tasks
-  const { data: members, error: membersError } = await supabase
-    .from('couple_members')
-    .select('user_id, label')
-    .eq('couple_id', coupleId);
-
-  if (membersError) throw membersError;
+  const members = await database.getCoupleMembers(coupleId);
+  if (!members || members.length === 0) {
+    throw new Error('No couple members found');
+  }
 
   const tasks = [];
 
@@ -241,28 +310,29 @@ const generateCoachingTasks = async (coupleId: string, planId: string, priorityD
     for (const template of templates) {
       // Create tasks for both partners
       for (const member of members) {
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 7); // 1 week from now
+
         tasks.push({
           coaching_plan_id: planId,
           couple_id: coupleId,
           assigned_to: member.user_id,
           title: template.title,
           description: template.description,
-          task_type: 'exercise',
+          task_type: template.type,
           priority: template.priority,
           estimated_duration: template.duration,
-          due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 1 week from now
-          status: 'assigned'
+          due_date: dueDate.toISOString().split('T')[0]
         });
       }
     }
   }
 
   // Insert all tasks
-  const { error: tasksError } = await supabase
-    .from('coaching_tasks')
-    .insert(tasks);
+  for (const task of tasks) {
+    await database.createCoachingTask(task);
+  }
 
-  if (tasksError) throw tasksError;
-
+  console.log(`Generated ${tasks.length} coaching tasks`);
   return tasks;
 };

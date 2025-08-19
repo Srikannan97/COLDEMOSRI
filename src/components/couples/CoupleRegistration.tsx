@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Heart, Users, ArrowRight, Copy, Check, UserPlus, Loader } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { createUserProfile, createCouple, addCoupleCreator, joinCouple } from '../../lib/database';
+import * as database from '../../lib/database';
 
 interface CoupleRegistrationProps {
   onComplete: (coupleId: string, partnerLabel: 'A' | 'B') => void;
@@ -32,6 +32,10 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
         throw new Error('Passwords do not match');
       }
 
+      if (formData.password.length < 6) {
+        throw new Error('Password must be at least 6 characters long');
+      }
+
       // Sign up user
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: formData.email,
@@ -49,16 +53,16 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       if (!authData.user) throw new Error('Failed to create user');
 
       // Create user profiles
-      await createUserProfile(authData.user.id, formData.email, {
+      await database.createUserProfile(authData.user.id, formData.email, {
         firstName: formData.firstName,
         lastName: formData.lastName
       });
 
       // Create couple
-      const couple = await createCouple(authData.user.id);
+      const couple = await database.createCouple(authData.user.id);
       
       // Add as Partner A
-      await addCoupleCreator(couple.id, authData.user.id);
+      await database.addCoupleCreator(couple.id, authData.user.id);
 
       setGeneratedCode(couple.pair_code);
       
@@ -85,6 +89,14 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
         throw new Error('Passwords do not match');
       }
 
+      if (formData.password.length < 6) {
+        throw new Error('Password must be at least 6 characters long');
+      }
+
+      if (!formData.joinCode.trim()) {
+        throw new Error('Please enter a pair code');
+      }
+
       // Sign up user
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: formData.email,
@@ -102,13 +114,13 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       if (!authData.user) throw new Error('Failed to create user');
 
       // Create user profiles
-      await createUserProfile(authData.user.id, formData.email, {
+      await database.createUserProfile(authData.user.id, formData.email, {
         firstName: formData.firstName,
         lastName: formData.lastName
       });
 
       // Join couple
-      const { couple } = await joinCouple(formData.joinCode, authData.user.id);
+      const { couple } = await database.joinCouple(formData.joinCode, authData.user.id);
 
       onComplete(couple.id, 'B');
 

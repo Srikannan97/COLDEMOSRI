@@ -14,6 +14,11 @@ import CoachDashboard from './components/coach/CoachDashboard';
 import CoachClientDashboard from './components/coach/CoachClientDashboard';
 
 function App() {
+  const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
+    // Navigate to consent management with couple info
+    window.location.href = `/consents?couple=${coupleId}&label=${partnerLabel}`;
+  };
+
   return (
     <ThemeProvider>
       <AuthProvider>
@@ -23,7 +28,10 @@ function App() {
               {/* Public Routes */}
               <Route path="/" element={<CouplesLanding />} />
               <Route path="/coaches" element={<CoachesLanding />} />
-              <Route path="/register" element={<CoupleRegistration />} />
+              <Route 
+                path="/register" 
+                element={<CoupleRegistration onComplete={handleRegistrationComplete} />} 
+              />
               <Route path="/coach/login" element={<CoachLogin />} />
 
               {/* Protected Couple Routes */}
