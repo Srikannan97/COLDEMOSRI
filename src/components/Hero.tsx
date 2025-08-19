@@ -61,7 +61,7 @@ const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
           <div className="relative">
             <div className="aspect-square bg-gradient-to-br from-baltic-100 to-coral-100 rounded-3xl p-8 flex items-center justify-center">
               <img
-                src="https://images.pexels.com/photos/1024976/pexels-photo-1024976.jpeg?auto=compress&cs=tinysrgb&w=600"
+                src="/hero-couple.jpg"
                 alt="Happy couple"
                 className="w-full h-full object-cover rounded-2xl shadow-2xl"
               />
