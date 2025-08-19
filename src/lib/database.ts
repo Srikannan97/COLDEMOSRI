@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { isCoach, isAdmin } from './config';
 import type { 
   AppUser, 
   Couple, 
@@ -25,12 +26,12 @@ export { supabase };
 
 // User Profile Management
 export const createUserProfile = async (userId: string, email: string, userData: any) => {
-  const isCoach = ['poojaset@gmail.com', 'bharat.consultant@gmail.com'].includes(email);
-  const isAdmin = email === 'support@poojabharat.com';
+  const userIsCoach = isCoach(email);
+  const userIsAdmin = isAdmin(email);
   
   let role: string;
-  if (isAdmin) role = 'admin';
-  else if (isCoach) role = 'coach';
+  if (userIsAdmin) role = 'admin';
+  else if (userIsCoach) role = 'coach';
   else role = 'couple_creator'; // Will be updated when joining
 
   // Create user_profiles entry (for marketing portal compatibility)
@@ -42,12 +43,12 @@ export const createUserProfile = async (userId: string, email: string, userData:
       role: role,
       first_name: userData.firstName,
       last_name: userData.lastName,
-      tier: isCoach || isAdmin ? 'professional' : 'free',
+      tier: userIsCoach || userIsAdmin ? 'professional' : 'free',
       tier_limits: {
-        ai_tools: isCoach || isAdmin,
-        campaigns: isCoach || isAdmin,
-        max_webinars: isCoach || isAdmin ? 10 : 1,
-        max_customers: isCoach || isAdmin ? 1000 : 10
+        ai_tools: userIsCoach || userIsAdmin,
+        campaigns: userIsCoach || userIsAdmin,
+        max_webinars: userIsCoach || userIsAdmin ? 10 : 1,
+        max_customers: userIsCoach || userIsAdmin ? 1000 : 10
       }
     })
     .select()
@@ -61,7 +62,7 @@ export const createUserProfile = async (userId: string, email: string, userData:
     .insert({
       user_id: userId,
       full_name: `${userData.firstName} ${userData.lastName}`,
-      role: isAdmin ? 'admin' : isCoach ? 'coach' : 'partner'
+      role: userIsAdmin ? 'admin' : userIsCoach ? 'coach' : 'partner'
     });
 
   if (appUserError) throw appUserError;

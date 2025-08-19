@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { createUserProfile } from '../lib/database';
+import { getUserRole, isCoach, isAdmin } from '../lib/config';
 import type { UserRole, AuthUser } from '../types/auth';
 
 interface AuthContextType {
@@ -24,15 +25,6 @@ export const useAuth = () => {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-};
-
-const ADMIN_EMAIL = 'support@poojabharat.com';
-const COACH_EMAILS = ['poojaset@gmail.com', 'bharat.consultant@gmail.com'];
-
-const getUserRole = (email: string): UserRole => {
-  if (email === ADMIN_EMAIL) return 'admin';
-  if (COACH_EMAILS.includes(email)) return 'coach';
-  return 'couple_creator'; // Default, will be updated when joining
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -106,7 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUp = async (email: string, password: string, userData: any) => {
     // Validate email for coaches
-    if (COACH_EMAILS.includes(email) || email === ADMIN_EMAIL) {
+    if (isCoach(email) || isAdmin(email)) {
       // Coaches can register
     } else {
       // Regular couple registration - no validation needed
