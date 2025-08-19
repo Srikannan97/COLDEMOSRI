@@ -14,8 +14,18 @@ import CoachDashboard from './components/coach/CoachDashboard';
 import CoachClientDashboard from './components/coach/CoachClientDashboard';
 import CommunicationPatternsArticle from './components/articles/CommunicationPatternsArticle';
 import ConflictNavigationArticle from './components/articles/ConflictNavigationArticle';
+import ScienceOfLovingArticle from './components/articles/ScienceOfLovingArticle';
+import EmotionalSafetyArticle from './components/articles/EmotionalSafetyArticle';
+import TrustAfterBetrayalArticle from './components/articles/TrustAfterBetrayalArticle';
+import LongDistanceRelationshipArticle from './components/articles/LongDistanceRelationshipArticle';
 import RelationshipValuesAssessment from './components/worksheets/RelationshipValuesAssessment';
 import WeeklyRelationshipCheckIn from './components/worksheets/WeeklyRelationshipCheckIn';
+import DailyAppreciationGuide from './components/worksheets/DailyAppreciationGuide';
+import ConflictResolutionToolkit from './components/worksheets/ConflictResolutionToolkit';
+import BoundariesAssessment from './components/worksheets/BoundariesAssessment';
+import FinancialValuesAlignment from './components/worksheets/FinancialValuesAlignment';
+import EmotionalIntimacyGuide from './components/videos/EmotionalIntimacyGuide';
+import LoveLanguagesGuide from './components/videos/LoveLanguagesGuide';
 
 function App() {
   const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
@@ -73,8 +83,18 @@ function App() {
               {/* Public Resource Routes */}
               <Route path="/resources/communication-patterns" element={<CommunicationPatternsArticle />} />
               <Route path="/resources/conflict-navigation" element={<ConflictNavigationArticle />} />
+              <Route path="/resources/science-of-love" element={<ScienceOfLovingArticle />} />
+              <Route path="/resources/emotional-safety" element={<EmotionalSafetyArticle />} />
+              <Route path="/resources/trust-after-betrayal" element={<TrustAfterBetrayalArticle />} />
+              <Route path="/resources/long-distance-relationships" element={<LongDistanceRelationshipArticle />} />
               <Route path="/resources/values-assessment" element={<RelationshipValuesAssessment />} />
               <Route path="/resources/weekly-checkin" element={<WeeklyRelationshipCheckIn />} />
+              <Route path="/resources/daily-appreciation" element={<DailyAppreciationGuide />} />
+              <Route path="/resources/conflict-toolkit" element={<ConflictResolutionToolkit />} />
+              <Route path="/resources/boundaries-assessment" element={<BoundariesAssessment />} />
+              <Route path="/resources/financial-alignment" element={<FinancialValuesAlignment />} />
+              <Route path="/resources/emotional-intimacy-guide" element={<EmotionalIntimacyGuide />} />
+              <Route path="/resources/love-languages-guide" element={<LoveLanguagesGuide />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />
