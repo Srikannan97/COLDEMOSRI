@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Heart, Users } from 'lucide-react';
+import { ArrowRight, Heart, Users, CheckCircle } from 'lucide-react';
 
 interface HeroProps {
   onGetStarted: () => void;
