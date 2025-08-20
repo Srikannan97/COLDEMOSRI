@@ -310,7 +310,7 @@ const FreeAssessmentSection = () => {
                 ⚡ Over 100 people took this assessment yesterday - join them!
               </p>
             </div>
-          </p>
+          </div>
         </div>
       </div>
     </section>
