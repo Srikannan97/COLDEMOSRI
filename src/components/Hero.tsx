@@ -23,17 +23,6 @@ const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
             </div>
             
             <div className="space-y-4">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="logo logo--on-light">
-                  <img 
-                    src="/PBlogoBlack.png" 
-                    alt="PoojaBharat" 
-                    className="h-16 w-auto"
-                  />
-                </div>
-                <div className="h-12 w-px bg-gray-300"></div>
-                <Heart className="h-12 w-12 text-coral-500" />
-              </div>
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
                 Get Your FREE
                 <span className="text-baltic-600 block">Relationship</span>
@@ -113,7 +102,7 @@ const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
               <div className="absolute top-4 right-4 w-8 h-8 border-2 border-white/50 rounded-full"></div>
               <div className="absolute bottom-4 left-4 w-6 h-6 border-2 border-white/30 rounded-full"></div>
               <img
-                src="/hero-couple1.jpg"
+                src="/Couple3.webp"
                 alt="Happy couple"
                 className="w-full h-full object-cover rounded-2xl shadow-2xl"
               />
