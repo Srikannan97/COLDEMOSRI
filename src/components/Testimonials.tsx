@@ -6,35 +6,39 @@ const Testimonials = () => {
     {
       name: 'Sarah & Michael',
       role: 'Married 3 years',
-      content: 'HeartConnect saved our marriage. We learned to communicate in ways we never thought possible. The tools and techniques we learned continue to strengthen our bond every day.',
+      content: 'The free assessment opened our eyes to patterns we never noticed. The palmistry insights were surprisingly accurate, and the coaching plan transformed how we communicate. Six months later, we\'re stronger than ever.',
       rating: 5,
       image: 'https://images.pexels.com/photos/1024976/pexels-photo-1024976.jpeg?auto=compress&cs=tinysrgb&w=150'
     },
     {
       name: 'Jessica Thompson',
       role: 'Single Professional',
-      content: 'After years of unsuccessful dating, the coaching helped me understand my patterns and build the confidence to attract the right partner. I\'m now in the healthiest relationship of my life.',
+      content: 'I took the assessment while single to understand my relationship patterns. The numerology insights helped me understand my communication style. When I met my now-fiancé, I was prepared with self-awareness and tools.',
       rating: 5,
       image: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=150'
     },
     {
-      name: 'David Chen',
-      role: 'Divorced Father',
-      content: 'The coaching didn\'t just help me prepare for new relationships - it helped me become a better father and co-parent. The communication skills transformed all my relationships.',
+      name: 'David & Emma',
+      role: 'Long-distance couple',
+      content: 'The astrology compatibility analysis gave us confidence during our long-distance period. Understanding our relationship timing helped us navigate the challenges and we\'re now happily married.',
       rating: 5,
       image: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=150'
     }
   ];
 
   return (
-    <section className="py-20 bg-white">
+    <section className="py-20 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
+          <div className="inline-flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-semibold mb-6">
+            <Star className="h-4 w-4" />
+            Real Results from Our FREE Assessment
+          </div>
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-            Success Stories
+            Transformation Stories
           </h2>
           <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-            Real transformations from real people who chose to invest in their relationships.
+            Real people, real results from our comprehensive free assessment and expert guidance.
           </p>
         </div>
 
@@ -42,13 +46,13 @@ const Testimonials = () => {
           {testimonials.map((testimonial, index) => (
             <div
               key={index}
-              className="bg-gray-50 rounded-2xl p-8 hover:shadow-lg transition-shadow duration-300"
+              className="bg-white rounded-2xl p-8 hover:shadow-xl transition-all duration-300 border border-gray-100 hover:border-baltic-200"
             >
-              <Quote className="h-8 w-8 text-teal-600 mb-4" />
+              <Quote className="h-8 w-8 text-baltic-600 mb-4" />
               
               <div className="flex mb-4">
                 {[...Array(testimonial.rating)].map((_, i) => (
-                  <Star key={i} className="h-5 w-5 text-yellow-400 fill-current" />
+                  <Star key={i} className="h-5 w-5 text-amber-400 fill-current" />
                 ))}
               </div>
 
@@ -69,6 +73,27 @@ const Testimonials = () => {
               </div>
             </div>
           ))}
+        </div>
+        
+        {/* Additional Social Proof */}
+        <div className="text-center mt-16">
+          <div className="bg-white rounded-2xl p-8 shadow-lg border border-gray-100">
+            <h3 className="text-xl font-semibold text-gray-900 mb-6">Join Thousands Who Have Transformed Their Relationships</h3>
+            <div className="grid md:grid-cols-3 gap-8">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-baltic-600 mb-2">98%</div>
+                <div className="text-sm text-gray-600">Find Assessment Valuable</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-sky-600 mb-2">85%</div>
+                <div className="text-sm text-gray-600">Improve Communication</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-coral-600 mb-2">FREE</div>
+                <div className="text-sm text-gray-600">Always & Forever</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
