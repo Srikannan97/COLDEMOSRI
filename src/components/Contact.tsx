@@ -65,11 +65,11 @@ const Contact = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-            Ready to Transform Your Relationships?
+            Questions About Your FREE Assessment?
           </h2>
           <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-            Take the first step toward building the meaningful connections you deserve. 
-            Reach out today for a free consultation.
+            Our team is here to support you every step of the way. Get answers about the assessment process, 
+            spiritual insights, or how our expert coaches can help you build stronger relationships.
           </p>
         </div>
 
@@ -86,8 +86,8 @@ const Contact = () => {
 
             <div className="space-y-6">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center">
-                  <Mail className="h-6 w-6 text-teal-600" />
+                <div className="w-12 h-12 bg-baltic-100 rounded-xl flex items-center justify-center">
+                  <Mail className="h-6 w-6 text-baltic-600" />
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Email</p>
@@ -96,8 +96,8 @@ const Contact = () => {
               </div>
 
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center">
-                  <Phone className="h-6 w-6 text-teal-600" />
+                <div className="w-12 h-12 bg-baltic-100 rounded-xl flex items-center justify-center">
+                  <Phone className="h-6 w-6 text-baltic-600" />
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Phone</p>
@@ -106,8 +106,8 @@ const Contact = () => {
               </div>
 
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center">
-                  <MapPin className="h-6 w-6 text-teal-600" />
+                <div className="w-12 h-12 bg-baltic-100 rounded-xl flex items-center justify-center">
+                  <MapPin className="h-6 w-6 text-baltic-600" />
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Office</p>
@@ -116,10 +116,11 @@ const Contact = () => {
               </div>
             </div>
 
-            <div className="bg-teal-50 rounded-xl p-6">
-              <h4 className="font-semibold text-gray-900 mb-2">Free 15-Minute Consultation</h4>
+            <div className="bg-baltic-50 rounded-xl p-6 border border-baltic-200">
+              <h4 className="font-semibold text-gray-900 mb-2">FREE Assessment + 15-Minute Consultation</h4>
               <p className="text-gray-600 text-sm">
-                Schedule a complimentary consultation to discuss your goals and see how we can help.
+                Take the free assessment, then schedule a complimentary consultation to discuss your results 
+                and personalized recommendations with our expert coaches.
               </p>
             </div>
           </div>
@@ -186,13 +187,14 @@ const Contact = () => {
                   name="subject"
                   value={formData.subject}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-baltic-500 focus:border-baltic-500 transition-colors duration-200"
                 >
                   <option value="">Select a topic</option>
-                  <option value="consultation">Free Consultation</option>
-                  <option value="individual">Individual Coaching</option>
-                  <option value="couples">Couples Coaching</option>
-                  <option value="workshop">Group Workshops</option>
+                  <option value="assessment">Questions About Assessment</option>
+                  <option value="spiritual">Spiritual Insights Information</option>
+                  <option value="coaching">Professional Coaching Services</option>
+                  <option value="privacy">Privacy and Security</option>
+                  <option value="consultation">Schedule Free Consultation</option>
                   <option value="other">Other</option>
                 </select>
               </div>
@@ -207,15 +209,15 @@ const Contact = () => {
                   rows={5}
                   value={formData.message}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200 resize-none"
-                  placeholder="Tell us about your relationship goals or questions..."
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-baltic-500 focus:border-baltic-500 transition-colors duration-200 resize-none"
+                  placeholder="Ask us about the assessment, spiritual insights, or how our coaches can help..."
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg transition-colors duration-200 font-semibold flex items-center justify-center gap-2"
+                className="w-full bg-baltic-600 hover:bg-baltic-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg transition-colors duration-200 font-semibold flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (
                   <>
