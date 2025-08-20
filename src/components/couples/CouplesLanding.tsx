@@ -10,7 +10,7 @@ import Resources from '../Resources';
 import Contact from '../Contact';
 import Footer from '../Footer';
 import AuthModal from '../AuthModal';
-import { Shield, Target, BarChart3, ArrowRight, CheckCircle, Star, Users as UsersIcon, Clock } from 'lucide-react';
+import { Shield, Target, BarChart3, ArrowRight, CheckCircle, Star, Users as UsersIcon, Clock, Heart } from 'lucide-react';
 
 const CouplesLanding: React.FC = () => {
   const navigate = useNavigate();
@@ -107,6 +107,16 @@ const SpiritualInsightsSection = () => {
       icon: "⭐",
       title: "Vedic Astrology",
       description: "Professional birth chart analysis for relationship compatibility and timing",
+      benefits: ["Compatibility scoring", "Relationship timing", "Personality insights", "Life cycle guidance"]
+    },
+    {
+      icon: "🔢",
+      title: "Numerology Insights",
+      description: "Life path, expression, and soul urge numbers for deep relationship understanding",
+      benefits: ["Life purpose clarity", "Communication styles", "Relationship patterns", "Growth opportunities"]
+    }
+  ];
+
   return (
     <section id="spiritual-insights" className="py-20 bg-gradient-to-br from-purple-50 via-rose-50 to-amber-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -122,7 +132,7 @@ const SpiritualInsightsSection = () => {
             Discover hidden patterns and compatibility factors through palmistry, Vedic astrology, and numerology.
           </p>
         </div>
-      benefits: ["Compatibility scoring", "Relationship timing", "Personality insights", "Life cycle guidance"]
+
         <div className="grid md:grid-cols-3 gap-8 mb-12">
           {spiritualFeatures.map((feature, index) => (
             <div key={index} className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100">
@@ -142,7 +152,7 @@ const SpiritualInsightsSection = () => {
             </div>
           ))}
         </div>
-    },
+
         {/* Privacy Notice */}
         <div className="bg-white rounded-xl p-6 border border-purple-200 text-center max-w-3xl mx-auto">
           <div className="flex items-center justify-center gap-2 mb-3">
@@ -158,7 +168,7 @@ const SpiritualInsightsSection = () => {
     </section>
   );
 };
-    {
+
 // NEW: Free Assessment Focus Section
 const FreeAssessmentSection = () => {
   const navigate = useNavigate();
@@ -189,7 +199,7 @@ const FreeAssessmentSection = () => {
       detail: "Mobile-friendly assessment that saves your progress automatically. Take breaks and return anytime without losing your answers"
     }
   ];
-      icon: "🔢",
+
   return (
     <section className="py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -206,7 +216,7 @@ const FreeAssessmentSection = () => {
             to give you the most complete picture of your relationship dynamics.
           </p>
         </div>
-      title: "Numerology Insights",
+
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-16">
           {assessmentHighlights.map((highlight, index) => {
             const IconComponent = highlight.icon;
@@ -222,7 +232,7 @@ const FreeAssessmentSection = () => {
             );
           })}
         </div>
-      description: "Life path, expression, and soul urge numbers for deep relationship understanding",
+
         {/* Social Proof */}
         <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-2xl p-8 border border-green-200">
           <div className="grid md:grid-cols-4 gap-8 text-center">
@@ -244,7 +254,7 @@ const FreeAssessmentSection = () => {
             </div>
           </div>
         </div>
-      benefits: ["Life purpose clarity", "Communication styles", "Relationship patterns", "Growth opportunities"]
+
         {/* Individual Users CTA */}
         <div className="bg-gradient-to-br from-rose-50 to-purple-50 rounded-2xl p-8 border border-rose-200 text-center">
           <h3 className="text-2xl font-semibold text-gray-900 mb-4">
@@ -273,7 +283,7 @@ const FreeAssessmentSection = () => {
             </div>
           </div>
         </div>
-    }
+
         {/* Final CTA */}
         <div className="text-center mt-12">
           <button
@@ -291,5 +301,5 @@ const FreeAssessmentSection = () => {
     </section>
   );
 };
-  ];
+
 export default CouplesLanding;
