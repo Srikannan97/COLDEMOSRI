@@ -286,15 +286,30 @@ const FreeAssessmentSection = () => {
 
         {/* Final CTA */}
         <div className="text-center mt-12">
+          <div className="bg-gradient-to-r from-red-50 to-rose-50 rounded-xl p-6 border border-red-200 mb-8">
+            <h3 className="text-lg font-semibold text-red-900 mb-2">
+              💔 Don't Let Another Year Pass Struggling
+            </h3>
+            <p className="text-red-800 text-sm mb-4">
+              Thousands of couples wish they had gotten help sooner. Your relationship transformation starts with understanding - and that starts NOW.
+            </p>
+          </div>
           <button
             onClick={() => navigate('/register')}
-            className="bg-gradient-to-r from-baltic-600 to-sky-600 hover:from-baltic-700 hover:to-sky-700 text-white px-12 py-6 rounded-2xl transition-all duration-200 font-bold text-xl shadow-2xl hover:shadow-3xl transform hover:-translate-y-2 inline-flex items-center gap-3"
+            className="bg-gradient-to-r from-baltic-600 to-sky-600 hover:from-baltic-700 hover:to-sky-700 text-white px-12 py-6 rounded-2xl transition-all duration-200 font-bold text-xl shadow-2xl hover:shadow-3xl transform hover:-translate-y-2 inline-flex items-center gap-3 animate-bounce"
           >
-            Get Your FREE Relationship Analysis
+            🚀 Transform My Relationship Now - FREE
             <ArrowRight className="h-6 w-6" />
           </button>
           <p className="text-sm text-gray-500 mt-4">
-            ✅ No signup required to start • ✅ See sample questions first • ✅ 100% confidential
+            ✅ No credit card required • ✅ Instant results • ✅ Spiritual insights included • ✅ Expert coach analysis • ✅ 100% confidential
+          </p>
+          <div className="mt-6 flex justify-center">
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-2">
+              <p className="text-yellow-800 text-xs font-medium">
+                ⚡ Over 100 people took this assessment yesterday - join them!
+              </p>
+            </div>
           </p>
         </div>
       </div>
