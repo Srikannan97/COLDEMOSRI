@@ -1,7 +1,9 @@
 import React from 'react';
 import { Heart, Mail, Phone, MapPin } from 'lucide-react';
+import { useLocalSEO } from './seo/LocalSEOProvider';
 
 const Footer = () => {
+  const { businessNAP, formatPhone, formatAddress } = useLocalSEO();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -31,15 +33,25 @@ const Footer = () => {
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-gray-300">
                 <Mail className="h-4 w-4" />
-                <span className="text-sm">support@poojabharat.com</span>
+                <a 
+                  href={`mailto:${businessNAP.email.primary}`}
+                  className="text-sm hover:text-teal-400 transition-colors"
+                >
+                  {businessNAP.email.primary}
+                </a>
               </div>
               <div className="flex items-center gap-2 text-gray-300">
                 <Phone className="h-4 w-4" />
-                <span className="text-sm">+61 401771981</span>
+                <a 
+                  href={`tel:${formatPhone('tel')}`}
+                  className="text-sm hover:text-teal-400 transition-colors"
+                >
+                  {formatPhone('display')}
+                </a>
               </div>
               <div className="flex items-center gap-2 text-gray-300">
                 <MapPin className="h-4 w-4" />
-                <span className="text-sm">Carlingford, Sydney & Online</span>
+                <span className="text-sm">{formatAddress('short')} & Online</span>
               </div>
             </div>
           </div>

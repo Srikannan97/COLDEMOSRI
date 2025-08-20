@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import AuthGuard from './components/auth/AuthGuard';
@@ -36,6 +37,7 @@ function App() {
   };
 
   return (
+    <HelmetProvider>
     <ThemeProvider>
       <AuthProvider>
         <Router>
@@ -107,6 +109,7 @@ function App() {
         </Router>
       </AuthProvider>
     </ThemeProvider>
+    </HelmetProvider>
   );
 }
 

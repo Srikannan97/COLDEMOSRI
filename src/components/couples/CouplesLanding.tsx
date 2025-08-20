@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { LocalSEOProvider } from '../seo/LocalSEOProvider';
+import SEOHead from '../seo/SEOHead';
+import LocationContent from '../seo/LocationContent';
 import Header from '../Header';
 import Hero from '../Hero';
 import Services from '../Services';
@@ -48,48 +51,58 @@ const CouplesLanding: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen">
-      {/* Portal Selection Banner */}
-      <div className="bg-gradient-to-r from-navy-600 to-sky-600 text-white py-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="text-sm">
-              <span className="font-medium">Are you a professional coach or therapist?</span>
+    <LocalSEOProvider>
+      <SEOHead 
+        title="Free Relationship Assessment | HeartConnect Sydney | PoojaBharat"
+        description="Expert relationship coaching in Carlingford, Sydney. Take our free 40-question assessment with palmistry, astrology & numerology insights. Professional couples therapy & coaching."
+        keywords="relationship coaching Sydney, couples therapy Carlingford, marriage counseling NSW, relationship assessment Sydney, palmistry Sydney, astrology compatibility Sydney"
+        ogImage="/Couple3.webp"
+        pageType="website"
+      />
+      <div className="min-h-screen">
+        {/* Portal Selection Banner */}
+        <div className="bg-gradient-to-r from-navy-600 to-sky-600 text-white py-3">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between">
+              <div className="text-sm">
+                <span className="font-medium">Are you a professional coach or therapist?</span>
+              </div>
+              <button
+                onClick={() => navigate('/coaches')}
+                className="bg-white/20 hover:bg-white/30 text-white px-4 py-1 rounded-lg text-sm font-medium transition-colors"
+              >
+                Access Coach Portal →
+              </button>
             </div>
-            <button
-              onClick={() => navigate('/coaches')}
-              className="bg-white/20 hover:bg-white/30 text-white px-4 py-1 rounded-lg text-sm font-medium transition-colors"
-            >
-              Access Coach Portal →
-            </button>
           </div>
         </div>
-      </div>
-      
-      <Header
-        isAuthenticated={!!user}
-        onLogin={handleLogin}
-        onLogout={handleLogout}
-        onDashboard={handleDashboard}
-      />
-      <Hero onGetStarted={handleGetStarted} />
-      <SpiritualInsightsSection />
-      <FreeAssessmentSection />
-      <Services />
-      <About />
-      <Testimonials />
-      <Resources />
-      <WhyNowMattersSection />
-      <Contact />
-      <Footer />
-      
-      {showAuthModal && (
-        <AuthModal 
-          onClose={() => setShowAuthModal(false)}
-          onLogin={handleAuthSuccess}
+        
+        <Header
+          isAuthenticated={!!user}
+          onLogin={handleLogin}
+          onLogout={handleLogout}
+          onDashboard={handleDashboard}
         />
-      )}
-    </div>
+        <Hero onGetStarted={handleGetStarted} />
+        <SpiritualInsightsSection />
+        <FreeAssessmentSection />
+        <Services />
+        <About />
+        <Testimonials />
+        <Resources />
+        <WhyNowMattersSection />
+        <LocationContent variant="full" />
+        <Contact />
+        <Footer />
+        
+        {showAuthModal && (
+          <AuthModal 
+            onClose={() => setShowAuthModal(false)}
+            onLogin={handleAuthSuccess}
+          />
+        )}
+      </div>
+    </LocalSEOProvider>
   );
 };
 
