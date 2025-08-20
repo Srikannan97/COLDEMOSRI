@@ -203,7 +203,7 @@ const WhyNowMattersSection = () => {
     {
       icon: "🧠",
       title: "Your Brain is Ready",
-      description: "Research consistently shows your brain can form new relationship patterns quickly with the right guidance and practise.",
+      description: "Neuroplasticity research shows your brain can form new relationship patterns quickly with the right guidance and practice.",
       statistic: "New habits form in 21-66 days with consistent practice"
     },
     {
@@ -267,7 +267,7 @@ const WhyNowMattersSection = () => {
         <div className="mb-16">
           <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-8 text-center">
             The Science of Timing: Why NOW is Your Best Opportunity
-          </h3>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {urgencyReasons.map((reason, index) => (
               <div key={index} className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-orange-200 dark:border-orange-800 hover:border-orange-300 dark:hover:border-orange-700">
@@ -533,7 +533,7 @@ const FreeAssessmentSection = () => {
           </h2>
           <p className="text-lg text-gray-600 max-w-3xl mx-auto">
             Unlike simple compatibility quizzes, our assessment combines relationship science with ancient wisdom 
-            to give you the most complete picture of your relationship dynamics.
+            and modern AI technology to give you the most complete picture of your relationship dynamics.
           </p>
         </div>
 
