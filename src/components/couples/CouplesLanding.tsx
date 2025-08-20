@@ -133,6 +133,13 @@ const SpiritualInsightsSection = () => {
       link: "/resources/numerology-insights"
     },
     {
+      icon: "✍️",
+      title: "Handwriting Analysis",
+      description: "Graphology analysis reveals personality traits and communication patterns through handwriting",
+      benefits: ["Personality trait identification", "Communication style analysis", "Emotional patterns", "Compatibility indicators"],
+      link: "/resources/handwriting-analysis"
+    },
+    {
       icon: "🤖",
       title: "AI-Powered Analysis",
       description: "Advanced artificial intelligence algorithms analyse your responses and generate personalised insights",

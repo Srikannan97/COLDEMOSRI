@@ -32,6 +32,7 @@ import LoveLanguagesGuide from './components/videos/LoveLanguagesGuide';
 import PalmistryAnalysisGuide from './components/resources/PalmistryAnalysisGuide';
 import VedicAstrologyGuide from './components/resources/VedicAstrologyGuide';
 import NumerologyInsightsGuide from './components/resources/NumerologyInsightsGuide';
+import HandwritingAnalysisGuide from './components/resources/HandwritingAnalysisGuide';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 
 function App() {
