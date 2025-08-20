@@ -208,7 +208,6 @@ const SpiritualInsightsSection = () => {
               your experiences, and our expert coaches will help you navigate how and when to address issues constructively.
             </p>
           </div>
-          </p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
