@@ -29,6 +29,10 @@ import EmotionalIntimacyGuide from './components/videos/EmotionalIntimacyGuide';
 import DateNightIdeasGuide from './components/videos/DateNightIdeasGuide';
 import MindfulCommunicationGuide from './components/videos/MindfulCommunicationGuide';
 import LoveLanguagesGuide from './components/videos/LoveLanguagesGuide';
+import PalmistryAnalysisGuide from './components/resources/PalmistryAnalysisGuide';
+import VedicAstrologyGuide from './components/resources/VedicAstrologyGuide';
+import NumerologyInsightsGuide from './components/resources/NumerologyInsightsGuide';
+import PrivacyPolicy from './components/legal/PrivacyPolicy';
 
 function App() {
   const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
@@ -101,6 +105,12 @@ function App() {
               <Route path="/resources/date-night-ideas" element={<DateNightIdeasGuide />} />
               <Route path="/resources/mindful-communication" element={<MindfulCommunicationGuide />} />
               <Route path="/resources/love-languages-guide" element={<LoveLanguagesGuide />} />
+
+              {/* Spiritual Insights Resources */}
+              <Route path="/resources/palmistry-analysis" element={<PalmistryAnalysisGuide />} />
+              <Route path="/resources/vedic-astrology" element={<VedicAstrologyGuide />} />
+              <Route path="/resources/numerology-insights" element={<NumerologyInsightsGuide />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />

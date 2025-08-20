@@ -115,25 +115,43 @@ const SpiritualInsightsSection = () => {
       icon: "🤚",
       title: "Palmistry Analysis",
       description: "Upload photos of your palms for personality insights and relationship compatibility analysis",
-      benefits: ["Personality trait identification", "Compatibility indicators", "Life path guidance", "Relationship timing insights"]
+      benefits: ["Personality trait identification", "Compatibility indicators", "Life path guidance", "Relationship timing insights"],
+      link: "/resources/palmistry-analysis"
     },
     {
       icon: "⭐",
       title: "Vedic Astrology",
       description: "Professional birth chart analysis for relationship compatibility and timing",
-      benefits: ["Compatibility scoring", "Relationship timing", "Personality insights", "Life cycle guidance"]
+      benefits: ["Compatibility scoring", "Relationship timing", "Personality insights", "Life cycle guidance"],
+      link: "/resources/vedic-astrology"
     },
     {
       icon: "🔢",
       title: "Numerology Insights",
       description: "Life path, expression, and soul urge numbers for deep relationship understanding",
-      benefits: ["Life purpose clarity", "Communication styles", "Relationship patterns", "Growth opportunities"]
+      benefits: ["Life purpose clarity", "Communication styles", "Relationship patterns", "Growth opportunities"],
+      link: "/resources/numerology-insights"
     },
     {
       icon: "🤖",
       title: "AI-Powered Analysis",
       description: "Advanced artificial intelligence algorithms analyse your responses and generate personalised insights",
-      benefits: ["Machine learning pattern recognition", "Personalised coaching recommendations", "Risk assessment algorithms", "Evidence-based relationship scoring"]
+      benefits: ["Machine learning pattern recognition", "Personalised coaching recommendations", "Risk assessment algorithms", "Evidence-based relationship scoring"],
+      link: "/register"
+    },
+    {
+      icon: "🔒",
+      title: "Complete Privacy Protection",
+      description: "Your responses remain completely confidential and are never shared with your partner unless you explicitly choose",
+      benefits: ["End-to-end encryption", "Granular privacy controls", "Professional confidentiality", "Secure data storage"],
+      link: "/privacy-policy"
+    },
+    {
+      icon: "👨‍⚕️",
+      title: "Personal Coaching Guidance",
+      description: "Individual insights and recommendations tailored specifically to your unique relationship dynamics",
+      benefits: ["One-on-one analysis", "Personalised action plans", "Professional support", "Confidential guidance"],
+      link: "/register"
     }
   ];
 
@@ -147,19 +165,63 @@ const SpiritualInsightsSection = () => {
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
             Ancient Wisdom Meets Modern Science
           </h2>
-          <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-            Your assessment includes optional spiritual insights that have guided relationships for thousands of years. 
-            Discover hidden patterns and compatibility factors through palmistry, Vedic astrology, and numerology.
+          <p className="text-lg text-gray-600 max-w-4xl mx-auto mb-8">
+            Your assessment includes optional spiritual insights that have guided relationships for thousands of years, 
+            combined with cutting-edge AI technology for the most comprehensive relationship analysis available.
+          </p>
+          
+          {/* Privacy Emphasis */}
+          <div className="bg-gradient-to-r from-teal-50 to-blue-50 border border-teal-200 rounded-xl p-6 max-w-4xl mx-auto mb-8">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <Shield className="h-5 w-5 text-teal-600" />
+              <span className="font-semibold text-teal-900">Your Privacy is Our Priority</span>
+            </div>
+            <p className="text-gray-700 leading-relaxed mb-4">
+              <strong>Complete Confidentiality:</strong> Your responses are never shared with your partner unless you explicitly choose to do so. 
+              We understand that sometimes in difficult relationships, you need a safe space to express your true feelings 
+              without fear of judgement or conflict.
+            </p>
+            <div className="grid md:grid-cols-3 gap-4 text-sm">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <span className="text-gray-600">Individual assessment privacy</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <span className="text-gray-600">Professional coach confidentiality</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <span className="text-gray-600">Secure encrypted storage</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-gradient-to-r from-rose-50 to-amber-50 border border-rose-200 rounded-xl p-6 max-w-4xl mx-auto">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <Heart className="h-5 w-5 text-rose-600" />
+              <span className="font-semibold text-rose-900">Safe Space for Honest Expression</span>
+            </div>
+            <p className="text-gray-700 leading-relaxed">
+              If your relationship is struggling, you may not feel comfortable sharing your true feelings with your partner yet. 
+              That's perfectly normal and healthy. Our assessment gives you a completely private space to be honest about 
+              your experiences, and our expert coaches will help you navigate how and when to address issues constructively.
+            </p>
+          </div>
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 mb-12">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
           {spiritualFeatures.map((feature, index) => (
-            <div key={index} className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100">
+            <div 
+              key={index} 
+              className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 cursor-pointer group"
+              onClick={() => navigate(feature.link)}
+            >
               <div className="text-center mb-6">
                 <div className="text-4xl mb-4">{feature.icon}</div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-3">{feature.title}</h3>
-                <p className="text-gray-600 leading-relaxed">{feature.description}</p>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3 group-hover:text-teal-600 transition-colors">{feature.title}</h3>
+                <p className="text-gray-600 leading-relaxed mb-4">{feature.description}</p>
               </div>
               <ul className="space-y-2">
                 {feature.benefits.map((benefit, benefitIndex) => (
@@ -169,6 +231,13 @@ const SpiritualInsightsSection = () => {
                   </li>
                 ))}
               </ul>
+              <div className="mt-6 text-center">
+                <div className="inline-flex items-center gap-1 text-teal-600 group-hover:text-teal-700 text-sm font-medium transition-colors">
+                  {feature.title.includes('Privacy') ? 'View Privacy Policy' : 
+                   feature.title.includes('Coaching') ? 'Get Started' : 'Learn More'}
+                  <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </div>
             </div>
           ))}
         </div>
