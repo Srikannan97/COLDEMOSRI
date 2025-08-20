@@ -9,9 +9,8 @@
 
 [env]
   NODE_ENV = "production"
-  PORT = "4173"
 
 [healthcheck]
-  path = "/"
+  path = "/api/health"
   timeout = 100
   interval = 300
