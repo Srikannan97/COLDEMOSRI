@@ -147,13 +147,6 @@ const SpiritualInsightsSection = () => {
       link: "/register"
     },
     {
-      icon: "🔒",
-      title: "Complete Privacy Protection",
-      description: "Your responses remain completely confidential and are never shared with your partner unless you explicitly choose",
-      benefits: ["End-to-end encryption", "Granular privacy controls", "Professional confidentiality", "Secure data storage"],
-      link: "/privacy-policy"
-    },
-    {
       icon: "👨‍⚕️",
       title: "Personal Coaching Guidance",
       description: "Individual insights and recommendations tailored specifically to your unique relationship dynamics",
@@ -217,7 +210,7 @@ const SpiritualInsightsSection = () => {
           </div>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           {spiritualFeatures.map((feature, index) => (
             <div 
               key={index} 
