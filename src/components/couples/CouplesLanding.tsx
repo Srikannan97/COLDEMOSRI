@@ -148,8 +148,9 @@ const SpiritualInsightsSection = () => {
             Ancient Wisdom Meets Modern Science
           </h2>
           <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-            Your assessment includes optional spiritual insights that have guided relationships for thousands of years. 
-            Discover hidden patterns and compatibility factors through palmistry, Vedic astrology, and numerology.
+            Your assessment combines optional spiritual insights that have guided relationships for thousands of years 
+            with cutting-edge artificial intelligence. Discover hidden patterns and compatibility factors through 
+            palmistry, Vedic astrology, numerology, and advanced AI analysis.
           </p>
         </div>
 
@@ -269,24 +270,22 @@ const WhyNowMattersSection = () => {
             The Science of Timing: Why NOW is Your Best Opportunity
           </h3>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {urgencyReasons.map((reason, index) => (
-                <div key={index} className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-orange-200 dark:border-orange-800 hover:border-orange-300 dark:hover:border-orange-700">
-                  <div className="text-center mb-4">
-                    <div className="text-4xl mb-3">{reason.icon}</div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{reason.title}</h3>
-                  </div>
-                  <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4">
-                    {reason.description}
-                  </p>
-                  <div className="bg-orange-50 dark:bg-orange-900/20 rounded-lg p-3 border border-orange-200 dark:border-orange-800">
-                    <p className="text-xs font-medium text-orange-800 dark:text-orange-300">
-                      📊 {reason.statistic}
-                    </p>
-                  </div>
+            {urgencyReasons.map((reason, index) => (
+              <div key={index} className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-orange-200 dark:border-orange-800 hover:border-orange-300 dark:hover:border-orange-700">
+                <div className="text-center mb-4">
+                  <div className="text-4xl mb-3">{reason.icon}</div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{reason.title}</h3>
                 </div>
-              ))}
-            </div>
+                <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4">
+                  {reason.description}
+                </p>
+                <div className="bg-orange-50 dark:bg-orange-900/20 rounded-lg p-3 border border-orange-200 dark:border-orange-800">
+                  <p className="text-xs font-medium text-orange-800 dark:text-orange-300">
+                    📊 {reason.statistic}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
