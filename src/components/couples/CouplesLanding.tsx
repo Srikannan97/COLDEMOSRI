@@ -180,8 +180,8 @@ const SpiritualInsightsSection = () => {
             <span className="font-semibold text-purple-900">Completely Optional & Private</span>
           </div>
           <p className="text-sm text-gray-600">
-            All spiritual insights are completely optional. You have full control over what information you share 
-            and can opt out of any spiritual analysis at any time. Your privacy and comfort are our top priority.
+            All spiritual and AI insights are completely optional. You have full control over what information you share 
+            and can opt out of any analysis at any time. Your privacy and comfort are our top priority.
           </p>
         </div>
       </div>
