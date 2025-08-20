@@ -480,9 +480,9 @@ const WhyNowMattersSection = () => {
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
                 ✅ 100% Free • ✅ No Credit Card • ✅ Complete Privacy • ✅ Instant Results
               </p>
-              <p className="text-xs text-orange-700 dark:text-orange-400 font-medium">
+              <div className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                 ⚡ 47 people started their transformation in the last 24 hours - you could be next!
-              </p>
+              </div>
             </div>
           </div>
         </div>
@@ -535,7 +535,7 @@ const FreeAssessmentSection = () => {
           </h2>
           <p className="text-lg text-gray-600 max-w-3xl mx-auto">
             Unlike simple compatibility quizzes, our assessment combines relationship science with ancient wisdom 
-            and modern AI technology to give you the most complete picture of your relationship dynamics.
+            to give you the most complete picture of your relationship dynamics.
           </p>
         </div>
 
