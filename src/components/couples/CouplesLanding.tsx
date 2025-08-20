@@ -203,7 +203,7 @@ const WhyNowMattersSection = () => {
     {
       icon: "🧠",
       title: "Your Brain is Ready",
-      description: "Neuroplasticity research shows your brain can form new relationship patterns quickly with the right guidance and practice.",
+      description: "Research consistently shows your brain can form new relationship patterns quickly with the right guidance and practise.",
       statistic: "New habits form in 21-66 days with consistent practice"
     },
     {
