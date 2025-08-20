@@ -10,7 +10,7 @@ import Resources from '../Resources';
 import Contact from '../Contact';
 import Footer from '../Footer';
 import AuthModal from '../AuthModal';
-import { Shield, Target, BarChart3, ArrowRight, CheckCircle, Star, Users as UsersIcon, Clock, Heart, AlertTriangle } from 'lucide-react';
+import { Shield, Target, BarChart3, ArrowRight, CheckCircle, Star, Users as UsersIcon, Clock, Heart, AlertTriangle, Award } from 'lucide-react';
 
 const CouplesLanding: React.FC = () => {
   const navigate = useNavigate();
