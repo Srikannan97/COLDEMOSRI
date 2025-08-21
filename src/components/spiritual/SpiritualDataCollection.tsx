@@ -76,9 +76,6 @@ const SpiritualDataCollection: React.FC = () => {
     currentName: '',
     nicknameUsed: '',
     calculatedNumbers: null as any,
-    interests: [] as string[],
-    lifeEvents: '',
-    relationshipChallenges: '',
     numerologyQuestions: {
       nameChanges: '',
       significantNumbers: '',
@@ -106,7 +103,10 @@ const SpiritualDataCollection: React.FC = () => {
       stressWriting: '',
       emotionalWriting: '',
       communicationStyle: ''
-    }
+    },
+    emotionalPatterns: [] as string[],
+    conflictWritingStyle: '',
+    analysisGoals: ''
   });
 
   useEffect(() => {
@@ -1029,74 +1029,6 @@ const SpiritualDataCollection: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Enhanced Numerology Questions */}
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      What aspects of numerology interest you most?
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        'Life purpose clarity',
-                        'Relationship compatibility',
-                        'Communication patterns',
-                        'Personal strengths',
-                        'Growth opportunities',
-                        'Life timing guidance'
-                      ].map((aspect) => (
-                        <label key={aspect} className="flex items-center">
-                          <input
-                            type="checkbox"
-                            checked={numerologyData.interests?.includes(aspect) || false}
-                            onChange={(e) => {
-                              const interests = numerologyData.interests || [];
-                              if (e.target.checked) {
-                                setNumerologyData(prev => ({
-                                  ...prev,
-                                  interests: [...interests, aspect]
-                                }));
-                              } else {
-                                setNumerologyData(prev => ({
-                                  ...prev,
-                                  interests: interests.filter(i => i !== aspect)
-                                }));
-                              }
-                            }}
-                            className="mr-2 rounded"
-                          />
-                          <span className="text-sm text-gray-700 dark:text-gray-300">{aspect}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Any significant life events or changes affecting your name/numbers?
-                    </label>
-                    <textarea
-                      value={numerologyData.lifeEvents || ''}
-                      onChange={(e) => setNumerologyData(prev => ({ ...prev, lifeEvents: e.target.value }))}
-                      placeholder="e.g., marriage name change, adoption, spiritual name change, etc."
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 resize-none dark:bg-gray-700 dark:text-white"
-                      rows={3}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      What relationship challenges would you like numerology to help address?
-                    </label>
-                    <textarea
-                      value={numerologyData.relationshipChallenges || ''}
-                      onChange={(e) => setNumerologyData(prev => ({ ...prev, relationshipChallenges: e.target.value }))}
-                      placeholder="e.g., Understanding communication differences, finding compatibility, timing decisions..."
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 resize-none dark:bg-gray-700 dark:text-white"
-                      rows={3}
-                    />
-                  </div>
-                </div>
-
                 <div className="flex justify-between">
                   <button
                     onClick={prevStep}
@@ -1329,6 +1261,84 @@ const SpiritualDataCollection: React.FC = () => {
                         className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
                         rows={2}
                         placeholder="e.g., how I express emotions, conflict resolution style..."
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Enhanced Handwriting Questions */}
+                <div className="bg-teal-50 dark:bg-teal-900/20 rounded-xl p-6 border border-teal-200 dark:border-teal-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Detailed Analysis Preferences</h3>
+                  
+                  {/* Enhanced Handwriting Questions */}
+                  <div className="space-y-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        How does your handwriting change with your emotions?
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {[
+                          'Gets messier when stressed',
+                          'Becomes smaller when anxious',
+                          'Pressure increases when angry',
+                          'Speed changes with excitement',
+                          'Spacing changes with mood',
+                          'No noticeable changes'
+                        ].map((pattern) => (
+                          <label key={pattern} className="flex items-center">
+                            <input
+                              type="checkbox"
+                              checked={handwritingData.emotionalPatterns?.includes(pattern) || false}
+                              onChange={(e) => {
+                                const patterns = handwritingData.emotionalPatterns || [];
+                                if (e.target.checked) {
+                                  setHandwritingData(prev => ({
+                                    ...prev,
+                                    emotionalPatterns: [...patterns, pattern]
+                                  }));
+                                } else {
+                                  setHandwritingData(prev => ({
+                                    ...prev,
+                                    emotionalPatterns: patterns.filter(p => p !== pattern)
+                                  }));
+                                }
+                              }}
+                              className="mr-2 rounded"
+                            />
+                            <span className="text-sm text-gray-700 dark:text-gray-300">{pattern}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        How do you typically handle relationship conflicts in writing (texts, emails)?
+                      </label>
+                      <select
+                        value={handwritingData.conflictWritingStyle || ''}
+                        onChange={(e) => setHandwritingData(prev => ({ ...prev, conflictWritingStyle: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                      >
+                        <option value="">Select your style</option>
+                        <option value="direct">Direct and to the point</option>
+                        <option value="diplomatic">Careful and diplomatic</option>
+                        <option value="emotional">Express emotions freely</option>
+                        <option value="avoidant">Prefer to avoid written conflict</option>
+                        <option value="detailed">Write long, detailed explanations</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        What relationship patterns would you like handwriting analysis to reveal?
+                      </label>
+                      <textarea
+                        value={handwritingData.analysisGoals || ''}
+                        onChange={(e) => setHandwritingData(prev => ({ ...prev, analysisGoals: e.target.value }))}
+                        placeholder="e.g., My communication style, how I handle stress, compatibility with partner, emotional patterns..."
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 resize-none dark:bg-gray-700 dark:text-white"
+                        rows={3}
                       />
                     </div>
                   </div>

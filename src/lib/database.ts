@@ -693,7 +693,10 @@ export const saveHandwritingData = async (
       pressureLevel: string;
     };
     questions: any;
-    analysisPreferences?: any;
+    emotionalPatterns?: string[];
+    conflictWritingStyle?: string;
+    analysisGoals?: string;
+    relationshipFocus?: string;
   }
 ) => {
   // Store comprehensive handwriting data
@@ -705,7 +708,7 @@ export const saveHandwritingData = async (
       entity_id: coupleId,
       file_name: `handwriting_analysis_${userId}.json`,
       file_url: JSON.stringify(handwritingData),
-      description: 'Comprehensive handwriting samples and analysis data for graphology'
+      description: 'Comprehensive handwriting samples and analysis data for relationship-focused graphology'
     })
     .select()
     .single();
