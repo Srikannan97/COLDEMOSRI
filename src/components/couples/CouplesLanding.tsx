@@ -13,7 +13,7 @@ import Resources from '../Resources';
 import Contact from '../Contact';
 import Footer from '../Footer';
 import AuthModal from '../AuthModal';
-import { Shield, Target, BarChart3, ArrowRight, CheckCircle, Star, Users as UsersIcon, Clock, Heart, AlertTriangle, Award } from 'lucide-react';
+import { Shield, Target, BarChart3, ArrowRight, CheckCircle, Star, Users as UsersIcon, Clock, Heart, AlertTriangle, Award, TrendingUp } from 'lucide-react';
 
 const CouplesLanding: React.FC = () => {
   const navigate = useNavigate();
@@ -335,49 +335,45 @@ const WhyNowMattersSection = () => {
           <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-8 text-center">
             The Science of Timing: Why NOW is Your Best Opportunity
           </h3>
-              <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
-              {urgencyReasons.map((reason, index) => (
-                <div key={index} className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-orange-200 dark:border-orange-800 hover:border-orange-300 dark:hover:border-orange-700">
-                  <div className="text-center mb-4">
-                    <div className="text-4xl mb-3">{reason.icon}</div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-3 text-lg">Every Day Matters</h4>
-                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+          <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            {urgencyReasons.map((reason, index) => (
+              <div key={index} className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-orange-200 dark:border-orange-800 hover:border-orange-300 dark:hover:border-orange-700">
+                <div className="text-center mb-4">
+                  <div className="text-4xl mb-3">{reason.icon}</div>
+                  <h4 className="font-semibold text-gray-900 dark:text-white mb-3 text-lg">{reason.title}</h4>
                   <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4">
                     {reason.description}
                   </p>
-                  <div className="bg-orange-50 dark:bg-orange-900/20 rounded-lg p-3 border border-orange-200 dark:border-orange-800">
                   <div className="mt-4 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
                     <p className="text-sm text-red-700 dark:text-red-400 font-medium">
                       📊 {reason.statistic}
                     </p>
                   </div>
-                  </div>
                 </div>
-              ))}
+              </div>
+            ))}
           </div>
         </div>
 
         {/* Breaking Help Stigma */}
-        <div className="mb-16">
-          <div className="mb-16 max-w-6xl mx-auto">
-            <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-8 text-center">
-              Breaking the "We Don't Need Help" Myth
-            </h3>
-            <div className="grid md:grid-cols-2 gap-8">
-              {helpBenefits.map((benefit, index) => (
-                <div key={index} className="bg-gradient-to-r from-gray-50 to-white dark:from-gray-700 dark:to-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-600">
-                  <div className="flex items-start gap-4">
-                    <div className="text-3xl">{benefit.icon}</div>
-                    <div>
-                      <div className="mb-3">
-                        <p className="text-sm text-red-600 dark:text-red-400 mb-2">❌ Myth: "{benefit.myth}"</p>
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">✅ Reality: "{benefit.reality}"</p>
-                      </div>
+        <div className="mb-16 max-w-6xl mx-auto">
+          <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-8 text-center">
+            Breaking the "We Don't Need Help" Myth
+          </h3>
+          <div className="grid md:grid-cols-2 gap-8">
+            {helpBenefits.map((benefit, index) => (
+              <div key={index} className="bg-gradient-to-r from-gray-50 to-white dark:from-gray-700 dark:to-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-600">
+                <div className="flex items-start gap-4">
+                  <div className="text-3xl">{benefit.icon}</div>
+                  <div>
+                    <div className="mb-3">
+                      <p className="text-sm text-red-600 dark:text-red-400 mb-2">❌ Myth: "{benefit.myth}"</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">✅ Reality: "{benefit.reality}"</p>
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -627,52 +623,36 @@ const FreeAssessmentSection = () => {
             </div>
             <div>
               <div className="text-3xl font-bold text-blue-600 mb-2">94%</div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-3 text-lg">Your Brain is Ready</h4>
-                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+              <div className="text-sm text-gray-600">Report New Insights</div>
+            </div>
             <div>
               <div className="text-3xl font-bold text-purple-600 mb-2">89%</div>
               <div className="text-sm text-gray-600">Improved Communication</div>
-                  <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                    <p className="text-sm text-blue-700 dark:text-blue-400 font-medium">
+            </div>
             <div>
               <div className="text-3xl font-bold text-rose-600 mb-2">15 min</div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto mt-8">
-                <div className="text-center">
-                  <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Heart className="h-8 w-8 text-green-600" />
-                  </div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-3 text-lg">Small Changes, Big Impact</h4>
-                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-                    Minor adjustments in communication and understanding can transform your entire 
-                    relationship dynamic within weeks.
-                  </p>
-                  <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                    <p className="text-sm text-green-700 dark:text-green-400 font-medium">
-                      💚 78% of couples see improvement within first month of guided practice
-                    </p>
-                  </div>
               <div className="text-sm text-gray-600">Average Completion</div>
             </div>
           </div>
         </div>
-                    <TrendingUp className="h-8 w-8 text-purple-600" />
+
         {/* Individual Users CTA */}
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-3 text-lg">Growth Compounds</h4>
-                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-              <div className="flex items-center gap-1">
-                <CheckCircle className="h-4 w-4 text-green-600" />
-                <span>Singles Welcome</span>
-                  <div className="mt-4 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
-                    <p className="text-sm text-purple-700 dark:text-purple-400 font-medium">
-              <div className="flex items-center gap-1">
-                <CheckCircle className="h-4 w-4 text-green-600" />
-                  </div>
-                <span>Relationship Preparation</span>
-              </div>
+        <div className="bg-gradient-to-r from-teal-50 to-blue-50 rounded-xl p-6 border border-teal-200 mt-8 text-center">
+          <h3 className="text-lg font-semibold text-teal-900 mb-3">
+            💡 Perfect for Singles Too!
+          </h3>
+          <p className="text-teal-800 mb-4">
+            Not currently in a relationship? Our assessment helps you understand your relationship patterns, 
+            communication style, and what to look for in a compatible partner.
+          </p>
+          <div className="flex justify-center gap-6 text-sm">
+            <div className="flex items-center gap-1">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <span>Singles Welcome</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <span>Relationship Preparation</span>
             </div>
           </div>
         </div>
