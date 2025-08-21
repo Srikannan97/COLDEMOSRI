@@ -8,9 +8,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-requested-with',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Max-Age': '86400',
 };
 
 // Server-side Supabase client with service role
@@ -111,11 +110,11 @@ Deno.serve(async (req: Request) => {
 async function createCoupleWithProfiles(data: any, user: any) {
   if (!user) throw new Error('Authentication required');
 
-  const { userData } = data;
+  const userData = data.userData || {};
 
   try {
     // Create user profiles in both therapy and marketing portals
-    const userIsCoach = ['poojaset@gmail.com', 'bharat.consultant@gmail.com'].includes(user.email);
+    const userIsCoach = ['poojaset@gmail.com', 'bharat.consultant@gmail.com', 'bharat.sethi@westernsydney.edu.au'].includes(user.email);
     const userIsAdmin = user.email === 'support@poojabharat.com';
     
     let role: string;
@@ -194,7 +193,8 @@ async function createCoupleWithProfiles(data: any, user: any) {
 async function joinCoupleWithProfiles(data: any, user: any) {
   if (!user) throw new Error('Authentication required');
 
-  const { userData, pairCode } = data;
+  const userData = data.userData || {};
+  const pairCode = data.pairCode;
 
   try {
     // Find couple by pair code

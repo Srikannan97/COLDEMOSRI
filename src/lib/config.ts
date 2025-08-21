@@ -21,7 +21,7 @@ export const publicConfig = {
   // User role configuration (emails are public info)
   auth: {
     adminEmail: 'support@poojabharat.com',
-    coachEmails: ['poojaset@gmail.com', 'bharat.consultant@gmail.com'],
+    coachEmails: ['poojaset@gmail.com', 'bharat.consultant@gmail.com', 'bharat.sethi@westernsydney.edu.au'],
   },
 } as const;
 

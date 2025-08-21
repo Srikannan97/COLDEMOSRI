@@ -33,10 +33,13 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
     setError('');
 
     try {
-      await signIn(formData.email, formData.password);
-      onLogin();
+      const result = await signIn(formData.email, formData.password);
+      if (result.user) {
+        onLogin();
+      }
     } catch (err: any) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+      console.error('Login error:', err);
+      setError(err.message || 'Login failed. Please check your email and password.');
     } finally {
       setIsLoading(false);
     }

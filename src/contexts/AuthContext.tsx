@@ -130,22 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (error) throw error;
     
-    // After successful login, redirect based on role
-    if (data.user) {
-      const { data: profile } = await supabase
-        .from('user_profiles')
-        .select('role')
-        .eq('id', data.user.id)
-        .single();
-      
-      // Set redirect path in sessionStorage for post-login navigation
-      if (profile?.role === 'coach' || profile?.role === 'admin') {
-        sessionStorage.setItem('post_login_redirect', '/coach/dashboard');
-      } else {
-        sessionStorage.setItem('post_login_redirect', '/dashboard');
-      }
-    }
-    
+    // User profile will be loaded by the auth state change listener
     return data;
   };
 
