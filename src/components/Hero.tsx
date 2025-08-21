@@ -24,77 +24,74 @@ const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
             
             <div className="space-y-4">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
-                <span className="text-red-600">STOP!</span> Before Your Relationship
-                <span className="text-baltic-600 block">Gets Worse</span>
-                <span className="text-coral-500 block">Get FREE Help NOW!</span>
+                Get Your FREE
+                <span className="text-baltic-600 block">Relationship</span>
+                <span className="text-coral-500 block">Assessment</span>
               </h1>
-              <p className="text-xl md:text-2xl text-gray-700 leading-relaxed font-medium">
-                Every day you wait, your relationship problems get <span className="font-bold text-red-600">23% HARDER to fix</span>. 
-                But in just 20 minutes, you can get the <span className="font-bold text-green-600">exact roadmap to save and strengthen your love</span>. 
-                Includes <span className="font-semibold text-purple-600">ancient spiritual wisdom + cutting-edge AI analysis</span> worth $500+.
+              <p className="text-lg md:text-xl text-gray-600 leading-relaxed">
+                Discover your relationship strengths and growth areas with our comprehensive 
+                40-question assessment. Includes <span className="font-semibold text-baltic-600">palmistry, numerology, 
+                and astrology insights</span> from industry-leading relationship coaches.
               </p>
             </div>
 
             {/* Value Propositions */}
-            <div className="bg-gradient-to-r from-green-100 to-teal-100 rounded-2xl p-8 shadow-xl border-4 border-green-300">
-              <div className="text-center mb-6">
-                <h3 className="text-xl font-bold text-gray-900 mb-2">⚡ What You Get RIGHT NOW (Worth $500+)</h3>
-              </div>
-              <div className="grid md:grid-cols-2 gap-6">
+            <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+              <div className="grid md:grid-cols-2 gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-green-600 rounded-full flex items-center justify-center">
-                    <CheckCircle className="h-5 w-5 text-white" />
+                  <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                    <CheckCircle className="h-4 w-4 text-green-600" />
                   </div>
-                  <span className="font-bold text-gray-900">$0 Cost - FREE Forever (Others charge $200+)</span>
+                  <span className="text-sm text-gray-700">Completely Free Forever</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                    <CheckCircle className="h-5 w-5 text-white" />
+                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                    <CheckCircle className="h-4 w-4 text-blue-600" />
                   </div>
-                  <span className="font-bold text-gray-900">Instant Results (No waiting weeks for appointments)</span>
+                  <span className="text-sm text-gray-700">Results in 20 Minutes</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center">
-                    <CheckCircle className="h-5 w-5 text-white" />
+                  <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                    <CheckCircle className="h-4 w-4 text-purple-600" />
                   </div>
-                  <span className="font-bold text-gray-900">Ancient Wisdom + AI Power (Unique in the world)</span>
+                  <span className="text-sm text-gray-700">Spiritual Insights Included</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-rose-600 rounded-full flex items-center justify-center">
-                    <CheckCircle className="h-5 w-5 text-white" />
+                  <div className="w-8 h-8 bg-rose-100 rounded-full flex items-center justify-center">
+                    <CheckCircle className="h-4 w-4 text-rose-600" />
                   </div>
-                  <span className="font-bold text-gray-900">Expert Coach Analysis (10+ years experience)</span>
+                  <span className="text-sm text-gray-700">Expert Coach Guidance</span>
                 </div>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-4">
               <button
                 onClick={onGetStarted}
-                className="group bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white px-12 py-6 rounded-2xl transition-all duration-200 font-black text-xl flex items-center justify-center gap-3 shadow-2xl hover:shadow-3xl transform hover:-translate-y-2 animate-pulse"
+                className="group bg-baltic-600 hover:bg-baltic-700 text-white px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
               >
-                🚨 SAVE MY RELATIONSHIP - FREE ASSESSMENT NOW!
-                <ArrowRight className="h-6 w-6 group-hover:translate-x-2 transition-transform duration-200" />
+                Take Free Assessment Now
+                <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform duration-200" />
               </button>
               <button 
                 onClick={() => document.getElementById('spiritual-insights')?.scrollIntoView({ behavior: 'smooth' })}
-                className="border-4 border-purple-400 hover:border-purple-600 text-purple-700 hover:text-purple-900 px-8 py-6 rounded-2xl transition-all duration-200 font-bold text-lg hover:bg-purple-50"
+                className="border-2 border-gray-300 hover:border-baltic-600 text-gray-700 hover:text-baltic-600 px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg"
               >
-                🔮 See ALL My FREE Bonuses
+                See What's Included
               </button>
             </div>
 
             <div className="flex items-center gap-8 pt-4 flex-wrap">
               <div className="flex items-center gap-2">
                 <Heart className="h-5 w-5 text-coral-500" />
-                <span className="text-sm text-gray-600 font-medium">2,000+ Couples TRANSFORMED</span>
+                <span className="text-sm text-gray-600">2,000+ Couples Helped</span>
               </div>
               <div className="flex items-center gap-2">
                 <Users className="h-5 w-5 text-baltic-600" />
-                <span className="text-sm text-gray-600 font-medium">10+ Years Expert Coaching</span>
+                <span className="text-sm text-gray-600">Industry Expert Coaches</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-5 w-5 text-purple-600">✨</div>
-                <span className="text-sm text-gray-600 font-medium">Ancient Wisdom + Modern AI</span>
+                <span className="text-sm text-gray-600">Spiritual Insights</span>
               </div>
             </div>
           </div>
