@@ -78,11 +78,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('Step 1: Getting profile from database...');
 
       // Get user profile from user_profiles table
-      const { data: profile, error } = await supabase
+      // Add timeout to prevent hanging
+      const profileQuery = supabase
         .from('user_profiles')
         .select('*')
         .eq('id', authUser.id)
-        .maybeSingle(); // Use maybeSingle to avoid 406 error
+        .maybeSingle();
+
+      // Set timeout for database query
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Database query timeout')), 5000)
+      );
+
+      let profile, error;
+      try {
+        const result = await Promise.race([profileQuery, timeoutPromise]);
+        profile = result.data;
+        error = result.error;
+      } catch (timeoutError) {
+        console.log('Step 2: Database query timed out, proceeding with fallback');
+        profile = null;
+        error = null;
+      }
 
       console.log('Step 2: Profile query result:', { profile, error });
       
@@ -91,90 +108,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.log('Step 3: Non-critical error, continuing with user creation...');
       }
 
+      // Determine user role immediately
+      const role = getUserRole(authUser.email || '');
+      console.log('Step 3: Calculated role:', role);
+
       // If no profile exists, create one (for existing users)
       if (!profile) {
-        console.log('No profile found, creating one...');
-        console.log('Step 4: Creating new profile with role calculation...');
-        const role = getUserRole(authUser.email || '');
-        console.log('Step 5: Calculated role:', role);
+        console.log('Step 4: No profile found, setting user state immediately and creating profile in background...');
         
-        try {
-          // For coaches, don't create couple - just create profile
-          if (role === 'coach' || role === 'admin') {
-            console.log('Step 6: Creating coach/admin profile directly...');
-            const { data: directProfile, error: directError } = await supabase
-              .from('user_profiles')
-              .insert({
-                id: authUser.id,
-                email: authUser.email || '',
-                role: role,
-                first_name: authUser.user_metadata?.firstName || '',
-                last_name: authUser.user_metadata?.lastName || '',
-                tier: 'professional',
-                tier_limits: {
-                  ai_tools: true,
-                  campaigns: true,
-                  max_webinars: 10,
-                  max_customers: 1000
-                }
-              })
-              .select()
-              .single();
-              
-            if (directError) {
-              console.error('Direct profile creation error:', directError);
-              throw directError;
-            }
-            
-            console.log('Step 7: Coach profile created directly:', directProfile);
-            setUser({
-              id: authUser.id,
-              email: authUser.email || '',
-              role: role,
-              profile: directProfile
-            });
-          } else {
-            // For couples, use the edge function
-            console.log('Step 6: Creating couple profile via edge function...');
-            const newProfile = await createUserProfile(authUser, {
-              firstName: authUser.user_metadata?.firstName || '',
-              lastName: authUser.user_metadata?.lastName || ''
-            });
-            console.log('Step 7: Created new profile via edge function:', newProfile);
-            
-            setUser({
-              id: authUser.id,
-              email: authUser.email || '',
-              role: role,
-              profile: newProfile.profile || newProfile
-            });
-          }
-        } catch (profileError) {
-          console.error('Step 6-7 ERROR: Profile creation failed:', profileError);
-          // Fallback: Set user without server profile
-          console.log('Step 8: Using fallback profile creation...');
-          setUser({
+        // Set user state IMMEDIATELY - don't wait for database operations
+        const immediateUser = {
+          id: authUser.id,
+          email: authUser.email || '',
+          role: role,
+          profile: {
             id: authUser.id,
             email: authUser.email || '',
             role: role,
-            profile: {
-              id: authUser.id,
-              email: authUser.email || '',
-              role: role,
-              first_name: authUser.user_metadata?.firstName || '',
-             lastName: authUser.user_metadata?.lastName || '',
-              tier: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 'professional' : 'free',
-              tier_limits: {
-                ai_tools: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
-                campaigns: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
-                max_webinars: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 10 : 1,
-                max_customers: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 1000 : 10
-              },
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString()
-            }
-          });
-        }
+            first_name: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
+            last_name: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || '',
+            company_name: authUser.user_metadata?.company_name || '',
+            tier: role === 'coach' || role === 'admin' ? 'professional' : 'free',
+            tier_limits: {
+              ai_tools: role === 'coach' || role === 'admin',
+              campaigns: role === 'coach' || role === 'admin',
+              max_webinars: role === 'coach' || role === 'admin' ? 10 : 1,
+              max_customers: role === 'coach' || role === 'admin' ? 1000 : 10
+            },
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }
+        };
+        
+        console.log('Step 5: Setting user state immediately:', immediateUser);
+        setUser(immediateUser);
+        setLoading(false);
+        
+        // Create profile in background (don't await)
+        createProfileInBackground(authUser, role);
+        
+        return;
       } else {
         console.log('Step 4: Found existing profile:', profile);
         setUser({
@@ -183,39 +156,85 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role: profile.role as UserRole,
           profile: profile
         });
-      }
       
       console.log('Step FINAL: User state should be set, finishing profile load...');
     } catch (error) {
-      console.error('CRITICAL ERROR in loadUserProfile:', error);
-      // Always set user state even if profile operations fail
+      console.error('ERROR in loadUserProfile:', error);
       const role = getUserRole(authUser.email || '');
-      console.log('FALLBACK: Setting user with basic data, role:', role);
+      console.log('FALLBACK: Setting user with basic data due to error, role:', role);
         
-        setUser({
+      setUser({
+        id: authUser.id,
+        email: authUser.email || '',
+        role: role,
+        profile: {
           id: authUser.id,
           email: authUser.email || '',
           role: role,
-          profile: {
-            id: authUser.id,
-            email: authUser.email || '',
-            role: role,
-            firstName: authUser.user_metadata?.firstName || '',
-            lastName: authUser.user_metadata?.lastName || '',
-            tier: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 'professional' : 'free',
-            tier_limits: {
-              ai_tools: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
-              campaigns: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
-              max_webinars: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 10 : 1,
-              max_customers: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 1000 : 10
-            },
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          }
-        });
+          first_name: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
+          last_name: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || '',
+          company_name: authUser.user_metadata?.company_name || '',
+          tier: role === 'coach' || role === 'admin' ? 'professional' : 'free',
+          tier_limits: {
+            ai_tools: role === 'coach' || role === 'admin',
+            campaigns: role === 'coach' || role === 'admin',
+            max_webinars: role === 'coach' || role === 'admin' ? 10 : 1,
+            max_customers: role === 'coach' || role === 'admin' ? 1000 : 10
+          },
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      });
     } finally {
       console.log('FINAL STEP: Setting loading to false');
       setLoading(false);
+    }
+  };
+
+  // Background profile creation - doesn't block UI
+  const createProfileInBackground = async (authUser: User, role: UserRole) => {
+    try {
+      console.log('BACKGROUND: Creating profile for:', authUser.email);
+      
+      // Try direct database insert first
+      const { data: directProfile, error: directError } = await supabase
+        .from('user_profiles')
+        .insert({
+          id: authUser.id,
+          email: authUser.email || '',
+          role: role,
+          first_name: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
+          last_name: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || '',
+          company_name: authUser.user_metadata?.company_name || '',
+          tier: role === 'coach' || role === 'admin' ? 'professional' : 'free',
+          tier_limits: {
+            ai_tools: role === 'coach' || role === 'admin',
+            campaigns: role === 'coach' || role === 'admin',
+            max_webinars: role === 'coach' || role === 'admin' ? 10 : 1,
+            max_customers: role === 'coach' || role === 'admin' ? 1000 : 10
+          }
+        })
+        .select()
+        .single();
+        
+      if (directError) {
+        console.log('BACKGROUND: Direct profile creation failed:', directError);
+        // Try edge function as fallback
+        try {
+          await createUserProfile(authUser, {
+            firstName: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
+            lastName: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || ''
+          });
+          console.log('BACKGROUND: Edge function profile creation succeeded');
+        } catch (edgeError) {
+          console.log('BACKGROUND: Edge function also failed:', edgeError);
+        }
+      } else {
+        console.log('BACKGROUND: Direct profile creation succeeded:', directProfile);
+      }
+    } catch (error) {
+      console.log('BACKGROUND: Profile creation completely failed:', error);
+      // This is fine - user can still use the app with in-memory profile
     }
   };
 
@@ -233,11 +252,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) throw error;
     console.log('Auth signup successful:', data.user?.id);
 
-    // Create user profile
-    if (data.user) {
-      console.log('Creating user profile...');
-      await createUserProfile(data.user, userData);
-    }
+    // Don't create profile here - let auth state change handle it
+    console.log('Signup complete, letting auth state change handle profile creation');
 
     return data;
   };
