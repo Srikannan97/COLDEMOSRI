@@ -261,7 +261,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     console.log('Starting signIn for:', email);
-    
+
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password
@@ -269,10 +269,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (error) throw error;
     console.log('Auth signin successful:', data.user?.id);
-    
-    // Let the auth state listener handle profile loading
-    // Don't await here to avoid blocking the UI
-    
+    // Ensure user profile is loaded before proceeding
+    if (data.user) {
+      await loadUserProfile(data.user);
+    }
+
     return data;
   };
 

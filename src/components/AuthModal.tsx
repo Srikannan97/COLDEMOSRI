@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Eye, EyeOff, Heart } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -8,7 +9,8 @@ interface AuthModalProps {
 }
 
 const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
-  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  const { signIn, user, isCoach, isAdmin, isCouple } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -36,11 +38,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
       console.log('Attempting login for:', formData.email);
       await signIn(formData.email, formData.password);
       console.log('Login successful, waiting for auth state update...');
-      
-      // Don't call onLogin immediately - wait for auth state to update
-      // The parent component will handle navigation via useEffect
-      console.log('Login request completed, auth state should update...');
-      
+
+      // Navigation will be handled after user state updates
     } catch (err: any) {
       console.error('Login error:', err);
       setError(err.message || 'Login failed. Please check your email and password.');
@@ -50,6 +49,18 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
       console.log('Login attempt finished');
     }
   };
+
+  useEffect(() => {
+    if (!user) return;
+
+    if (isCoach || isAdmin) {
+      navigate('/coach/dashboard');
+    } else if (isCouple) {
+      navigate('/dashboard');
+    }
+
+    onLogin();
+  }, [user, isCoach, isAdmin, isCouple, navigate, onLogin]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
