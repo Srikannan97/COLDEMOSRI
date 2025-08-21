@@ -81,12 +81,13 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                 >
                   Login
                 </button>
-              <button
-                onClick={() => window.location.href = 'https://support.poojabharat.com'}
-                className="bg-baltic-600 hover:bg-baltic-700 text-navy-900 px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
-              >
-                Marketing Portal
-              </button>
+                <button
+                  onClick={() => window.location.href = 'https://support.poojabharat.com'}
+                  className="bg-baltic-600 hover:bg-baltic-700 text-navy-900 px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
+                >
+                  Marketing Portal
+                </button>
+              </>
             )}
           </div>
 
@@ -149,7 +150,6 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                   >
                     Login
                   </button>
-                <button
                   <button
                     onClick={() => {
                       window.location.href = '/register';
