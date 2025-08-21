@@ -72,64 +72,72 @@ export const createUserProfile = async (userId: string, email: string, userData:
 
 // Couple Management
 export const createCouple = async (createdBy: string) => {
+  const { data, error } = await supabase
+    .from('couples')
+    .insert({
+      created_by: createdBy
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const joinCouple = async (pairCode: string, userId: string) => {
   try {
-    const { data, error } = await supabase
+    console.log('Database: Attempting to join couple with code:', pairCode);
+    
+    // Find couple by pair code
+    const { data: couple, error: coupleError } = await supabase
       .from('couples')
+      .select('*')
+      .eq('pair_code', pairCode.toUpperCase())
+      .single();
+
+    if (coupleError) throw coupleError;
+    
+    console.log('Database: Found couple:', couple.id);
+
+    // Check if couple is full
+    const { data: members, error: membersError } = await supabase
+      .from('couple_members')
+      .select('*')
+      .eq('couple_id', couple.id);
+
+    if (membersError) throw membersError;
+    if (members.length >= 2) throw new Error('This couple is already complete');
+    
+    console.log('Database: Couple has space, adding as Partner B');
+
+    // Add as Partner B
+    const { data: member, error } = await supabase
+      .from('couple_members')
       .insert({
-        created_by: createdBy
+        couple_id: couple.id,
+        user_id: userId,
+        label: 'B'
       })
       .select()
       .single();
 
     if (error) throw error;
     
-    console.log('Database: Couple created successfully:', data);
-    return data;
+    console.log('Database: Successfully added as Partner B');
+
+    // Update user role to couple_invitee
+    await supabase
+      .from('user_profiles')
+      .update({ role: 'couple_invitee' })
+      .eq('id', userId);
+    
+    console.log('Database: Updated user role to couple_invitee');
+
+    return { couple, member };
   } catch (error) {
-    console.error('Database: Failed to create couple:', error);
+    console.error('Database: Failed to join couple:', error);
     throw error;
   }
-};
-
-export const joinCouple = async (pairCode: string, userId: string) => {
-  // Find couple by pair code
-  const { data: couple, error: coupleError } = await supabase
-    .from('couples')
-    .select('*')
-    .eq('pair_code', pairCode.toUpperCase())
-    .single();
-
-  if (coupleError) throw coupleError;
-
-  // Check if couple is full
-  const { data: members, error: membersError } = await supabase
-    .from('couple_members')
-    .select('*')
-    .eq('couple_id', couple.id);
-
-  if (membersError) throw membersError;
-  if (members.length >= 2) throw new Error('This couple is already complete');
-
-  // Add as Partner B
-  const { data: member, error } = await supabase
-    .from('couple_members')
-    .insert({
-      couple_id: couple.id,
-      user_id: userId,
-      label: 'B'
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  // Update user role to couple_invitee
-  await supabase
-    .from('user_profiles')
-    .update({ role: 'couple_invitee' })
-    .eq('id', userId);
-
-  return { couple, member };
 };
 
 export const addCoupleCreator = async (coupleId: string, userId: string) => {
