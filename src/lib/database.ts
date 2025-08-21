@@ -552,6 +552,7 @@ export const savePalmistrySubmission = async (
     leftPalmPath?: string;
     rightPalmPath?: string;
     notes?: string;
+    additionalData?: any;
   }
 ) => {
   const { data, error } = await supabase
@@ -567,6 +568,19 @@ export const savePalmistrySubmission = async (
     .select()
     .single();
 
+  // Save additional palmistry data if provided
+  if (palmData.additionalData) {
+    await supabase
+      .from('document_attachments')
+      .insert({
+        user_id: userId,
+        entity_type: 'palmistry_additional',
+        entity_id: coupleId,
+        file_name: `palmistry_context_${userId}.json`,
+        file_url: JSON.stringify(palmData.additionalData),
+        description: 'Additional palmistry analysis context and preferences'
+      });
+  }
   if (error) throw error;
   return data;
 };
@@ -579,6 +593,7 @@ export const saveAstrologyData = async (
     tob: string;
     pob: string;
     tzOffset: number;
+    additionalData?: any;
   }
 ) => {
   const { data, error } = await supabase
@@ -594,6 +609,19 @@ export const saveAstrologyData = async (
     .select()
     .single();
 
+  // Save additional astrology data if provided
+  if (astrologyData.additionalData) {
+    await supabase
+      .from('document_attachments')
+      .insert({
+        user_id: userId,
+        entity_type: 'astrology_additional',
+        entity_id: coupleId,
+        file_name: `astrology_context_${userId}.json`,
+        file_url: JSON.stringify(astrologyData.additionalData),
+        description: 'Additional astrology context and preferences'
+      });
+  }
   if (error) throw error;
   return data;
 };
@@ -603,10 +631,13 @@ export const saveNumerologyProfile = async (
   userId: string,
   numerologyData: {
     dob: string;
+    fullBirthName: string;
+    currentName?: string;
     lifePath: number;
     expression: number;
     soulUrge: number;
     summary: string;
+    additionalData?: any;
   }
 ) => {
   const { data, error } = await supabase
@@ -623,6 +654,23 @@ export const saveNumerologyProfile = async (
     .select()
     .single();
 
+  // Save additional numerology data if provided
+  if (numerologyData.additionalData) {
+    await supabase
+      .from('document_attachments')
+      .insert({
+        user_id: userId,
+        entity_type: 'numerology_additional',
+        entity_id: coupleId,
+        file_name: `numerology_details_${userId}.json`,
+        file_url: JSON.stringify({
+          fullBirthName: numerologyData.fullBirthName,
+          currentName: numerologyData.currentName,
+          ...numerologyData.additionalData
+        }),
+        description: 'Comprehensive numerology analysis data'
+      });
+  }
   if (error) throw error;
   return data;
 };
@@ -631,22 +679,33 @@ export const saveHandwritingData = async (
   coupleId: string,
   userId: string,
   handwritingData: {
-    sample1: string;
-    sample2: string;
-    sample3: string;
-    analysisNotes?: string;
+    samples: {
+      emotional: string;
+      conflict: string;
+      future: string;
+      daily: string;
+      signature: string;
+    };
+    writingDetails: {
+      preferredHand: string;
+      writingStyle: string;
+      writingSpeed: string;
+      pressureLevel: string;
+    };
+    questions: any;
+    analysisPreferences?: any;
   }
 ) => {
-  // Store handwriting data in a generic document_attachments table or create specific table
+  // Store comprehensive handwriting data
   const { data, error } = await supabase
     .from('document_attachments')
     .insert({
       user_id: userId,
       entity_type: 'handwriting_sample',
       entity_id: coupleId,
-      file_name: 'handwriting_samples.json',
+      file_name: `handwriting_analysis_${userId}.json`,
       file_url: JSON.stringify(handwritingData),
-      description: 'Handwriting samples for graphology analysis'
+      description: 'Comprehensive handwriting samples and analysis data for graphology'
     })
     .select()
     .single();

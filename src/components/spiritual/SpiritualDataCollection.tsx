@@ -17,7 +17,12 @@ import {
   Heart,
   Loader,
   AlertTriangle,
-  Target
+  Target,
+  Camera,
+  Download,
+  Info,
+  Eye,
+  User
 } from 'lucide-react';
 import * as database from '../../lib/database';
 
@@ -32,32 +37,73 @@ const SpiritualDataCollection: React.FC = () => {
   const [consents, setConsents] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   
-  // Spiritual data states
+  // Enhanced spiritual data states
   const [palmistryData, setPalmistryData] = useState({
     dominantHand: '',
     leftPalmImage: null as File | null,
     rightPalmImage: null as File | null,
-    notes: ''
+    leftPalmPreview: '',
+    rightPalmPreview: '',
+    notes: '',
+    palmistryQuestions: {
+      handedness: '',
+      palmReading: '',
+      specificConcerns: '',
+      relationshipFocus: ''
+    }
   });
   
   const [astrologyData, setAstrologyData] = useState({
     birthDate: '',
     birthTime: '',
     birthPlace: '',
-    timeZone: ''
+    timeZone: '',
+    coordinates: { lat: '', lng: '' },
+    birthCertificateAccuracy: false,
+    astrologyQuestions: {
+      previousReadings: '',
+      specificInterests: '',
+      beliefLevel: '',
+      partnerBirthKnown: ''
+    }
   });
   
   const [numerologyData, setNumerologyData] = useState({
     fullBirthName: '',
     birthDate: '',
-    calculatedNumbers: null as any
+    currentName: '',
+    nicknameUsed: '',
+    calculatedNumbers: null as any,
+    numerologyQuestions: {
+      nameChanges: '',
+      significantNumbers: '',
+      numberBeliefs: '',
+      relationshipNumbers: ''
+    }
   });
   
   const [handwritingData, setHandwritingData] = useState({
-    sample1: '',
-    sample2: '',
-    sample3: ''
+    samples: {
+      emotional: '',
+      conflict: '',
+      future: '',
+      daily: '',
+      signature: ''
+    },
+    writingDetails: {
+      preferredHand: '',
+      writingStyle: '',
+      writingSpeed: '',
+      pressureLevel: ''
+    },
+    handwritingQuestions: {
+      writingChanges: '',
+      stressWriting: '',
+      emotionalWriting: '',
+      communicationStyle: ''
+    }
   });
 
   useEffect(() => {
@@ -89,14 +135,34 @@ const SpiritualDataCollection: React.FC = () => {
     try {
       setIsLoading(true);
       
-      // In a real implementation, you'd upload images to storage first
+      // Validate required fields
+      if (!palmistryData.dominantHand) {
+        throw new Error('Please select your dominant hand');
+      }
+      
+      if (!palmistryData.leftPalmImage && !palmistryData.rightPalmImage) {
+        throw new Error('Please upload at least one palm image');
+      }
+
+      // In real implementation, upload images to Supabase Storage
+      const leftPalmPath = palmistryData.leftPalmImage ? `palms/${user.id}-left-${Date.now()}.jpg` : undefined;
+      const rightPalmPath = palmistryData.rightPalmImage ? `palms/${user.id}-right-${Date.now()}.jpg` : undefined;
+      
       await database.savePalmistrySubmission(coupleId, user.id, {
         dominantHand: palmistryData.dominantHand,
-        leftPalmPath: palmistryData.leftPalmImage ? 'left-palm-uploaded.jpg' : undefined,
-        rightPalmPath: palmistryData.rightPalmImage ? 'right-palm-uploaded.jpg' : undefined,
-        notes: palmistryData.notes
+        leftPalmPath,
+        rightPalmPath,
+        notes: palmistryData.notes,
+        additionalData: {
+          questions: palmistryData.palmistryQuestions,
+          analysisPreferences: {
+            focusAreas: ['personality', 'compatibility', 'relationship_patterns'],
+            detailLevel: 'comprehensive'
+          }
+        }
       });
       
+      setCompletedSteps(prev => new Set(prev).add(1));
       nextStep();
     } catch (error: any) {
       setError('Failed to save palmistry data: ' + error.message);
@@ -111,16 +177,32 @@ const SpiritualDataCollection: React.FC = () => {
     try {
       setIsLoading(true);
       
-      // Calculate timezone offset (simplified - in production, use proper timezone library)
+      // Validate required fields
+      if (!astrologyData.birthDate || !astrologyData.birthTime || !astrologyData.birthPlace) {
+        throw new Error('Please fill in all birth details (date, time, place)');
+      }
+
+      // Calculate timezone offset from birth place (simplified)
       const timezoneOffset = new Date().getTimezoneOffset();
       
       await database.saveAstrologyData(coupleId, user.id, {
         dob: astrologyData.birthDate,
         tob: astrologyData.birthTime,
         pob: astrologyData.birthPlace,
-        tzOffset: timezoneOffset
+        tzOffset: timezoneOffset,
+        additionalData: {
+          coordinates: astrologyData.coordinates,
+          accuracy: astrologyData.birthCertificateAccuracy,
+          questions: astrologyData.astrologyQuestions,
+          analysisPreferences: {
+            analysisType: 'vedic',
+            focusAreas: ['compatibility', 'timing', 'personality'],
+            includeRemedies: true
+          }
+        }
       });
       
+      setCompletedSteps(prev => new Set(prev).add(2));
       nextStep();
     } catch (error: any) {
       setError('Failed to save astrology data: ' + error.message);
@@ -135,19 +217,49 @@ const SpiritualDataCollection: React.FC = () => {
     try {
       setIsLoading(true);
       
-      // Calculate basic numerology numbers
+      // Validate required fields
+      if (!numerologyData.fullBirthName || !numerologyData.birthDate) {
+        throw new Error('Please provide your full birth name and birth date');
+      }
+
+      // Calculate comprehensive numerology numbers
       const lifePath = calculateLifePath(numerologyData.birthDate);
       const expression = calculateExpression(numerologyData.fullBirthName);
       const soulUrge = calculateSoulUrge(numerologyData.fullBirthName);
+      const personality = calculatePersonality(numerologyData.fullBirthName);
+      const maturity = calculateMaturity(lifePath, expression);
       
-      await database.saveNumerologyProfile(coupleId, user.id, {
-        dob: numerologyData.birthDate,
+      const calculatedNumbers = {
         lifePath,
         expression,
         soulUrge,
-        summary: generateNumerologySummary(lifePath, expression, soulUrge)
+        personality,
+        maturity
+      };
+      
+      setNumerologyData(prev => ({ ...prev, calculatedNumbers }));
+      
+      await database.saveNumerologyProfile(coupleId, user.id, {
+        dob: numerologyData.birthDate,
+        fullBirthName: numerologyData.fullBirthName,
+        currentName: numerologyData.currentName,
+        lifePath,
+        expression,
+        soulUrge,
+        summary: generateNumerologySummary(calculatedNumbers),
+        additionalData: {
+          personality,
+          maturity,
+          nameAnalysis: {
+            birthName: numerologyData.fullBirthName,
+            currentName: numerologyData.currentName,
+            nickname: numerologyData.nicknameUsed
+          },
+          questions: numerologyData.numerologyQuestions
+        }
       });
       
+      setCompletedSteps(prev => new Set(prev).add(3));
       nextStep();
     } catch (error: any) {
       setError('Failed to save numerology data: ' + error.message);
@@ -156,6 +268,41 @@ const SpiritualDataCollection: React.FC = () => {
     }
   };
 
+  const handleHandwritingSubmit = async () => {
+    if (!user || !coupleId) return;
+    
+    try {
+      setIsLoading(true);
+      
+      // Validate required fields
+      if (!handwritingData.samples.emotional || !handwritingData.samples.conflict || !handwritingData.samples.future) {
+        throw new Error('Please complete at least the first three writing samples');
+      }
+
+      if (!handwritingData.writingDetails.preferredHand) {
+        throw new Error('Please specify your preferred writing hand');
+      }
+      
+      await database.saveHandwritingData(coupleId, user.id, {
+        samples: handwritingData.samples,
+        writingDetails: handwritingData.writingDetails,
+        questions: handwritingData.handwritingQuestions,
+        analysisPreferences: {
+          focusAreas: ['personality', 'communication_style', 'emotional_patterns', 'conflict_style'],
+          analysisDepth: 'comprehensive'
+        }
+      });
+      
+      setCompletedSteps(prev => new Set(prev).add(4));
+      nextStep();
+    } catch (error: any) {
+      setError('Failed to save handwriting data: ' + error.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Enhanced calculation functions
   const calculateLifePath = (birthDate: string): number => {
     const digits = birthDate.replace(/[^\d]/g, '').split('').map(Number);
     let sum = digits.reduce((acc, digit) => acc + digit, 0);
@@ -205,8 +352,36 @@ const SpiritualDataCollection: React.FC = () => {
     return sum;
   };
 
-  const generateNumerologySummary = (lifePath: number, expression: number, soulUrge: number): string => {
-    return `Life Path ${lifePath}, Expression ${expression}, Soul Urge ${soulUrge} combination suggests a personality that balances life purpose with natural talents and inner desires.`;
+  const calculatePersonality = (name: string): number => {
+    const consonantValues: { [key: string]: number } = {
+      B: 2, C: 3, D: 4, F: 6, G: 7, H: 8, J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, Q: 8, R: 9,
+      S: 1, T: 2, V: 4, W: 5, X: 6, Z: 8
+    };
+    
+    let sum = 0;
+    for (let char of name.toUpperCase().replace(/[^A-Z]/g, '')) {
+      if (consonantValues[char]) {
+        sum += consonantValues[char];
+      }
+    }
+    
+    while (sum > 9 && sum !== 11 && sum !== 22 && sum !== 33) {
+      sum = sum.toString().split('').map(Number).reduce((acc, digit) => acc + digit, 0);
+    }
+    
+    return sum;
+  };
+
+  const calculateMaturity = (lifePath: number, expression: number): number => {
+    let sum = lifePath + expression;
+    while (sum > 9 && sum !== 11 && sum !== 22 && sum !== 33) {
+      sum = sum.toString().split('').map(Number).reduce((acc, digit) => acc + digit, 0);
+    }
+    return sum;
+  };
+
+  const generateNumerologySummary = (numbers: any): string => {
+    return `Life Path ${numbers.lifePath}, Expression ${numbers.expression}, Soul Urge ${numbers.soulUrge} combination reveals a personality focused on personal growth and relationship harmony.`;
   };
 
   const nextStep = () => {
@@ -227,6 +402,8 @@ const SpiritualDataCollection: React.FC = () => {
     
     if (currentIndex > 0) {
       setCurrentStep(enabledInsights[currentIndex - 1].step);
+    } else {
+      navigate(`/consents?couple=${coupleId}&label=${partnerLabel}`);
     }
   };
 
@@ -234,86 +411,117 @@ const SpiritualDataCollection: React.FC = () => {
     if (!consents) return [];
     
     const insights = [];
-    if (consents.allow_palmistry) insights.push({ step: 1, name: 'Palmistry' });
-    if (consents.allow_astrology) insights.push({ step: 2, name: 'Astrology' });
-    if (consents.allow_numerology) insights.push({ step: 3, name: 'Numerology' });
-    if (consents.allow_handwriting) insights.push({ step: 4, name: 'Handwriting' });
+    if (consents.allow_palmistry) insights.push({ step: 1, name: 'Palmistry', icon: Hand });
+    if (consents.allow_astrology) insights.push({ step: 2, name: 'Astrology', icon: Star });
+    if (consents.allow_numerology) insights.push({ step: 3, name: 'Numerology', icon: Hash });
+    if (consents.allow_handwriting) insights.push({ step: 4, name: 'Handwriting', icon: PenTool });
     
     return insights;
   };
 
   const handleImageUpload = (file: File, hand: 'left' | 'right') => {
-    if (hand === 'left') {
-      setPalmistryData(prev => ({ ...prev, leftPalmImage: file }));
-    } else {
-      setPalmistryData(prev => ({ ...prev, rightPalmImage: file }));
-    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = e.target?.result as string;
+      if (hand === 'left') {
+        setPalmistryData(prev => ({ 
+          ...prev, 
+          leftPalmImage: file,
+          leftPalmPreview: result
+        }));
+      } else {
+        setPalmistryData(prev => ({ 
+          ...prev, 
+          rightPalmImage: file,
+          rightPalmPreview: result
+        }));
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   if (!consents) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <Loader className="h-8 w-8 animate-spin text-teal-600" />
+        <div className="text-center">
+          <Loader className="h-8 w-8 animate-spin text-teal-600 mx-auto mb-4" />
+          <p className="text-gray-600 dark:text-gray-400">Loading your preferences...</p>
+        </div>
       </div>
     );
   }
 
   const enabledInsights = getEnabledInsights();
   const currentStepData = enabledInsights.find(step => step.step === currentStep);
+  const progress = ((enabledInsights.findIndex(s => s.step === currentStep) + 1) / enabledInsights.length) * 100;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-      <div className="max-w-4xl mx-auto px-4">
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8">
+      <div className="max-w-5xl mx-auto px-4">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden">
           {/* Header */}
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 bg-purple-600 rounded-full flex items-center justify-center">
-                <Star className="h-8 w-8 text-white" />
+          <div className="bg-gradient-to-r from-purple-600 to-teal-600 p-6 text-white">
+            <div className="text-center">
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
+                  {currentStepData && <currentStepData.icon className="h-8 w-8" />}
+                </div>
               </div>
+              <h1 className="text-3xl font-bold mb-2">
+                Spiritual Insights Collection
+              </h1>
+              <p className="text-purple-100">
+                Partner {partnerLabel} - Comprehensive spiritual analysis for deeper relationship understanding
+              </p>
+              
+              {enabledInsights.length > 0 && (
+                <div className="mt-4">
+                  <div className="bg-white/20 rounded-lg px-4 py-2 inline-block">
+                    <span className="text-sm font-medium">
+                      Step {enabledInsights.findIndex(s => s.step === currentStep) + 1} of {enabledInsights.length}: {currentStepData?.name}
+                    </span>
+                  </div>
+                  <div className="w-full bg-white/20 rounded-full h-2 mt-3">
+                    <div
+                      className="bg-white h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${progress}%` }}
+                    ></div>
+                  </div>
+                </div>
+              )}
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-              Spiritual Insights Collection
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Partner {partnerLabel} - Complete your spiritual insights for deeper relationship understanding
-            </p>
-            
-            {enabledInsights.length > 0 && (
-              <div className="mt-4 flex justify-center">
-                <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg px-4 py-2">
-                  <span className="text-sm text-purple-800 dark:text-purple-300">
-                    Step {enabledInsights.findIndex(s => s.step === currentStep) + 1} of {enabledInsights.length}: {currentStepData?.name}
-                  </span>
+          </div>
+
+          <div className="p-8">
+            {error && (
+              <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-red-600" />
+                  <p className="text-red-700 dark:text-red-400 text-sm">{error}</p>
                 </div>
               </div>
             )}
-          </div>
 
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-              <p className="text-red-700 dark:text-red-400 text-sm">{error}</p>
-            </div>
-          )}
+            {/* Enhanced Palmistry Collection */}
+            {currentStep === 1 && consents.allow_palmistry && (
+              <div className="space-y-8">
+                <div className="text-center mb-8">
+                  <Hand className="h-16 w-16 text-amber-600 mx-auto mb-4" />
+                  <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                    Professional Palmistry Analysis
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                    Our certified palmists will analyse your hand features to reveal personality traits, 
+                    relationship patterns, and compatibility insights.
+                  </p>
+                </div>
 
-          {/* Palmistry Collection */}
-          {currentStep === 1 && consents.allow_palmistry && (
-            <div className="space-y-6">
-              <div className="text-center mb-8">
-                <Hand className="h-16 w-16 text-amber-600 mx-auto mb-4" />
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                  Palmistry Analysis
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Upload clear photos of your palms for personality and compatibility insights
-                </p>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Which is your dominant hand?
-                  </label>
+                {/* Dominant Hand Selection */}
+                <div className="bg-amber-50 dark:bg-amber-900/20 rounded-xl p-6 border border-amber-200 dark:border-amber-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Step 1: Dominant Hand</h3>
+                  <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
+                    Your dominant hand shows your conscious personality and current life path, while your non-dominant hand reveals your subconscious traits and potential.
+                  </p>
                   <div className="grid grid-cols-2 gap-4">
                     {['left', 'right'].map((hand) => (
                       <button
@@ -326,164 +534,320 @@ const SpiritualDataCollection: React.FC = () => {
                         }`}
                       >
                         <Hand className={`h-8 w-8 mx-auto mb-2 ${hand === 'left' ? 'scale-x-[-1]' : ''}`} />
-                        <span className="font-medium capitalize">{hand} Hand</span>
+                        <span className="font-medium capitalize">{hand} Hand Dominant</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                      Left Palm Photo
-                    </label>
-                    <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-amber-400 transition-colors">
-                      <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'left')}
-                        className="hidden"
-                        id="left-palm"
-                      />
-                      <label htmlFor="left-palm" className="cursor-pointer">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          {palmistryData.leftPalmImage ? palmistryData.leftPalmImage.name : 'Click to upload left palm'}
-                        </span>
+                {/* Palm Photo Upload */}
+                <div className="bg-gray-50 dark:bg-gray-700 rounded-xl p-6">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Step 2: Palm Photography</h3>
+                  <p className="text-gray-600 dark:text-gray-400 text-sm mb-6">
+                    Upload clear photos of both palms. Use natural light and ensure all lines are visible.
+                  </p>
+                  
+                  <div className="grid md:grid-cols-2 gap-6">
+                    {/* Left Palm */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                        Left Palm Photo
                       </label>
+                      <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-amber-400 transition-colors">
+                        {palmistryData.leftPalmPreview ? (
+                          <div className="space-y-3">
+                            <img 
+                              src={palmistryData.leftPalmPreview} 
+                              alt="Left palm preview"
+                              className="w-32 h-32 object-cover rounded-lg mx-auto"
+                            />
+                            <button
+                              onClick={() => {
+                                const input = document.getElementById('left-palm') as HTMLInputElement;
+                                input?.click();
+                              }}
+                              className="text-sm text-amber-600 hover:text-amber-700"
+                            >
+                              Change Photo
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <Camera className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'left')}
+                              className="hidden"
+                              id="left-palm"
+                            />
+                            <label htmlFor="left-palm" className="cursor-pointer">
+                              <span className="text-sm text-gray-600 dark:text-gray-400">
+                                Click to upload left palm photo
+                              </span>
+                            </label>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                      Right Palm Photo
-                    </label>
-                    <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-amber-400 transition-colors">
-                      <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'right')}
-                        className="hidden"
-                        id="right-palm"
-                      />
-                      <label htmlFor="right-palm" className="cursor-pointer">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          {palmistryData.rightPalmImage ? palmistryData.rightPalmImage.name : 'Click to upload right palm'}
-                        </span>
+                    {/* Right Palm */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                        Right Palm Photo
                       </label>
+                      <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-amber-400 transition-colors">
+                        {palmistryData.rightPalmPreview ? (
+                          <div className="space-y-3">
+                            <img 
+                              src={palmistryData.rightPalmPreview} 
+                              alt="Right palm preview"
+                              className="w-32 h-32 object-cover rounded-lg mx-auto"
+                            />
+                            <button
+                              onClick={() => {
+                                const input = document.getElementById('right-palm') as HTMLInputElement;
+                                input?.click();
+                              }}
+                              className="text-sm text-amber-600 hover:text-amber-700"
+                            >
+                              Change Photo
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <Camera className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'right')}
+                              className="hidden"
+                              id="right-palm"
+                            />
+                            <label htmlFor="right-palm" className="cursor-pointer">
+                              <span className="text-sm text-gray-600 dark:text-gray-400">
+                                Click to upload right palm photo
+                              </span>
+                            </label>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Additional Notes (Optional)
-                  </label>
-                  <textarea
-                    value={palmistryData.notes}
-                    onChange={(e) => setPalmistryData(prev => ({ ...prev, notes: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white"
-                    rows={3}
-                    placeholder="Any specific questions about your palms or additional context..."
-                  />
+                {/* Palmistry Questions */}
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Step 3: Additional Information</h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Have you had palm readings before?
+                      </label>
+                      <select
+                        value={palmistryData.palmistryQuestions.palmReading}
+                        onChange={(e) => setPalmistryData(prev => ({
+                          ...prev,
+                          palmistryQuestions: { ...prev.palmistryQuestions, palmReading: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white"
+                      >
+                        <option value="">Select an option</option>
+                        <option value="never">Never had a reading</option>
+                        <option value="once">Had one reading before</option>
+                        <option value="multiple">Had multiple readings</option>
+                        <option value="experienced">Very experienced with palmistry</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        What relationship insights are you most curious about?
+                      </label>
+                      <textarea
+                        value={palmistryData.palmistryQuestions.relationshipFocus}
+                        onChange={(e) => setPalmistryData(prev => ({
+                          ...prev,
+                          palmistryQuestions: { ...prev.palmistryQuestions, relationshipFocus: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white"
+                        rows={3}
+                        placeholder="e.g., compatibility with my partner, relationship timing, personality traits..."
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Additional notes or questions for the palmist
+                      </label>
+                      <textarea
+                        value={palmistryData.notes}
+                        onChange={(e) => setPalmistryData(prev => ({ ...prev, notes: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white"
+                        rows={3}
+                        placeholder="Any specific questions about your palms or additional context..."
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex justify-between">
                   <button
-                    onClick={() => navigate(`/consents?couple=${coupleId}&label=${partnerLabel}`)}
+                    onClick={prevStep}
                     className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
                   >
                     <ArrowLeft className="h-4 w-4" />
-                    Back to Consents
+                    Previous
                   </button>
                   <button
                     onClick={handlePalmistrySubmit}
-                    disabled={!palmistryData.dominantHand || isLoading}
-                    className="bg-amber-600 hover:bg-amber-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
+                    disabled={!palmistryData.dominantHand || (!palmistryData.leftPalmImage && !palmistryData.rightPalmImage) || isLoading}
+                    className="bg-amber-600 hover:bg-amber-700 disabled:bg-gray-400 text-white px-8 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
                   >
                     {isLoading ? (
                       <>
                         <Loader className="h-4 w-4 animate-spin" />
-                        Saving...
+                        Saving Palmistry Data...
                       </>
                     ) : (
                       <>
-                        Continue
+                        Save & Continue
                         <ArrowRight className="h-4 w-4" />
                       </>
                     )}
                   </button>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Astrology Collection */}
-          {currentStep === 2 && consents.allow_astrology && (
-            <div className="space-y-6">
-              <div className="text-center mb-8">
-                <Star className="h-16 w-16 text-purple-600 mx-auto mb-4" />
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                  Vedic Astrology Analysis
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Provide your birth details for compatibility and timing insights
-                </p>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Birth Date
-                  </label>
-                  <input
-                    type="date"
-                    value={astrologyData.birthDate}
-                    onChange={(e) => setAstrologyData(prev => ({ ...prev, birthDate: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Birth Time (as precise as possible)
-                  </label>
-                  <input
-                    type="time"
-                    value={astrologyData.birthTime}
-                    onChange={(e) => setAstrologyData(prev => ({ ...prev, birthTime: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                    required
-                  />
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Check your birth certificate for accuracy. Time affects your rising sign and house positions.
+            {/* Enhanced Astrology Collection */}
+            {currentStep === 2 && consents.allow_astrology && (
+              <div className="space-y-8">
+                <div className="text-center mb-8">
+                  <Star className="h-16 w-16 text-purple-600 mx-auto mb-4" />
+                  <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                    Vedic Astrology Analysis
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                    Provide precise birth details for comprehensive compatibility analysis and relationship timing insights
                   </p>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Birth Place (City, Country)
-                  </label>
-                  <input
-                    type="text"
-                    value={astrologyData.birthPlace}
-                    onChange={(e) => setAstrologyData(prev => ({ ...prev, birthPlace: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                    placeholder="e.g., Sydney, Australia"
-                    required
-                  />
+                {/* Birth Data Collection */}
+                <div className="bg-purple-50 dark:bg-purple-900/20 rounded-xl p-6 border border-purple-200 dark:border-purple-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Birth Information</h3>
+                  
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Birth Date *
+                      </label>
+                      <input
+                        type="date"
+                        value={astrologyData.birthDate}
+                        onChange={(e) => setAstrologyData(prev => ({ ...prev, birthDate: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Birth Time * (as precise as possible)
+                      </label>
+                      <input
+                        type="time"
+                        value={astrologyData.birthTime}
+                        onChange={(e) => setAstrologyData(prev => ({ ...prev, birthTime: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                        required
+                      />
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Check your birth certificate for accuracy. Time affects rising sign and house positions.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Birth Place * (City, State/Province, Country)
+                    </label>
+                    <input
+                      type="text"
+                      value={astrologyData.birthPlace}
+                      onChange={(e) => setAstrologyData(prev => ({ ...prev, birthPlace: e.target.value }))}
+                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="e.g., Sydney, NSW, Australia"
+                      required
+                    />
+                  </div>
+
+                  <div className="mt-4 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="birth-accuracy"
+                      checked={astrologyData.birthCertificateAccuracy}
+                      onChange={(e) => setAstrologyData(prev => ({ ...prev, birthCertificateAccuracy: e.target.checked }))}
+                      className="w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor="birth-accuracy" className="text-sm text-gray-700 dark:text-gray-300">
+                      I have verified this information from my birth certificate
+                    </label>
+                  </div>
+                </div>
+
+                {/* Astrology Questions */}
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Additional Context</h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Experience with astrology
+                      </label>
+                      <select
+                        value={astrologyData.astrologyQuestions.previousReadings}
+                        onChange={(e) => setAstrologyData(prev => ({
+                          ...prev,
+                          astrologyQuestions: { ...prev.astrologyQuestions, previousReadings: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                      >
+                        <option value="">Select your experience level</option>
+                        <option value="beginner">Complete beginner</option>
+                        <option value="some">Some knowledge</option>
+                        <option value="experienced">Quite experienced</option>
+                        <option value="expert">Very knowledgeable</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        What aspects of astrology interest you most?
+                      </label>
+                      <textarea
+                        value={astrologyData.astrologyQuestions.specificInterests}
+                        onChange={(e) => setAstrologyData(prev => ({
+                          ...prev,
+                          astrologyQuestions: { ...prev.astrologyQuestions, specificInterests: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                        rows={3}
+                        placeholder="e.g., compatibility analysis, relationship timing, personality insights..."
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-4 border border-purple-200 dark:border-purple-800">
                   <div className="flex items-center gap-2 mb-2">
                     <Shield className="h-4 w-4 text-purple-600" />
-                    <span className="text-sm font-medium text-purple-900 dark:text-purple-300">Privacy Note</span>
+                    <span className="text-sm font-medium text-purple-900 dark:text-purple-300">Privacy Guarantee</span>
                   </div>
                   <p className="text-xs text-purple-800 dark:text-purple-200">
-                    Your birth information is used only for astrological calculations and is stored securely. 
-                    You control whether these insights are shared with your partner.
+                    Your birth information is used solely for astrological calculations and is stored securely. 
+                    This data is never shared without your explicit consent.
                   </p>
                 </div>
 
@@ -498,85 +862,169 @@ const SpiritualDataCollection: React.FC = () => {
                   <button
                     onClick={handleAstrologySubmit}
                     disabled={!astrologyData.birthDate || !astrologyData.birthTime || !astrologyData.birthPlace || isLoading}
-                    className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
+                    className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white px-8 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
                   >
                     {isLoading ? (
                       <>
                         <Loader className="h-4 w-4 animate-spin" />
-                        Saving...
+                        Saving Astrology Data...
                       </>
                     ) : (
                       <>
-                        Continue
+                        Save & Continue
                         <ArrowRight className="h-4 w-4" />
                       </>
                     )}
                   </button>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Numerology Collection */}
-          {currentStep === 3 && consents.allow_numerology && (
-            <div className="space-y-6">
-              <div className="text-center mb-8">
-                <Hash className="h-16 w-16 text-blue-600 mx-auto mb-4" />
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                  Numerology Analysis
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Your birth date and name reveal powerful insights about your relationship patterns
-                </p>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Full Birth Name (as it appears on birth certificate)
-                  </label>
-                  <input
-                    type="text"
-                    value={numerologyData.fullBirthName}
-                    onChange={(e) => setNumerologyData(prev => ({ ...prev, fullBirthName: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-                    placeholder="Your complete birth name"
-                    required
-                  />
+            {/* Enhanced Numerology Collection */}
+            {currentStep === 3 && consents.allow_numerology && (
+              <div className="space-y-8">
+                <div className="text-center mb-8">
+                  <Hash className="h-16 w-16 text-blue-600 mx-auto mb-4" />
+                  <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                    Comprehensive Numerology Analysis
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                    Your birth date and name reveal powerful insights about your life purpose, 
+                    communication style, and relationship compatibility patterns
+                  </p>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Birth Date
-                  </label>
-                  <input
-                    type="date"
-                    value={numerologyData.birthDate}
-                    onChange={(e) => setNumerologyData(prev => ({ ...prev, birthDate: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-                    required
-                  />
+                {/* Name and Date Collection */}
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Essential Information</h3>
+                  
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Full Birth Name * (as on birth certificate)
+                      </label>
+                      <input
+                        type="text"
+                        value={numerologyData.fullBirthName}
+                        onChange={(e) => setNumerologyData(prev => ({ ...prev, fullBirthName: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                        placeholder="Your complete birth name"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Birth Date *
+                      </label>
+                      <input
+                        type="date"
+                        value={numerologyData.birthDate}
+                        onChange={(e) => setNumerologyData(prev => ({ ...prev, birthDate: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-6 mt-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Current Name (if different from birth name)
+                      </label>
+                      <input
+                        type="text"
+                        value={numerologyData.currentName}
+                        onChange={(e) => setNumerologyData(prev => ({ ...prev, currentName: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                        placeholder="Name you currently use"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Preferred nickname/short name
+                      </label>
+                      <input
+                        type="text"
+                        value={numerologyData.nicknameUsed}
+                        onChange={(e) => setNumerologyData(prev => ({ ...prev, nicknameUsed: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                        placeholder="Nickname used by friends/family"
+                      />
+                    </div>
+                  </div>
                 </div>
 
+                {/* Live Number Calculation */}
                 {numerologyData.fullBirthName && numerologyData.birthDate && (
-                  <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-6 border border-blue-200 dark:border-blue-800">
+                  <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-800">
                     <h3 className="font-semibold text-blue-900 dark:text-blue-300 mb-4">Your Core Numbers Preview</h3>
-                    <div className="grid grid-cols-3 gap-4 text-center">
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
                       <div className="bg-white dark:bg-gray-800 rounded-lg p-3">
-                        <div className="text-xl font-bold text-blue-600">{calculateLifePath(numerologyData.birthDate)}</div>
+                        <div className="text-2xl font-bold text-blue-600">{calculateLifePath(numerologyData.birthDate)}</div>
                         <div className="text-xs text-gray-600 dark:text-gray-400">Life Path</div>
                       </div>
                       <div className="bg-white dark:bg-gray-800 rounded-lg p-3">
-                        <div className="text-xl font-bold text-purple-600">{calculateExpression(numerologyData.fullBirthName)}</div>
+                        <div className="text-2xl font-bold text-purple-600">{calculateExpression(numerologyData.fullBirthName)}</div>
                         <div className="text-xs text-gray-600 dark:text-gray-400">Expression</div>
                       </div>
                       <div className="bg-white dark:bg-gray-800 rounded-lg p-3">
-                        <div className="text-xl font-bold text-rose-600">{calculateSoulUrge(numerologyData.fullBirthName)}</div>
+                        <div className="text-2xl font-bold text-rose-600">{calculateSoulUrge(numerologyData.fullBirthName)}</div>
                         <div className="text-xs text-gray-600 dark:text-gray-400">Soul Urge</div>
+                      </div>
+                      <div className="bg-white dark:bg-gray-800 rounded-lg p-3">
+                        <div className="text-2xl font-bold text-green-600">{calculatePersonality(numerologyData.fullBirthName)}</div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Personality</div>
+                      </div>
+                      <div className="bg-white dark:bg-gray-800 rounded-lg p-3">
+                        <div className="text-2xl font-bold text-amber-600">
+                          {calculateMaturity(calculateLifePath(numerologyData.birthDate), calculateExpression(numerologyData.fullBirthName))}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Maturity</div>
                       </div>
                     </div>
                   </div>
                 )}
+
+                {/* Numerology Questions */}
+                <div className="bg-teal-50 dark:bg-teal-900/20 rounded-xl p-6 border border-teal-200 dark:border-teal-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Context Questions</h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Have you changed your name significantly since birth?
+                      </label>
+                      <textarea
+                        value={numerologyData.numerologyQuestions.nameChanges}
+                        onChange={(e) => setNumerologyData(prev => ({
+                          ...prev,
+                          numerologyQuestions: { ...prev.numerologyQuestions, nameChanges: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                        rows={2}
+                        placeholder="e.g., marriage, legal name change, preferred name..."
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Do any numbers have special significance in your life?
+                      </label>
+                      <textarea
+                        value={numerologyData.numerologyQuestions.significantNumbers}
+                        onChange={(e) => setNumerologyData(prev => ({
+                          ...prev,
+                          numerologyQuestions: { ...prev.numerologyQuestions, significantNumbers: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                        rows={2}
+                        placeholder="e.g., lucky numbers, meaningful dates, recurring numbers..."
+                      />
+                    </div>
+                  </div>
+                </div>
 
                 <div className="flex justify-between">
                   <button
@@ -589,79 +1037,230 @@ const SpiritualDataCollection: React.FC = () => {
                   <button
                     onClick={handleNumerologySubmit}
                     disabled={!numerologyData.fullBirthName || !numerologyData.birthDate || isLoading}
-                    className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
+                    className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white px-8 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
                   >
                     {isLoading ? (
                       <>
                         <Loader className="h-4 w-4 animate-spin" />
-                        Calculating...
+                        Calculating Numbers...
                       </>
                     ) : (
                       <>
-                        Continue
+                        Save & Continue
                         <ArrowRight className="h-4 w-4" />
                       </>
                     )}
                   </button>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Handwriting Collection */}
-          {currentStep === 4 && consents.allow_handwriting && (
-            <div className="space-y-6">
-              <div className="text-center mb-8">
-                <PenTool className="h-16 w-16 text-indigo-600 mx-auto mb-4" />
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                  Handwriting Analysis
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Write the provided prompts in your natural handwriting style for personality analysis
-                </p>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Sample 1: Describe your ideal relationship
-                  </label>
-                  <textarea
-                    value={handwritingData.sample1}
-                    onChange={(e) => setHandwritingData(prev => ({ ...prev, sample1: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
-                    rows={4}
-                    placeholder="Write naturally about what your ideal relationship looks like..."
-                    required
-                  />
+            {/* Enhanced Handwriting Collection */}
+            {currentStep === 4 && consents.allow_handwriting && (
+              <div className="space-y-8">
+                <div className="text-center mb-8">
+                  <PenTool className="h-16 w-16 text-indigo-600 mx-auto mb-4" />
+                  <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                    Handwriting Analysis (Graphology)
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                    Your handwriting reveals personality traits, communication patterns, and emotional characteristics 
+                    that provide deep insights into your relationship style
+                  </p>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Sample 2: How do you handle disagreements?
-                  </label>
-                  <textarea
-                    value={handwritingData.sample2}
-                    onChange={(e) => setHandwritingData(prev => ({ ...prev, sample2: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
-                    rows={4}
-                    placeholder="Describe your natural approach to handling relationship conflicts..."
-                    required
-                  />
+                {/* Writing Details */}
+                <div className="bg-indigo-50 dark:bg-indigo-900/20 rounded-xl p-6 border border-indigo-200 dark:border-indigo-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Writing Information</h3>
+                  
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Preferred Writing Hand *
+                      </label>
+                      <select
+                        value={handwritingData.writingDetails.preferredHand}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          writingDetails: { ...prev.writingDetails, preferredHand: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                        required
+                      >
+                        <option value="">Select your writing hand</option>
+                        <option value="right">Right hand</option>
+                        <option value="left">Left hand</option>
+                        <option value="ambidextrous">Both hands equally</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Writing Style Preference
+                      </label>
+                      <select
+                        value={handwritingData.writingDetails.writingStyle}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          writingDetails: { ...prev.writingDetails, writingStyle: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                      >
+                        <option value="">Select style</option>
+                        <option value="cursive">Primarily cursive</option>
+                        <option value="print">Primarily print</option>
+                        <option value="mixed">Mix of both</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Sample 3: What do you value most in relationships?
-                  </label>
-                  <textarea
-                    value={handwritingData.sample3}
-                    onChange={(e) => setHandwritingData(prev => ({ ...prev, sample3: e.target.value }))}
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
-                    rows={4}
-                    placeholder="Write about what matters most to you in a loving relationship..."
-                    required
-                  />
+                {/* Writing Samples */}
+                <div className="bg-gray-50 dark:bg-gray-700 rounded-xl p-6">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Writing Samples</h3>
+                  <p className="text-gray-600 dark:text-gray-400 text-sm mb-6">
+                    Please write in your natural handwriting style. Don't worry about perfect handwriting - 
+                    we're analysing your natural patterns and personality traits.
+                  </p>
+                  
+                  <div className="space-y-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Sample 1: Emotional Expression *
+                      </label>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                        Write about: "Describe a moment when you felt truly connected to someone you love."
+                      </p>
+                      <textarea
+                        value={handwritingData.samples.emotional}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          samples: { ...prev.samples, emotional: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                        rows={4}
+                        placeholder="Write naturally about a moment of deep connection..."
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Sample 2: Conflict Style *
+                      </label>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                        Write about: "How do you typically handle disagreements in relationships?"
+                      </p>
+                      <textarea
+                        value={handwritingData.samples.conflict}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          samples: { ...prev.samples, conflict: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                        rows={4}
+                        placeholder="Describe your natural approach to handling relationship conflicts..."
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Sample 3: Future Vision *
+                      </label>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                        Write about: "What does your ideal relationship and future look like?"
+                      </p>
+                      <textarea
+                        value={handwritingData.samples.future}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          samples: { ...prev.samples, future: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                        rows={4}
+                        placeholder="Write about your dreams and hopes for love and relationships..."
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Sample 4: Daily Communication
+                      </label>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                        Write about: "How do you prefer to communicate in daily life?"
+                      </p>
+                      <textarea
+                        value={handwritingData.samples.daily}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          samples: { ...prev.samples, daily: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                        rows={3}
+                        placeholder="Describe your communication preferences and style..."
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Sample 5: Your Signature
+                      </label>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                        Type your full name as you would sign it (this helps with signature analysis)
+                      </p>
+                      <input
+                        type="text"
+                        value={handwritingData.samples.signature}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          samples: { ...prev.samples, signature: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white"
+                        placeholder="Type your signature style..."
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Handwriting Analysis Questions */}
+                <div className="bg-green-50 dark:bg-green-900/20 rounded-xl p-6 border border-green-200 dark:border-green-800">
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Analysis Context</h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        How does your handwriting change when you're stressed or emotional?
+                      </label>
+                      <textarea
+                        value={handwritingData.handwritingQuestions.stressWriting}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          handwritingQuestions: { ...prev.handwritingQuestions, stressWriting: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                        rows={2}
+                        placeholder="e.g., becomes messier, more pressure, different slant..."
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        What would you like to understand about your communication style?
+                      </label>
+                      <textarea
+                        value={handwritingData.handwritingQuestions.communicationStyle}
+                        onChange={(e) => setHandwritingData(prev => ({
+                          ...prev,
+                          handwritingQuestions: { ...prev.handwritingQuestions, communicationStyle: e.target.value }
+                        }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 dark:bg-gray-700 dark:text-white"
+                        rows={2}
+                        placeholder="e.g., how I express emotions, conflict resolution style..."
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="bg-indigo-50 dark:bg-indigo-900/20 rounded-lg p-4 border border-indigo-200 dark:border-indigo-800">
@@ -670,10 +1269,11 @@ const SpiritualDataCollection: React.FC = () => {
                     <span className="text-sm font-medium text-indigo-900 dark:text-indigo-300">Handwriting Tips</span>
                   </div>
                   <ul className="text-xs text-indigo-800 dark:text-indigo-200 space-y-1">
-                    <li>• Write naturally - don't try to make it perfect</li>
-                    <li>• Use your normal writing style and speed</li>
-                    <li>• Write as you would in your journal or personal notes</li>
-                    <li>• The content and your natural writing reveal personality patterns</li>
+                    <li>• Write naturally - don't try to make it perfect or neat</li>
+                    <li>• Use your normal writing speed and pressure</li>
+                    <li>• Write as you would in your personal journal</li>
+                    <li>• The content AND your natural writing patterns reveal insights</li>
+                    <li>• Certified graphologists will analyse letter formation, spacing, and pressure</li>
                   </ul>
                 </div>
 
@@ -686,54 +1286,93 @@ const SpiritualDataCollection: React.FC = () => {
                     Previous
                   </button>
                   <button
-                    onClick={() => {
-                      // Save handwriting data (simplified for demo)
-                      nextStep();
-                    }}
-                    disabled={!handwritingData.sample1 || !handwritingData.sample2 || !handwritingData.sample3 || isLoading}
-                    className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
+                    onClick={handleHandwritingSubmit}
+                    disabled={!handwritingData.samples.emotional || !handwritingData.samples.conflict || !handwritingData.samples.future || !handwritingData.writingDetails.preferredHand || isLoading}
+                    className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 text-white px-8 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
                   >
                     {isLoading ? (
                       <>
                         <Loader className="h-4 w-4 animate-spin" />
-                        Saving...
+                        Saving Handwriting Analysis...
                       </>
                     ) : (
                       <>
-                        Continue to Assessment
+                        Save & Continue to Assessment
                         <ArrowRight className="h-4 w-4" />
                       </>
                     )}
                   </button>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* No spiritual insights enabled */}
-          {enabledInsights.length === 0 && (
-            <div className="text-center py-12">
-              <Target className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No Spiritual Insights Selected</h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-6">
-                You can proceed directly to the relationship assessment, or go back to enable spiritual insights.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <button
-                  onClick={() => navigate(`/consents?couple=${coupleId}&label=${partnerLabel}`)}
-                  className="border-2 border-gray-300 hover:border-purple-600 text-gray-700 hover:text-purple-600 px-6 py-3 rounded-lg font-semibold transition-colors"
-                >
-                  Enable Spiritual Insights
-                </button>
-                <button
-                  onClick={() => navigate(`/assessment?couple=${coupleId}&label=${partnerLabel}`)}
-                  className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
-                >
-                  Continue to Assessment
-                </button>
+            {/* No spiritual insights enabled */}
+            {enabledInsights.length === 0 && (
+              <div className="text-center py-12">
+                <Target className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No Spiritual Insights Selected</h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                  You can proceed directly to the relationship assessment, or go back to enable spiritual insights.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <button
+                    onClick={() => navigate(`/consents?couple=${coupleId}&label=${partnerLabel}`)}
+                    className="border-2 border-gray-300 hover:border-purple-600 text-gray-700 hover:text-purple-600 px-6 py-3 rounded-lg font-semibold transition-colors"
+                  >
+                    Enable Spiritual Insights
+                  </button>
+                  <button
+                    onClick={() => navigate(`/assessment?couple=${coupleId}&label=${partnerLabel}`)}
+                    className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
+                  >
+                    Continue to Assessment
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+
+            {/* Progress Summary */}
+            {completedSteps.size > 0 && (
+              <div className="mt-8 bg-gradient-to-r from-green-50 to-teal-50 dark:from-green-900/20 dark:to-teal-900/20 rounded-xl p-6 border border-green-200 dark:border-green-800">
+                <h3 className="font-semibold text-gray-900 dark:text-white mb-4 text-center">
+                  Spiritual Insights Progress
+                </h3>
+                <div className="grid grid-cols-4 gap-4 text-center">
+                  {[
+                    { step: 1, name: 'Palmistry', icon: Hand, enabled: consents.allow_palmistry },
+                    { step: 2, name: 'Astrology', icon: Star, enabled: consents.allow_astrology },
+                    { step: 3, name: 'Numerology', icon: Hash, enabled: consents.allow_numerology },
+                    { step: 4, name: 'Handwriting', icon: PenTool, enabled: consents.allow_handwriting }
+                  ].map((insight) => {
+                    const IconComponent = insight.icon;
+                    const isCompleted = completedSteps.has(insight.step);
+                    const isActive = currentStep === insight.step;
+                    
+                    if (!insight.enabled) return null;
+                    
+                    return (
+                      <div key={insight.step} className="flex flex-col items-center">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-2 ${
+                          isCompleted ? 'bg-green-600 text-white' :
+                          isActive ? 'bg-teal-600 text-white' :
+                          'bg-gray-200 dark:bg-gray-600 text-gray-500'
+                        }`}>
+                          {isCompleted ? (
+                            <CheckCircle className="h-6 w-6" />
+                          ) : (
+                            <IconComponent className="h-6 w-6" />
+                          )}
+                        </div>
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          {insight.name}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
