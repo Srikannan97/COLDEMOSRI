@@ -156,6 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role: profile.role as UserRole,
           profile: profile
         });
+      }
       
       console.log('Step FINAL: User state should be set, finishing profile load...');
     } catch (error) {
