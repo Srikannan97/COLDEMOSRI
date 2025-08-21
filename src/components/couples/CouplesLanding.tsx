@@ -232,8 +232,7 @@ const SpiritualInsightsSection = () => {
               </ul>
               <div className="mt-6 text-center">
                 <div className="inline-flex items-center gap-1 text-teal-600 group-hover:text-teal-700 text-sm font-medium transition-colors">
-                  {feature.title.includes('Privacy') ? 'View Privacy Policy' : 
-                   feature.title.includes('Coaching') ? 'Get Started' : 'Learn More'}
+                  {feature.title.includes('Coaching') ? 'Get Started' : 'Learn More'}
                   <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>

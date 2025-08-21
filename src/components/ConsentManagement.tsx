@@ -130,9 +130,9 @@ const ConsentManagement: React.FC = () => {
     },
     {
       key: 'allow_handwriting',
-      icon: PenTool,
+      icon: BookOpen,
       title: 'Enable Handwriting Analysis',
-      description: 'Provide handwriting samples for personality and communication insights',
+      description: 'Provide handwriting samples for personality, communication patterns, and emotional insights',
       category: 'Spiritual Insights'
     },
     {

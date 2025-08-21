@@ -52,8 +52,8 @@ export const generateCoachingPlan = async (coupleId: string) => {
       })
       .slice(0, 3);
 
-    // Generate analysis insights
-    const analysis = await generateAnalysisInsights(domainGaps, riskIndex, spiritualInsights);
+    // Generate enhanced analysis insights with spiritual data
+    const analysis = await generateEnhancedAnalysisInsights(domainGaps, riskIndex, spiritualInsights);
 
     // Create relationship analysis record
     const analysisRecord = await database.createRelationshipAnalysis({
@@ -67,7 +67,7 @@ export const generateCoachingPlan = async (coupleId: string) => {
     });
 
     // Create coaching plan
-    const planDescription = generatePlanDescription(priorityDomains, riskIndex);
+    const planDescription = generateEnhancedPlanDescription(priorityDomains, riskIndex, spiritualInsights);
     
     const coachingPlan = await database.createCoachingPlan({
       couple_id: coupleId,
@@ -79,7 +79,7 @@ export const generateCoachingPlan = async (coupleId: string) => {
     });
 
     // Generate tasks for each partner
-    await generateCoachingTasks(coupleId, coachingPlan.id, priorityDomains);
+    await generateEnhancedCoachingTasks(coupleId, coachingPlan.id, priorityDomains, spiritualInsights);
 
     console.log('Coaching plan generated successfully');
     return { coachingPlan, analysis: analysisRecord };
@@ -92,23 +92,33 @@ export const generateCoachingPlan = async (coupleId: string) => {
 
 const gatherSpiritualInsights = async (coupleId: string) => {
   try {
-    const [palmistry, astrology, numerology] = await Promise.all([
+    const [palmistry, astrology, numerology, handwriting] = await Promise.all([
       database.supabase.from('palmistry_submissions').select('*').eq('couple_id', coupleId),
       database.supabase.from('astrology_birthdata').select('*').eq('couple_id', coupleId),
-      database.supabase.from('numerology_profiles').select('*').eq('couple_id', coupleId)
+      database.supabase.from('numerology_profiles').select('*').eq('couple_id', coupleId),
+      database.supabase.from('document_attachments').select('*').eq('entity_id', coupleId).eq('entity_type', 'handwriting_sample')
     ]);
+
+    // Get additional spiritual context data
+    const additionalData = await database.supabase
+      .from('document_attachments')
+      .select('*')
+      .eq('entity_id', coupleId)
+      .in('entity_type', ['palmistry_additional', 'astrology_additional', 'numerology_additional']);
 
     return {
       palmistry: palmistry.data || [],
       astrology: astrology.data || [],
-      numerology: numerology.data || []
+      numerology: numerology.data || [],
+      handwriting: handwriting.data || [],
+      additionalContext: additionalData.data || []
     };
   } catch (error) {
     console.warn('Failed to gather spiritual insights:', error);
-    return { palmistry: [], astrology: [], numerology: [] };
+    return { palmistry: [], astrology: [], numerology: [], handwriting: [], additionalContext: [] };
   }
 };
-const generateAnalysisInsights = async (domainGaps: AssessmentData[], riskIndex: number, spiritualInsights?: any) => {
+const generateEnhancedAnalysisInsights = async (domainGaps: AssessmentData[], riskIndex: number, spiritualInsights?: any) => {
   const avgScore = domainGaps.reduce((sum, d) => sum + (d.partner_a_score + d.partner_b_score) / 2, 0) / domainGaps.length;
   
   // Identify strengths (high scores, low gaps)
@@ -117,18 +127,25 @@ const generateAnalysisInsights = async (domainGaps: AssessmentData[], riskIndex:
     .map(d => `Strong ${d.domain.replace('_', ' ')} foundation`)
     .slice(0, 3);
 
-  // Add spiritual insights to strengths if available
+  // Enhanced spiritual insights integration
   if (spiritualInsights) {
+    if (spiritualInsights.palmistry.length > 0) {
+      strengths.push('Palmistry reveals complementary personality traits');
+    }
     if (spiritualInsights.numerology.length > 0) {
-      strengths.push('Numerology insights support compatibility');
+      const numerologyData = spiritualInsights.numerology[0];
+      if (numerologyData.life_path) {
+        strengths.push(`Life Path ${numerologyData.life_path} supports relationship growth`);
+      }
     }
     if (spiritualInsights.astrology.length > 0) {
-      strengths.push('Astrological alignment enhances connection');
+      strengths.push('Vedic astrology indicates strong compatibility factors');
     }
-    if (spiritualInsights.palmistry.length > 0) {
-      strengths.push('Palm analysis reveals complementary traits');
+    if (spiritualInsights.handwriting.length > 0) {
+      strengths.push('Handwriting analysis shows compatible communication styles');
     }
   }
+
   // Identify growth areas (low scores or high gaps)
   const growthAreas = domainGaps
     .filter(d => (d.partner_a_score + d.partner_b_score) / 2 < 60 || d.gap > 20)
@@ -138,25 +155,61 @@ const generateAnalysisInsights = async (domainGaps: AssessmentData[], riskIndex:
     )
     .slice(0, 3);
 
+  // Add spiritual insights for growth areas
+  if (spiritualInsights && spiritualInsights.numerology.length > 0) {
+    const numerologyData = spiritualInsights.numerology[0];
+    if (numerologyData.expression && numerologyData.soul_urge) {
+      growthAreas.push('Align Expression and Soul Urge numbers for authentic communication');
+    }
+  }
+
   // Generate recommendations
   let recommendations = '';
   if (riskIndex > 50) {
-    recommendations = 'Consider professional coaching support to address high-priority areas and improve relationship stability. Spiritual insights can provide additional perspective on your compatibility patterns.';
+    recommendations = 'Focus on high-priority areas with professional coaching support. Your spiritual insights reveal both challenges and hidden strengths that can accelerate healing and growth when properly understood and applied.';
   } else if (riskIndex > 20) {
-    recommendations = 'Focus on the identified growth areas through regular practice and open communication. Your spiritual insights reveal positive compatibility factors to build upon.';
+    recommendations = 'Build on your solid foundation by addressing identified growth areas. Your spiritual analysis shows excellent compatibility potential - focus on practical application of these insights.';
   } else {
-    recommendations = 'Continue building on your strong foundation with consistent relationship maintenance practices. Your spiritual insights suggest excellent long-term compatibility potential.';
+    recommendations = 'Your relationship shows excellent health and compatibility. Use your spiritual insights to deepen intimacy and maintain your strong connection through continued growth and appreciation practices.';
+  }
+
+  // Integrate specific spiritual recommendations
+  if (spiritualInsights) {
+    if (spiritualInsights.palmistry.length > 0) {
+      recommendations += ' Palmistry insights can guide you in understanding each other\'s natural personality traits and working with them constructively.';
+    }
+    if (spiritualInsights.astrology.length > 0) {
+      recommendations += ' Vedic astrology provides timing guidance for major relationship decisions and understanding cyclical patterns.';
+    }
+    if (spiritualInsights.handwriting.length > 0) {
+      recommendations += ' Handwriting analysis reveals communication patterns that can help you adapt your styles for better understanding.';
+    }
   }
 
   return { strengths, growthAreas, recommendations };
 };
 
-const generatePlanDescription = (priorityDomains: AssessmentData[], riskIndex: number) => {
+const generateEnhancedPlanDescription = (priorityDomains: AssessmentData[], riskIndex: number, spiritualInsights?: any) => {
   const domainNames = priorityDomains.map(d => d.domain.replace('_', ' ')).join(', ');
   
-  return `This personalized plan focuses on your top priority areas: ${domainNames}. ` +
+  let description = `This comprehensive personalized plan focuses on your top priority areas: ${domainNames}. ` +
     `Based on your assessment results and ${riskIndex > 50 ? 'elevated' : riskIndex > 20 ? 'moderate' : 'low'} risk profile, ` +
     `this plan includes targeted exercises and coaching tasks to strengthen your relationship foundation.`;
+
+  // Add spiritual insights integration
+  if (spiritualInsights) {
+    const insights = [];
+    if (spiritualInsights.palmistry.length > 0) insights.push('palmistry personality insights');
+    if (spiritualInsights.astrology.length > 0) insights.push('Vedic astrology compatibility analysis');
+    if (spiritualInsights.numerology.length > 0) insights.push('numerology life path guidance');
+    if (spiritualInsights.handwriting.length > 0) insights.push('handwriting communication patterns');
+
+    if (insights.length > 0) {
+      description += ` Your plan is enhanced with ${insights.join(', ')} to provide deeper understanding and more personalized guidance.`;
+    }
+  }
+
+  return description;
 };
 
 const calculateDurationWeeks = (riskIndex: number) => {
@@ -165,7 +218,7 @@ const calculateDurationWeeks = (riskIndex: number) => {
   return 6; // Low risk - maintenance program
 };
 
-const generateCoachingTasks = async (coupleId: string, planId: string, priorityDomains: AssessmentData[]) => {
+const generateEnhancedCoachingTasks = async (coupleId: string, planId: string, priorityDomains: AssessmentData[], spiritualInsights?: any) => {
   const taskTemplates = {
     communication: [
       {
@@ -329,6 +382,9 @@ const generateCoachingTasks = async (coupleId: string, planId: string, priorityD
     ]
   };
 
+  // Add spiritual-insight enhanced tasks
+  const spiritualTasks = generateSpiritualInsightTasks(spiritualInsights);
+
   // Get couple members to assign tasks
   const members = await database.getCoupleMembers(coupleId);
   if (!members || members.length === 0) {
@@ -361,11 +417,81 @@ const generateCoachingTasks = async (coupleId: string, planId: string, priorityD
     }
   }
 
+  // Add spiritual insight tasks
+  for (const spiritualTask of spiritualTasks) {
+    for (const member of members) {
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + spiritualTask.daysFromNow);
+
+      tasks.push({
+        coaching_plan_id: planId,
+        couple_id: coupleId,
+        assigned_to: member.user_id,
+        title: spiritualTask.title,
+        description: spiritualTask.description,
+        task_type: spiritualTask.type,
+        priority: spiritualTask.priority,
+        estimated_duration: spiritualTask.duration,
+        due_date: dueDate.toISOString().split('T')[0]
+      });
+    }
+  }
+
   // Insert all tasks
   for (const task of tasks) {
     await database.createCoachingTask(task);
   }
 
   console.log(`Generated ${tasks.length} coaching tasks`);
+  return tasks;
+};
+
+const generateSpiritualInsightTasks = (spiritualInsights: any) => {
+  const tasks = [];
+
+  if (spiritualInsights?.palmistry?.length > 0) {
+    tasks.push({
+      title: 'Explore Palmistry Insights Together',
+      description: 'Review your palmistry analysis with your partner and discuss how the revealed personality traits show up in your relationship.',
+      duration: 30,
+      priority: 'medium',
+      type: 'reflection',
+      daysFromNow: 3
+    });
+  }
+
+  if (spiritualInsights?.astrology?.length > 0) {
+    tasks.push({
+      title: 'Astrology Compatibility Discussion',
+      description: 'Explore your Vedic astrology compatibility results and discuss how planetary influences might affect your relationship timing and dynamics.',
+      duration: 45,
+      priority: 'medium',
+      type: 'reflection',
+      daysFromNow: 5
+    });
+  }
+
+  if (spiritualInsights?.numerology?.length > 0) {
+    tasks.push({
+      title: 'Life Path Number Integration',
+      description: 'Discuss how your Life Path numbers complement each other and create a plan for supporting each other\'s life purposes.',
+      duration: 25,
+      priority: 'medium',
+      type: 'reflection',
+      daysFromNow: 7
+    });
+  }
+
+  if (spiritualInsights?.handwriting?.length > 0) {
+    tasks.push({
+      title: 'Communication Style Awareness',
+      description: 'Review your handwriting analysis insights and practice adapting your communication style to better connect with your partner.',
+      duration: 20,
+      priority: 'medium',
+      type: 'communication',
+      daysFromNow: 10
+    });
+  }
+
   return tasks;
 };
