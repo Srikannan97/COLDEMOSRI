@@ -48,17 +48,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
       setIsLoading(false);
     }
   };
-        onLogin();
-      }, 1000);
-      
-    } catch (err: any) {
-      console.error('Login error:', err);
-      setError(err.message || 'Login failed. Please check your email and password.');
-      setIsLoading(false);
-    } finally {
-      // Don't set loading false here immediately - let the timeout handle it
-    }
-  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
