@@ -82,11 +82,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .from('user_profiles')
         .select('*')
         .eq('id', authUser.id)
-        .single();
+        .maybeSingle(); // Use maybeSingle to avoid 406 error
 
       console.log('Step 2: Profile query result:', { profile, error });
       
-      if (error && error.code !== 'PGRST116') {
+      if (error) {
         console.error('Error loading profile:', error);
         console.log('Step 3: Non-critical error, continuing with user creation...');
       }
@@ -99,22 +99,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.log('Step 5: Calculated role:', role);
         
         try {
-          const newProfile = await createUserProfile(authUser, {
-            firstName: authUser.user_metadata?.firstName || '',
-            lastName: authUser.user_metadata?.lastName || ''
-          });
-          console.log('Step 6: Created new profile:', newProfile);
-          
-          setUser({
-            id: authUser.id,
-            email: authUser.email || '',
-            role: role,
-            profile: newProfile
-          });
+          // For coaches, don't create couple - just create profile
+          if (role === 'coach' || role === 'admin') {
+            console.log('Step 6: Creating coach/admin profile directly...');
+            const { data: directProfile, error: directError } = await supabase
+              .from('user_profiles')
+              .insert({
+                id: authUser.id,
+                email: authUser.email || '',
+                role: role,
+                first_name: authUser.user_metadata?.firstName || '',
+                last_name: authUser.user_metadata?.lastName || '',
+                tier: 'professional',
+                tier_limits: {
+                  ai_tools: true,
+                  campaigns: true,
+                  max_webinars: 10,
+                  max_customers: 1000
+                }
+              })
+              .select()
+              .single();
+              
+            if (directError) {
+              console.error('Direct profile creation error:', directError);
+              throw directError;
+            }
+            
+            console.log('Step 7: Coach profile created directly:', directProfile);
+            setUser({
+              id: authUser.id,
+              email: authUser.email || '',
+              role: role,
+              profile: directProfile
+            });
+          } else {
+            // For couples, use the edge function
+            console.log('Step 6: Creating couple profile via edge function...');
+            const newProfile = await createUserProfile(authUser, {
+              firstName: authUser.user_metadata?.firstName || '',
+              lastName: authUser.user_metadata?.lastName || ''
+            });
+            console.log('Step 7: Created new profile via edge function:', newProfile);
+            
+            setUser({
+              id: authUser.id,
+              email: authUser.email || '',
+              role: role,
+              profile: newProfile.profile || newProfile
+            });
+          }
         } catch (profileError) {
-          console.error('Step 6 ERROR: Failed to create profile:', profileError);
+          console.error('Step 6-7 ERROR: Profile creation failed:', profileError);
           // Fallback: Set user without server profile
-          console.log('Step 7: Using fallback profile creation...');
+          console.log('Step 8: Using fallback profile creation...');
           setUser({
             id: authUser.id,
             email: authUser.email || '',
@@ -162,8 +200,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             id: authUser.id,
             email: authUser.email || '',
             role: role,
-            first_name: authUser.user_metadata?.firstName || '',
-            last_name: authUser.user_metadata?.lastName || '',
+            firstName: authUser.user_metadata?.firstName || '',
+            lastName: authUser.user_metadata?.lastName || ''
             tier: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 'professional' : 'free',
             tier_limits: {
               ai_tools: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),

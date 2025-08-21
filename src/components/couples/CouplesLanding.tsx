@@ -51,19 +51,22 @@ const CouplesLanding: React.FC = () => {
   
   // Add useEffect to handle navigation after user state changes
   React.useEffect(() => {
-    if (user && showAuthModal === false) {
+    if (user) {
       console.log('User state updated after auth, navigating based on role:', user.role);
-      setTimeout(() => {
-        if (user.role === 'coach' || user.role === 'admin') {
-          console.log('Navigating coach to dashboard');
-          navigate('/coach/dashboard');
-        } else {
-          console.log('Navigating couple to dashboard');
-          navigate('/dashboard');
-        }
-      }, 500);
+      
+      // Navigate immediately when user state is available
+      if (user.role === 'coach' || user.role === 'admin') {
+        console.log('Navigating coach to dashboard');
+        navigate('/coach/dashboard');
+      } else {
+        console.log('Navigating couple to dashboard');
+        navigate('/dashboard');
+      }
+      
+      // Close auth modal if it's open
+      setShowAuthModal(false);
     }
-  }, [user, showAuthModal, navigate]);
+  }, [user, navigate]);
 
   const handleLogout = async () => {
     await signOut();

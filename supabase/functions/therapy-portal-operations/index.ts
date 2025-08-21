@@ -9,7 +9,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
 };
 
 // Server-side Supabase client with service role
@@ -110,9 +109,17 @@ Deno.serve(async (req: Request) => {
 async function createCoupleWithProfiles(data: any, user: any) {
   if (!user) throw new Error('Authentication required');
 
-  const userData = data?.userData || data || {};
+  // Safely extract user data
+  let userData = {};
+  if (data && typeof data === 'object') {
+    userData = data.userData || data;
+  }
   
-  console.log('Creating couple with data:', { userId: user.id, userData });
+  console.log('Edge function - Creating couple with data:', { 
+    userId: user.id, 
+    userEmail: user.email,
+    userData 
+  });
 
   try {
     // Create user profiles in both therapy and marketing portals
@@ -124,7 +131,19 @@ async function createCoupleWithProfiles(data: any, user: any) {
     else if (userIsCoach) role = 'coach';
     else role = 'couple_creator';
 
-    console.log('User role determined:', role);
+    console.log('Edge function - User role determined:', role);
+    
+    // Check if profile already exists
+    const { data: existingProfile } = await supabaseAdmin
+      .from('user_profiles')
+      .select('id')
+      .eq('id', user.id)
+      .single();
+    
+    if (existingProfile) {
+      console.log('Edge function - Profile already exists, skipping creation');
+      return { profile: existingProfile, message: 'Profile already exists' };
+    }
 
     // Create user_profiles entry (for marketing portal compatibility)
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -147,11 +166,11 @@ async function createCoupleWithProfiles(data: any, user: any) {
       .single();
 
     if (profileError) {
-      console.error('Profile creation error:', profileError);
+      console.error('Edge function - Profile creation error:', profileError);
       throw profileError;
     }
 
-    console.log('Profile created successfully:', profile.id);
+    console.log('Edge function - Profile created successfully:', profile.id);
 
     // Create app_users entry (for therapy portal)
     const { error: appUserError } = await supabaseAdmin
@@ -163,11 +182,11 @@ async function createCoupleWithProfiles(data: any, user: any) {
       });
 
     if (appUserError) {
-      console.error('App user creation error:', appUserError);
+      console.error('Edge function - App user creation error:', appUserError);
       throw appUserError;
     }
 
-    console.log('App user created successfully');
+    console.log('Edge function - App user created successfully');
 
     // Create couple record
     const { data: couple, error: coupleError } = await supabaseAdmin
@@ -179,11 +198,11 @@ async function createCoupleWithProfiles(data: any, user: any) {
       .single();
 
     if (coupleError) {
-      console.error('Couple creation error:', coupleError);
+      console.error('Edge function - Couple creation error:', coupleError);
       throw coupleError;
     }
 
-    console.log('Couple created successfully:', couple.id);
+    console.log('Edge function - Couple created successfully:', couple.id);
 
     // Add user as Partner A
     const { error: memberError } = await supabaseAdmin
@@ -195,11 +214,11 @@ async function createCoupleWithProfiles(data: any, user: any) {
       });
 
     if (memberError) {
-      console.error('Member creation error:', memberError);
+      console.error('Edge function - Member creation error:', memberError);
       throw memberError;
     }
 
-    console.log('Couple member added successfully');
+    console.log('Edge function - Couple member added successfully');
 
     return { 
       profile, 
@@ -217,12 +236,35 @@ async function createCoupleWithProfiles(data: any, user: any) {
 async function joinCoupleWithProfiles(data: any, user: any) {
   if (!user) throw new Error('Authentication required');
 
-  const userData = data?.userData || {};
-  const pairCode = data?.pairCode;
+  // Safely extract data
+  let userData = {};
+  let pairCode = '';
   
-  console.log('Joining couple with data:', { userId: user.id, userData, pairCode });
+  if (data && typeof data === 'object') {
+    userData = data.userData || {};
+    pairCode = data.pairCode || '';
+  }
+  
+  console.log('Edge function - Joining couple with data:', { 
+    userId: user.id, 
+    userEmail: user.email,
+    userData, 
+    pairCode 
+  });
 
   try {
+    // Check if profile already exists
+    const { data: existingProfile } = await supabaseAdmin
+      .from('user_profiles')
+      .select('id')
+      .eq('id', user.id)
+      .single();
+    
+    if (existingProfile) {
+      console.log('Edge function - Profile already exists for join, skipping creation');
+      // Still need to join the couple though
+    }
+
     // Find couple by pair code
     const { data: couple, error: coupleError } = await supabaseAdmin
       .from('couples')
@@ -231,7 +273,7 @@ async function joinCoupleWithProfiles(data: any, user: any) {
       .single();
 
     if (coupleError) {
-      console.error('Couple lookup error:', coupleError);
+      console.error('Edge function - Couple lookup error:', coupleError);
       throw coupleError;
     }
 
@@ -242,49 +284,63 @@ async function joinCoupleWithProfiles(data: any, user: any) {
       .eq('couple_id', couple.id);
 
     if (membersError) {
-      console.error('Members lookup error:', membersError);
+      console.error('Edge function - Members lookup error:', membersError);
       throw membersError;
     }
     
     if (members.length >= 2) throw new Error('This couple is already complete');
 
-    // Create user profiles
-    const { data: profile, error: profileError } = await supabaseAdmin
-      .from('user_profiles')
-      .insert({
-        id: user.id,
-        email: user.email,
-        role: 'couple_invitee',
-        first_name: userData.firstName,
-        last_name: userData.lastName,
-        tier: 'free',
-        tier_limits: {
-          ai_tools: false,
-          campaigns: false,
-          max_webinars: 1,
-          max_customers: 10
-        }
-      })
-      .select()
-      .single();
+    let profile = existingProfile;
+    
+    // Create user profiles if they don't exist
+    if (!existingProfile) {
+      const { data: newProfile, error: profileError } = await supabaseAdmin
+        .from('user_profiles')
+        .insert({
+          id: user.id,
+          email: user.email,
+          role: 'couple_invitee',
+          first_name: userData.firstName || '',
+          last_name: userData.lastName || '',
+          tier: 'free',
+          tier_limits: {
+            ai_tools: false,
+            campaigns: false,
+            max_webinars: 1,
+            max_customers: 10
+          }
+        })
+        .select()
+        .single();
 
-    if (profileError) {
-      console.error('Profile creation error:', profileError);
-      throw profileError;
+      if (profileError) {
+        console.error('Edge function - Profile creation error:', profileError);
+        throw profileError;
+      }
+      
+      profile = newProfile;
     }
 
-    // Create app_users entry
-    const { error: appUserError } = await supabaseAdmin
+    // Create app_users entry if it doesn't exist
+    const { data: existingAppUser } = await supabaseAdmin
       .from('app_users')
-      .insert({
-        user_id: user.id,
-        full_name: `${userData.firstName} ${userData.lastName}`,
-        role: 'partner'
-      });
+      .select('user_id')
+      .eq('user_id', user.id)
+      .single();
+      
+    if (!existingAppUser) {
+      const { error: appUserError } = await supabaseAdmin
+        .from('app_users')
+        .insert({
+          user_id: user.id,
+          full_name: `${userData.firstName || ''} ${userData.lastName || ''}`,
+          role: 'partner'
+        });
 
-    if (appUserError) {
-      console.error('App user creation error:', appUserError);
-      throw appUserError;
+      if (appUserError) {
+        console.error('Edge function - App user creation error:', appUserError);
+        throw appUserError;
+      }
     }
 
     // Add as Partner B
@@ -297,7 +353,7 @@ async function joinCoupleWithProfiles(data: any, user: any) {
       });
 
     if (memberError) {
-      console.error('Member creation error:', memberError);
+      console.error('Edge function - Member creation error:', memberError);
       throw memberError;
     }
 
@@ -308,7 +364,7 @@ async function joinCoupleWithProfiles(data: any, user: any) {
     };
 
   } catch (error) {
-    console.error('Failed to join couple with profiles:', error);
+    console.error('Edge function - Failed to join couple with profiles:', error);
     throw error;
   }
 }
