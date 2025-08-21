@@ -141,24 +141,21 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                 </>
               ) : (
                 <>
-                  <button
-                    onClick={() => {
-                      onLogin();
-                      setIsMenuOpen(false);
-                    }}
-                    className="text-left text-baltic-600 hover:text-baltic-700 transition-colors duration-200 font-medium"
-                  >
-                    Login
-                  </button>
-                  <button
-                    onClick={() => {
-                      window.location.href = '/register';
-                      setIsMenuOpen(false);
-                    }}
-                    className="bg-baltic-600 hover:bg-baltic-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium w-fit"
-                  >
-                    Get Started
-                  </button>
+                <button
+                  onClick={() => {
+                    onLogin();
+                    setIsMenuOpen(false);
+                  }}
+                  className="text-left text-baltic-600 hover:text-baltic-700 transition-colors duration-200 font-medium"
+                >
+                  Login
+                </button>
+                <button
+                  onClick={() => window.location.href = '/register'}
+                  className="bg-baltic-600 hover:bg-baltic-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
+                >
+                  Get Started
+                </button>
                 </>
               )}
             </nav>
