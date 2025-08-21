@@ -627,6 +627,33 @@ export const saveNumerologyProfile = async (
   return data;
 };
 
+export const saveHandwritingData = async (
+  coupleId: string,
+  userId: string,
+  handwritingData: {
+    sample1: string;
+    sample2: string;
+    sample3: string;
+    analysisNotes?: string;
+  }
+) => {
+  // Store handwriting data in a generic document_attachments table or create specific table
+  const { data, error } = await supabase
+    .from('document_attachments')
+    .insert({
+      user_id: userId,
+      entity_type: 'handwriting_sample',
+      entity_id: coupleId,
+      file_name: 'handwriting_samples.json',
+      file_url: JSON.stringify(handwritingData),
+      description: 'Handwriting samples for graphology analysis'
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
 // Progress Tracking
 export const getCoupleProgress = async (coupleId: string) => {
   const { data, error } = await supabase

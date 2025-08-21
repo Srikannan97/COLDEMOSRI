@@ -18,6 +18,7 @@ const ConsentManagement: React.FC = () => {
     allow_palmistry: false,
     allow_astrology: false,
     allow_numerology: false,
+    allow_handwriting: false,
     share_media_with_coach: false
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -42,6 +43,7 @@ const ConsentManagement: React.FC = () => {
           allow_palmistry: existingConsents.allow_palmistry,
           allow_astrology: existingConsents.allow_astrology,
           allow_numerology: existingConsents.allow_numerology,
+          allow_handwriting: existingConsents.allow_handwriting || false,
           share_media_with_coach: existingConsents.share_media_with_coach
         });
       }
@@ -65,7 +67,16 @@ const ConsentManagement: React.FC = () => {
       setError(null);
       
       await database.saveConsents(coupleId, user.id, consents);
-      navigate('/dashboard');
+      
+      // Check if any spiritual insights are enabled
+      const hasSpiritual = consents.allow_palmistry || consents.allow_astrology || 
+                          consents.allow_numerology || consents.allow_handwriting;
+      
+      if (hasSpiritual) {
+        navigate(`/spiritual-data?couple=${coupleId}&label=${partnerLabel}`);
+      } else {
+        navigate(`/assessment?couple=${coupleId}&label=${partnerLabel}`);
+      }
     } catch (error: any) {
       console.error('Failed to save consents:', error);
       setError('Failed to save preferences. Please try again.');
@@ -115,6 +126,13 @@ const ConsentManagement: React.FC = () => {
       icon: Calendar,
       title: 'Enable Numerology',
       description: 'Use birth date for personality number insights',
+      category: 'Spiritual Insights'
+    },
+    {
+      key: 'allow_handwriting',
+      icon: PenTool,
+      title: 'Enable Handwriting Analysis',
+      description: 'Provide handwriting samples for personality and communication insights',
       category: 'Spiritual Insights'
     },
     {

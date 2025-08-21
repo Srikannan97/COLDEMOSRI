@@ -8,6 +8,7 @@ import CouplesLanding from './components/couples/CouplesLanding';
 import CoachesLanding from './components/coaches/CoachesLanding';
 import CoupleRegistration from './components/couples/CoupleRegistration';
 import ConsentManagement from './components/ConsentManagement';
+import SpiritualDataCollection from './components/spiritual/SpiritualDataCollection';
 import CouplesDashboard from './components/CouplesDashboard';
 import AssessmentModule from './components/assessment/AssessmentModule';
 import CoachLogin from './components/coach/CoachLogin';
@@ -61,6 +62,12 @@ function App() {
               <Route path="/consents" element={
                 <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
                   <ConsentManagement />
+                </AuthGuard>
+              } />
+              
+              <Route path="/spiritual-data" element={
+                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
+                  <SpiritualDataCollection />
                 </AuthGuard>
               } />
               

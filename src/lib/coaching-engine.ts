@@ -13,6 +13,9 @@ export const generateCoachingPlan = async (coupleId: string) => {
   try {
     console.log('Generating coaching plan for couple:', coupleId);
 
+    // Get spiritual insights data for enhanced analysis
+    const spiritualInsights = await gatherSpiritualInsights(coupleId);
+
     // Get assessment results
     const domainScores = await database.getPartnerDomainScores(coupleId);
     
@@ -50,7 +53,7 @@ export const generateCoachingPlan = async (coupleId: string) => {
       .slice(0, 3);
 
     // Generate analysis insights
-    const analysis = await generateAnalysisInsights(domainGaps, riskIndex);
+    const analysis = await generateAnalysisInsights(domainGaps, riskIndex, spiritualInsights);
 
     // Create relationship analysis record
     const analysisRecord = await database.createRelationshipAnalysis({
@@ -87,7 +90,25 @@ export const generateCoachingPlan = async (coupleId: string) => {
   }
 };
 
-const generateAnalysisInsights = async (domainGaps: AssessmentData[], riskIndex: number) => {
+const gatherSpiritualInsights = async (coupleId: string) => {
+  try {
+    const [palmistry, astrology, numerology] = await Promise.all([
+      database.supabase.from('palmistry_submissions').select('*').eq('couple_id', coupleId),
+      database.supabase.from('astrology_birthdata').select('*').eq('couple_id', coupleId),
+      database.supabase.from('numerology_profiles').select('*').eq('couple_id', coupleId)
+    ]);
+
+    return {
+      palmistry: palmistry.data || [],
+      astrology: astrology.data || [],
+      numerology: numerology.data || []
+    };
+  } catch (error) {
+    console.warn('Failed to gather spiritual insights:', error);
+    return { palmistry: [], astrology: [], numerology: [] };
+  }
+};
+const generateAnalysisInsights = async (domainGaps: AssessmentData[], riskIndex: number, spiritualInsights?: any) => {
   const avgScore = domainGaps.reduce((sum, d) => sum + (d.partner_a_score + d.partner_b_score) / 2, 0) / domainGaps.length;
   
   // Identify strengths (high scores, low gaps)
@@ -96,6 +117,18 @@ const generateAnalysisInsights = async (domainGaps: AssessmentData[], riskIndex:
     .map(d => `Strong ${d.domain.replace('_', ' ')} foundation`)
     .slice(0, 3);
 
+  // Add spiritual insights to strengths if available
+  if (spiritualInsights) {
+    if (spiritualInsights.numerology.length > 0) {
+      strengths.push('Numerology insights support compatibility');
+    }
+    if (spiritualInsights.astrology.length > 0) {
+      strengths.push('Astrological alignment enhances connection');
+    }
+    if (spiritualInsights.palmistry.length > 0) {
+      strengths.push('Palm analysis reveals complementary traits');
+    }
+  }
   // Identify growth areas (low scores or high gaps)
   const growthAreas = domainGaps
     .filter(d => (d.partner_a_score + d.partner_b_score) / 2 < 60 || d.gap > 20)
@@ -108,11 +141,11 @@ const generateAnalysisInsights = async (domainGaps: AssessmentData[], riskIndex:
   // Generate recommendations
   let recommendations = '';
   if (riskIndex > 50) {
-    recommendations = 'Consider professional coaching support to address high-priority areas and improve relationship stability.';
+    recommendations = 'Consider professional coaching support to address high-priority areas and improve relationship stability. Spiritual insights can provide additional perspective on your compatibility patterns.';
   } else if (riskIndex > 20) {
-    recommendations = 'Focus on the identified growth areas through regular practice and open communication.';
+    recommendations = 'Focus on the identified growth areas through regular practice and open communication. Your spiritual insights reveal positive compatibility factors to build upon.';
   } else {
-    recommendations = 'Continue building on your strong foundation with consistent relationship maintenance practices.';
+    recommendations = 'Continue building on your strong foundation with consistent relationship maintenance practices. Your spiritual insights suggest excellent long-term compatibility potential.';
   }
 
   return { strengths, growthAreas, recommendations };

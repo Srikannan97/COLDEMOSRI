@@ -202,6 +202,7 @@ export interface Consents {
   allow_palmistry: boolean;
   allow_astrology: boolean;
   allow_numerology: boolean;
+  allow_handwriting: boolean;
   share_media_with_coach: boolean;
   updated_at: string;
 }
