@@ -72,16 +72,23 @@ export const createUserProfile = async (userId: string, email: string, userData:
 
 // Couple Management
 export const createCouple = async (createdBy: string) => {
-  const { data, error } = await supabase
-    .from('couples')
-    .insert({
-      created_by: createdBy
-    })
-    .select()
-    .single();
+  try {
+    const { data, error } = await supabase
+      .from('couples')
+      .insert({
+        created_by: createdBy
+      })
+      .select()
+      .single();
 
-  if (error) throw error;
-  return data;
+    if (error) throw error;
+    
+    console.log('Database: Couple created successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('Database: Failed to create couple:', error);
+    throw error;
+  }
 };
 
 export const joinCouple = async (pairCode: string, userId: string) => {
