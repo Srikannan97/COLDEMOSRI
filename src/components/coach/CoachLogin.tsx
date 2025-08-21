@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Lock, User, ArrowLeft } from 'lucide-react';
 
 const CoachLogin: React.FC = () => {
   const navigate = useNavigate();
-  const { signIn } = useAuth();
+  const { signIn, refreshUser, user } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -20,17 +20,21 @@ const CoachLogin: React.FC = () => {
 
     try {
       await signIn(formData.email, formData.password);
-      
-      // Check for redirect path or default to coach dashboard
-      const redirectPath = sessionStorage.getItem('post_login_redirect') || '/coach/dashboard';
-      sessionStorage.removeItem('post_login_redirect');
-      navigate(redirectPath);
-    } catch (err) {
+      await refreshUser();
+    } catch {
       setError('Invalid credentials or unauthorized access. Please check your email and password, or contact support@poojabharat.com for account setup.');
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (user && (user.role === 'coach' || user.role === 'admin')) {
+      const redirectPath = sessionStorage.getItem('post_login_redirect') || '/coach/dashboard';
+      sessionStorage.removeItem('post_login_redirect');
+      navigate(redirectPath);
+    }
+  }, [user, navigate]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({
