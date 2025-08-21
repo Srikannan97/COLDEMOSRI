@@ -24,120 +24,63 @@ import type {
 // Export supabase for use in other components
 export { supabase };
 
-// User Profile Management
-export const createUserProfile = async (userId: string, email: string, userData: any) => {
-  const userIsCoach = isCoach(email);
-  const userIsAdmin = isAdmin(email);
-  
-  let role: string;
-  if (userIsAdmin) role = 'admin';
-  else if (userIsCoach) role = 'coach';
-  else role = 'couple_creator'; // Will be updated when joining
+// Server-side operations client
+export const callTherapyOperation = async (operation: string, data: any) => {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session?.access_token) {
+      throw new Error('Authentication required');
+    }
 
-  // Create user_profiles entry (for marketing portal compatibility)
-  const { data: profile, error: profileError } = await supabase
-    .from('user_profiles')
-    .insert({
-      id: userId,
-      email: email,
-      role: role,
-      first_name: userData.firstName,
-      last_name: userData.lastName,
-      tier: userIsCoach || userIsAdmin ? 'professional' : 'free',
-      tier_limits: {
-        ai_tools: userIsCoach || userIsAdmin,
-        campaigns: userIsCoach || userIsAdmin,
-        max_webinars: userIsCoach || userIsAdmin ? 10 : 1,
-        max_customers: userIsCoach || userIsAdmin ? 1000 : 10
-      }
-    })
-    .select()
-    .single();
-
-  if (profileError) throw profileError;
-
-  // Create app_users entry (for therapy portal)
-  const { error: appUserError } = await supabase
-    .from('app_users')
-    .insert({
-      user_id: userId,
-      full_name: `${userData.firstName} ${userData.lastName}`,
-      role: userIsAdmin ? 'admin' : userIsCoach ? 'coach' : 'partner'
+    const response = await fetch(`${supabase.supabaseUrl}/functions/v1/therapy-portal-operations`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        operation,
+        data,
+        userToken: session.access_token
+      }),
     });
 
-  if (appUserError) throw appUserError;
+    const result = await response.json();
 
-  return profile;
+    if (!response.ok) {
+      throw new Error(result.error || 'Operation failed');
+    }
+
+    return result.data;
+  } catch (error) {
+    console.error('Therapy operation failed:', error);
+    throw error;
+  }
+};
+
+// User Profile Management
+export const createUserProfile = async (authUser: any, userData: any) => {
+  // Use server-side operation for user profile creation
+  return await callTherapyOperation('create_couple_with_profiles', {
+    userData: userData
+  });
 };
 
 // Couple Management
-export const createCouple = async (createdBy: string) => {
-  const { data, error } = await supabase
-    .from('couples')
-    .insert({
-      created_by: createdBy
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
+export const createCouple = async (authUser: any, userData: any) => {
+  // Use server-side operation for couple creation with profiles
+  return await callTherapyOperation('create_couple_with_profiles', {
+    userData: userData
+  });
 };
 
-export const joinCouple = async (pairCode: string, userId: string) => {
-  try {
-    console.log('Database: Attempting to join couple with code:', pairCode);
-    
-    // Find couple by pair code
-    const { data: couple, error: coupleError } = await supabase
-      .from('couples')
-      .select('*')
-      .eq('pair_code', pairCode.toUpperCase())
-      .single();
-
-    if (coupleError) throw coupleError;
-    
-    console.log('Database: Found couple:', couple.id);
-
-    // Check if couple is full
-    const { data: members, error: membersError } = await supabase
-      .from('couple_members')
-      .select('*')
-      .eq('couple_id', couple.id);
-
-    if (membersError) throw membersError;
-    if (members.length >= 2) throw new Error('This couple is already complete');
-    
-    console.log('Database: Couple has space, adding as Partner B');
-
-    // Add as Partner B
-    const { data: member, error } = await supabase
-      .from('couple_members')
-      .insert({
-        couple_id: couple.id,
-        user_id: userId,
-        label: 'B'
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-    
-    console.log('Database: Successfully added as Partner B');
-
-    // Update user role to couple_invitee
-    await supabase
-      .from('user_profiles')
-      .update({ role: 'couple_invitee' })
-      .eq('id', userId);
-    
-    console.log('Database: Updated user role to couple_invitee');
-
-    return { couple, member };
-  } catch (error) {
-    console.error('Database: Failed to join couple:', error);
-    throw error;
-  }
+export const joinCouple = async (pairCode: string, authUser: any, userData: any) => {
+  // Use server-side operation for joining couple with profiles
+  return await callTherapyOperation('join_couple_with_profiles', {
+    pairCode: pairCode,
+    userData: userData
+  });
 };
 
 export const addCoupleCreator = async (coupleId: string, userId: string) => {

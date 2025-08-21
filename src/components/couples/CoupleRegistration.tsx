@@ -63,29 +63,21 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
       console.log('User created successfully:', authData.user.id);
 
-      // Create user profiles in both therapy and marketing portals
-      const profile = await database.createUserProfile(authData.user.id, formData.email, {
+      // Create couple with profiles using server-side operation
+      const result = await database.createCouple(authData.user, {
         firstName: formData.firstName,
         lastName: formData.lastName
       });
 
-      console.log('User profile created:', profile);
-
-      // Create couple record
-      const couple = await database.createCouple(authData.user.id);
-      console.log('Couple created:', couple);
-
-      // Add user as Partner A
-      await database.addCoupleCreator(couple.id, authData.user.id);
-      console.log('Added as Partner A');
+      console.log('Couple created with profiles:', result);
 
       // Show the generated pair code
-      setGeneratedCode(couple.pair_code);
+      setGeneratedCode(result.pairCode);
       
       // Auto-redirect after showing the code for 3 seconds
       setTimeout(() => {
         console.log('Redirecting to consent management...');
-        navigate(`/consents?couple=${couple.id}&label=A`);
+        navigate(`/consents?couple=${result.couple.id}&label=A`);
       }, 3000);
 
     } catch (error: any) {
@@ -139,20 +131,16 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
       console.log('Partner user created:', authData.user.id);
 
-      // Create user profiles
-      await database.createUserProfile(authData.user.id, formData.email, {
+      // Join couple with profiles using server-side operation
+      const result = await database.joinCouple(formData.joinCode.toUpperCase(), authData.user, {
         firstName: formData.firstName,
         lastName: formData.lastName
       });
 
-      console.log('Partner profile created');
-
-      // Join couple using pair code
-      const { couple } = await database.joinCouple(formData.joinCode.toUpperCase(), authData.user.id);
-      console.log('Joined couple:', couple.id);
+      console.log('Joined couple with profiles:', result);
 
       // Redirect to consent management
-      navigate(`/consents?couple=${couple.id}&label=B`);
+      navigate(`/consents?couple=${result.couple.id}&label=B`);
 
     } catch (error: any) {
       console.error('Join failed:', error);
