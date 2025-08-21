@@ -60,19 +60,27 @@ const CouplesLanding: React.FC = () => {
         pageType="website"
       />
       <div className="min-h-screen">
-        {/* Portal Selection Banner */}
+        {/* Professional Access Banner */}
         <div className="bg-gradient-to-r from-navy-600 to-sky-600 text-white py-3">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between">
               <div className="text-sm">
-                <span className="font-medium">Are you a professional coach or therapist?</span>
+                <span className="font-medium">Already have an account?</span>
               </div>
-              <button
-                onClick={() => navigate('/coaches')}
-                className="bg-white/20 hover:bg-white/30 text-white px-4 py-1 rounded-lg text-sm font-medium transition-colors"
-              >
-                Access Coach Portal →
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleLogin}
+                  className="bg-white/20 hover:bg-white/30 text-white px-4 py-1 rounded-lg text-sm font-medium transition-colors"
+                >
+                  Couple Login
+                </button>
+                <button
+                  onClick={() => navigate('/coach/login')}
+                  className="bg-white/20 hover:bg-white/30 text-white px-4 py-1 rounded-lg text-sm font-medium transition-colors"
+                >
+                  Coach Login
+                </button>
+              </div>
             </div>
           </div>
         </div>

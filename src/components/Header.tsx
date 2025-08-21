@@ -74,6 +74,13 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                 </button>
               </>
             ) : (
+              <>
+                <button
+                  onClick={onLogin}
+                  className="text-baltic-600 hover:text-baltic-700 transition-colors duration-200 font-medium"
+                >
+                  Login
+                </button>
               <button
                 onClick={() => window.location.href = 'https://support.poojabharat.com'}
                 className="bg-baltic-600 hover:bg-baltic-700 text-navy-900 px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
@@ -132,15 +139,27 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                   </button>
                 </>
               ) : (
+                <>
+                  <button
+                    onClick={() => {
+                      onLogin();
+                      setIsMenuOpen(false);
+                    }}
+                    className="text-left text-baltic-600 hover:text-baltic-700 transition-colors duration-200 font-medium"
+                  >
+                    Login
+                  </button>
                 <button
-                  onClick={() => {
-                    onLogin();
-                    setIsMenuOpen(false);
-                  }}
-                  className="bg-baltic-600 hover:bg-baltic-700 text-navy-900 px-6 py-2 rounded-lg transition-colors duration-200 font-medium w-fit"
-                >
-                  Get Started
-                </button>
+                  <button
+                    onClick={() => {
+                      window.location.href = '/register';
+                      setIsMenuOpen(false);
+                    }}
+                    className="bg-baltic-600 hover:bg-baltic-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium w-fit"
+                  >
+                    Get Started
+                  </button>
+                </>
               )}
             </nav>
           </div>

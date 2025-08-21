@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Eye, EyeOff, Heart } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -7,8 +8,11 @@ interface AuthModalProps {
 }
 
 const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
+  const { signIn } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -16,10 +20,26 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
     confirmPassword: ''
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate authentication
-    onLogin();
+    
+    if (!isLogin) {
+      // Redirect to registration page for new accounts
+      window.location.href = '/register';
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      await signIn(formData.email, formData.password);
+      onLogin();
+    } catch (err: any) {
+      setError(err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -50,6 +70,12 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
 
         {/* Form */}
         <div className="p-6">
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-red-700 text-sm">{error}</p>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             {!isLogin && (
               <div>
@@ -134,9 +160,17 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
 
             <button
               type="submit"
-              className="w-full bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg transition-colors duration-200 font-semibold"
+              disabled={isLoading}
+              className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg transition-colors duration-200 font-semibold flex items-center justify-center gap-2"
             >
-              {isLogin ? 'Sign In' : 'Create Account'}
+              {isLoading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  {isLogin ? 'Signing In...' : 'Redirecting...'}
+                </>
+              ) : (
+                isLogin ? 'Sign In' : 'Create Account'
+              )}
             </button>
           </form>
 
@@ -144,12 +178,18 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
             <p className="text-gray-600">
               {isLogin ? "Don't have an account?" : "Already have an account?"}
               <button
+                type="button"
                 onClick={() => setIsLogin(!isLogin)}
                 className="text-teal-600 hover:text-teal-700 font-medium ml-1 transition-colors duration-200"
               >
                 {isLogin ? 'Sign up' : 'Sign in'}
               </button>
             </p>
+            {!isLogin && (
+              <p className="text-sm text-gray-500 mt-2">
+                New accounts will be redirected to our comprehensive registration process
+              </p>
+            )}
           </div>
         </div>
       </div>
