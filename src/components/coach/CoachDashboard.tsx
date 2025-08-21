@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import * as database from '../../lib/database';
-import { Users, AlertTriangle, TrendingUp, Calendar, LogOut, Moon, Sun } from 'lucide-react';
+import { Users, AlertTriangle, TrendingUp, Calendar, LogOut, Moon, Sun, Heart } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 
 interface CoupleOverview {
@@ -134,6 +134,20 @@ const CoachDashboard: React.FC = () => {
             </div>
             
             <div className="flex items-center space-x-4">
+              <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+                <div className="flex items-center gap-2 bg-white dark:bg-gray-800 px-3 py-2 rounded-md shadow-sm">
+                  <Heart className="h-4 w-4 text-teal-600" />
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">Therapy Portal</span>
+                </div>
+                <a 
+                  href="https://support.poojabharat.com"
+                  className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-white dark:hover:bg-gray-800 transition-colors"
+                >
+                  <TrendingUp className="h-4 w-4 text-gray-600" />
+                  <span className="text-sm text-gray-600 dark:text-gray-400">Marketing Portal</span>
+                </a>
+              </div>
+              
               <button
                 onClick={toggleTheme}
                 className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
