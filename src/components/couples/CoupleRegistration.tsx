@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Heart, Users, ArrowRight, Copy, Check, UserPlus, Loader } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import * as database from '../../lib/database';
+import { useNavigate } from 'react-router-dom';
+import { Heart, Users, ArrowRight, Copy, Check, UserPlus, Loader, AlertTriangle } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import * as database from '../lib/database';
 
 interface CoupleRegistrationProps {
   onComplete: (coupleId: string, partnerLabel: 'A' | 'B') => void;
 }
 
 const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) => {
+  const navigate = useNavigate();
   const [step, setStep] = useState<'choose' | 'create' | 'join'>('choose');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +30,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
     setError(null);
     
     try {
+      // Validation
       if (formData.password !== formData.confirmPassword) {
         throw new Error('Passwords do not match');
       }
@@ -36,7 +39,13 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
         throw new Error('Password must be at least 6 characters long');
       }
 
-      // Sign up user
+      if (!formData.firstName.trim() || !formData.lastName.trim()) {
+        throw new Error('First name and last name are required');
+      }
+
+      console.log('Starting user registration...');
+
+      // Sign up user with Supabase Auth
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
@@ -50,30 +59,38 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
       if (authError) throw authError;
       
-      if (!authData.user) throw new Error('Failed to create user');
+      if (!authData.user) throw new Error('Failed to create user account');
 
-      // Create user profiles
-      await database.createUserProfile(authData.user.id, formData.email, {
+      console.log('User created successfully:', authData.user.id);
+
+      // Create user profiles in both therapy and marketing portals
+      const profile = await database.createUserProfile(authData.user.id, formData.email, {
         firstName: formData.firstName,
         lastName: formData.lastName
       });
 
-      // Create couple
-      const couple = await database.createCouple(authData.user.id);
-      
-      // Add as Partner A
-      await database.addCoupleCreator(couple.id, authData.user.id);
+      console.log('User profile created:', profile);
 
+      // Create couple record
+      const couple = await database.createCouple(authData.user.id);
+      console.log('Couple created:', couple);
+
+      // Add user as Partner A
+      await database.addCoupleCreator(couple.id, authData.user.id);
+      console.log('Added as Partner A');
+
+      // Show the generated pair code
       setGeneratedCode(couple.pair_code);
       
-      // Auto-complete after showing code
+      // Auto-redirect after showing the code for 3 seconds
       setTimeout(() => {
-        onComplete(couple.id, 'A');
+        console.log('Redirecting to consent management...');
+        navigate(`/consents?couple=${couple.id}&label=A`);
       }, 3000);
 
     } catch (error: any) {
       console.error('Registration failed:', error);
-      setError(error.message);
+      setError(error.message || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -85,6 +102,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
     setError(null);
     
     try {
+      // Validation
       if (formData.password !== formData.confirmPassword) {
         throw new Error('Passwords do not match');
       }
@@ -97,7 +115,13 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
         throw new Error('Please enter a pair code');
       }
 
-      // Sign up user
+      if (!formData.firstName.trim() || !formData.lastName.trim()) {
+        throw new Error('First name and last name are required');
+      }
+
+      console.log('Starting partner registration...');
+
+      // Sign up user with Supabase Auth
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
@@ -111,7 +135,9 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
       if (authError) throw authError;
       
-      if (!authData.user) throw new Error('Failed to create user');
+      if (!authData.user) throw new Error('Failed to create user account');
+
+      console.log('Partner user created:', authData.user.id);
 
       // Create user profiles
       await database.createUserProfile(authData.user.id, formData.email, {
@@ -119,23 +145,31 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
         lastName: formData.lastName
       });
 
-      // Join couple
-      const { couple } = await database.joinCouple(formData.joinCode, authData.user.id);
+      console.log('Partner profile created');
 
-      onComplete(couple.id, 'B');
+      // Join couple using pair code
+      const { couple } = await database.joinCouple(formData.joinCode.toUpperCase(), authData.user.id);
+      console.log('Joined couple:', couple.id);
+
+      // Redirect to consent management
+      navigate(`/consents?couple=${couple.id}&label=B`);
 
     } catch (error: any) {
       console.error('Join failed:', error);
-      setError(error.message);
+      setError(error.message || 'Failed to join couple. Please check your pair code and try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,6 +177,8 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       ...formData,
       [e.target.name]: e.target.value
     });
+    // Clear error when user starts typing
+    if (error) setError(null);
   };
 
   if (step === 'choose') {
@@ -167,6 +203,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
             <button
               onClick={() => setStep('create')}
               className="w-full bg-teal-600 hover:bg-teal-700 text-white p-4 rounded-xl transition-colors duration-200 flex items-center gap-3 group"
+              aria-label="Create new couple account - you'll be Partner A"
             >
               <UserPlus className="h-5 w-5" />
               <div className="text-left flex-1">
@@ -179,6 +216,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
             <button
               onClick={() => setStep('join')}
               className="w-full border-2 border-gray-300 hover:border-teal-600 hover:bg-teal-50 text-gray-700 hover:text-teal-600 p-4 rounded-xl transition-all duration-200 flex items-center gap-3 group"
+              aria-label="Join your partner using their pair code"
             >
               <Users className="h-5 w-5" />
               <div className="text-left flex-1">
@@ -207,6 +245,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
             <button
               onClick={() => setStep('choose')}
               className="text-gray-500 hover:text-gray-700 text-sm mb-4 transition-colors"
+              disabled={isLoading}
             >
               ← Back to options
             </button>
@@ -219,7 +258,8 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
           </div>
 
           {error && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
               <p className="text-sm text-red-700">{error}</p>
             </div>
           )}
@@ -235,7 +275,8 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   <button
                     onClick={copyToClipboard}
                     className="p-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors duration-200"
-                    title="Copy to clipboard"
+                    title="Copy pair code to clipboard"
+                    aria-label="Copy pair code to clipboard"
                   >
                     {copied ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
                   </button>
@@ -245,92 +286,112 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                 </p>
               </div>
               
-              <div className="text-sm text-gray-500">
-                Redirecting to dashboard in 3 seconds...
+              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                <p className="text-sm text-blue-800">
+                  ✅ Account created successfully! Redirecting to setup in 3 seconds...
+                </p>
               </div>
             </div>
           ) : (
             <form onSubmit={handleCreateCouple} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    First Name
+                  <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-2">
+                    First Name *
                   </label>
                   <input
                     type="text"
+                    id="firstName"
                     name="firstName"
                     required
                     value={formData.firstName}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                    disabled={isLoading}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                     placeholder="First name"
+                    aria-label="Enter your first name"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Last Name
+                  <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-2">
+                    Last Name *
                   </label>
                   <input
                     type="text"
+                    id="lastName"
                     name="lastName"
                     required
                     value={formData.lastName}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                    disabled={isLoading}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                     placeholder="Last name"
+                    aria-label="Enter your last name"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                  Email Address *
                 </label>
                 <input
                   type="email"
+                  id="email"
                   name="email"
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  disabled={isLoading}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                   placeholder="your@email.com"
+                  aria-label="Enter your email address"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Password
+                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+                  Password *
                 </label>
                 <input
                   type="password"
+                  id="password"
                   name="password"
                   required
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  disabled={isLoading}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                   placeholder="Create a strong password"
+                  aria-label="Create a password (minimum 6 characters)"
+                  minLength={6}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Confirm Password
+                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                  Confirm Password *
                 </label>
                 <input
                   type="password"
+                  id="confirmPassword"
                   name="confirmPassword"
                   required
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  disabled={isLoading}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                   placeholder="Confirm your password"
+                  aria-label="Confirm your password"
+                  minLength={6}
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
+                className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
+                aria-label={isLoading ? "Creating your account..." : "Create couple account"}
               >
                 {isLoading ? (
                   <>
@@ -359,6 +420,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
             <button
               onClick={() => setStep('choose')}
               className="text-gray-500 hover:text-gray-700 text-sm mb-4 transition-colors"
+              disabled={isLoading}
             >
               ← Back to options
             </button>
@@ -371,107 +433,129 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
           </div>
 
           {error && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
               <p className="text-sm text-red-700">{error}</p>
             </div>
           )}
 
           <form onSubmit={handleJoinCouple} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Pair Code
+              <label htmlFor="joinCode" className="block text-sm font-medium text-gray-700 mb-2">
+                Pair Code *
               </label>
               <input
                 type="text"
+                id="joinCode"
                 name="joinCode"
                 required
                 value={formData.joinCode}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-center text-lg font-mono uppercase transition-colors"
+                disabled={isLoading}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-center text-lg font-mono uppercase transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                 placeholder="HEART2024"
+                aria-label="Enter the pair code from your partner"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  First Name
+                <label htmlFor="firstNameJoin" className="block text-sm font-medium text-gray-700 mb-2">
+                  First Name *
                 </label>
                 <input
                   type="text"
+                  id="firstNameJoin"
                   name="firstName"
                   required
                   value={formData.firstName}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  disabled={isLoading}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                   placeholder="First name"
+                  aria-label="Enter your first name"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Last Name
+                <label htmlFor="lastNameJoin" className="block text-sm font-medium text-gray-700 mb-2">
+                  Last Name *
                 </label>
                 <input
                   type="text"
+                  id="lastNameJoin"
                   name="lastName"
                   required
                   value={formData.lastName}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  disabled={isLoading}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                   placeholder="Last name"
+                  aria-label="Enter your last name"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email
+              <label htmlFor="emailJoin" className="block text-sm font-medium text-gray-700 mb-2">
+                Email Address *
               </label>
               <input
                 type="email"
+                id="emailJoin"
                 name="email"
                 required
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                disabled={isLoading}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                 placeholder="your@email.com"
+                aria-label="Enter your email address"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Password
+              <label htmlFor="passwordJoin" className="block text-sm font-medium text-gray-700 mb-2">
+                Password *
               </label>
               <input
                 type="password"
+                id="passwordJoin"
                 name="password"
                 required
                 value={formData.password}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                disabled={isLoading}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                 placeholder="Create a strong password"
+                aria-label="Create a password (minimum 6 characters)"
+                minLength={6}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Confirm Password
+              <label htmlFor="confirmPasswordJoin" className="block text-sm font-medium text-gray-700 mb-2">
+                Confirm Password *
               </label>
               <input
                 type="password"
+                id="confirmPasswordJoin"
                 name="confirmPassword"
                 required
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                disabled={isLoading}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
                 placeholder="Confirm your password"
+                aria-label="Confirm your password"
+                minLength={6}
               />
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
+              className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
+              aria-label={isLoading ? "Joining your partner..." : "Join partner account"}
             >
               {isLoading ? (
                 <>
