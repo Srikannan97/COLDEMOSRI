@@ -43,10 +43,27 @@ const CouplesLanding: React.FC = () => {
 
   const handleAuthSuccess = () => {
     setShowAuthModal(false);
-    // Wait a moment for auth state to update, then navigate
+    console.log('Auth success callback triggered');
+    
+    // Wait a moment for auth state to update, then check user role and navigate
     setTimeout(() => {
-      window.location.reload();
-    }, 500);
+      console.log('Checking auth state after successful login...');
+      
+      // Check if we have user context now
+      if (user) {
+        console.log('User found after login:', user.role);
+        if (user.role === 'coach' || user.role === 'admin') {
+          console.log('Navigating to coach dashboard');
+          navigate('/coach/dashboard');
+        } else {
+          console.log('Navigating to couple dashboard');
+          navigate('/dashboard');
+        }
+      } else {
+        console.log('No user found yet, reloading page');
+        window.location.reload();
+      }
+    }, 1500);
   };
 
   const handleLogout = async () => {

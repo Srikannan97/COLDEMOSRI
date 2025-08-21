@@ -33,14 +33,22 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
     setError('');
 
     try {
+      console.log('Attempting login for:', formData.email);
       await signIn(formData.email, formData.password);
-      // signIn now waits for profile to load, so we can safely call onLogin
-      onLogin();
+      console.log('Login successful, waiting for auth state update...');
+      
+      // Wait a moment for auth state to update, then call onLogin
+      setTimeout(() => {
+        console.log('Calling onLogin callback');
+        onLogin();
+      }, 1000);
+      
     } catch (err: any) {
       console.error('Login error:', err);
       setError(err.message || 'Login failed. Please check your email and password.');
-    } finally {
       setIsLoading(false);
+    } finally {
+      // Don't set loading false here immediately - let the timeout handle it
     }
   };
 

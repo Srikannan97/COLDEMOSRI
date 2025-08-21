@@ -33,16 +33,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        loadUserProfile(session.user);
-      } else {
+    const initializeAuth = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) {
+          console.error('Session error:', error);
+          setLoading(false);
+          return;
+        }
+
+        if (session?.user) {
+          await loadUserProfile(session.user);
+        } else {
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error('Auth initialization error:', error);
         setLoading(false);
       }
-    });
+    };
+
+    initializeAuth();
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('Auth state change:', event, session?.user?.email);
+      
       if (session?.user) {
         await loadUserProfile(session.user);
       } else {
@@ -56,6 +72,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loadUserProfile = async (authUser: User) => {
     try {
+      console.log('Loading user profile for:', authUser.email);
+      setLoading(true);
+
       // Get user profile from user_profiles table
       const { data: profile, error } = await supabase
         .from('user_profiles')
@@ -70,12 +89,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // If no profile exists, create one (for existing users)
       if (!profile) {
+        console.log('No profile found, creating one...');
         const role = getUserRole(authUser.email || '');
         const newProfile = await createUserProfile(authUser, {
           firstName: authUser.user_metadata?.firstName || '',
           lastName: authUser.user_metadata?.lastName || ''
         });
         
+        console.log('Created new profile:', newProfile);
         setUser({
           id: authUser.id,
           email: authUser.email || '',
@@ -83,6 +104,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           profile: newProfile
         });
       } else {
+        console.log('Found existing profile:', profile);
         setUser({
           id: authUser.id,
           email: authUser.email || '',
@@ -92,18 +114,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (error) {
       console.error('Failed to load user profile:', error);
+      // Set user anyway if we have auth data
+      const role = getUserRole(authUser.email || '');
+      setUser({
+        id: authUser.id,
+        email: authUser.email || '',
+        role: role,
+        profile: {
+          id: authUser.id,
+          email: authUser.email || '',
+          role: role,
+          first_name: authUser.user_metadata?.firstName || '',
+          last_name: authUser.user_metadata?.lastName || '',
+          tier: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 'professional' : 'free',
+          tier_limits: {
+            ai_tools: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
+            campaigns: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
+            max_webinars: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 10 : 1,
+            max_customers: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 1000 : 10
+          },
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const signUp = async (email: string, password: string, userData: any) => {
-    // Validate email for coaches
-    if (isCoach(email) || isAdmin(email)) {
-      // Coaches can register
-    } else {
-      // Regular couple registration - no validation needed
-    }
+    console.log('Starting signUp for:', email);
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -114,9 +154,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (error) throw error;
+    console.log('Auth signup successful:', data.user?.id);
 
     // Create user profile
     if (data.user) {
+      console.log('Creating user profile...');
       await createUserProfile(data.user, userData);
     }
 
@@ -124,17 +166,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signIn = async (email: string, password: string) => {
+    console.log('Starting signIn for:', email);
+    
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password
     });
 
     if (error) throw error;
+    console.log('Auth signin successful:', data.user?.id);
     
-    // Wait for profile to load before returning
-    if (data.user) {
-      await loadUserProfile(data.user);
-    }
+    // Let the auth state listener handle profile loading
+    // Don't await here to avoid blocking the UI
     
     return data;
   };

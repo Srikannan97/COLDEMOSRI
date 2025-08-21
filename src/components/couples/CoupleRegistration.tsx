@@ -74,11 +74,12 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       // Show the generated pair code
       setGeneratedCode(result.pairCode);
       
+      console.log('Registration successful, scheduling redirect...');
       // Auto-redirect after showing the code for 3 seconds
       setTimeout(() => {
         console.log('Redirecting to consent management...');
         navigate(`/consents?couple=${result.couple.id}&label=A`);
-      }, 3000);
+      }, 2000);
 
     } catch (error: any) {
       console.error('Registration failed:', error);
