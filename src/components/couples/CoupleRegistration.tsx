@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Heart, Users, ArrowRight, Copy, Check, UserPlus, Loader, AlertTriangle } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import * as database from '../lib/database';
+import { supabase } from '../../lib/supabase';
+import * as database from '../../lib/database';
 
 interface CoupleRegistrationProps {
   onComplete: (coupleId: string, partnerLabel: 'A' | 'B') => void;
