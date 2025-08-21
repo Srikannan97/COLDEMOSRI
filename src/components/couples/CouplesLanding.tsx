@@ -64,7 +64,6 @@ const CouplesLanding: React.FC = () => {
       }, 500);
     }
   }, [user, showAuthModal, navigate]);
-  };
 
   const handleLogout = async () => {
     await signOut();
