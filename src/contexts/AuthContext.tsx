@@ -201,7 +201,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             email: authUser.email || '',
             role: role,
             firstName: authUser.user_metadata?.firstName || '',
-            lastName: authUser.user_metadata?.lastName || ''
+            lastName: authUser.user_metadata?.lastName || '',
             tier: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 'professional' : 'free',
             tier_limits: {
               ai_tools: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
