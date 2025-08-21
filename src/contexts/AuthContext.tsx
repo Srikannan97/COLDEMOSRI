@@ -64,13 +64,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .single();
 
       if (error && error.code !== 'PGRST116') {
+        console.error('Error loading profile:', error);
         throw error;
       }
 
       // If no profile exists, create one (for existing users)
       if (!profile) {
         const role = getUserRole(authUser.email || '');
-        const newProfile = await createUserProfile(authUser.id, authUser.email || '', {
+        const newProfile = await createUserProfile(authUser, {
           firstName: authUser.user_metadata?.firstName || '',
           lastName: authUser.user_metadata?.lastName || ''
         });
@@ -116,7 +117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Create user profile
     if (data.user) {
-      await createUserProfile(data.user.id, email, userData);
+      await createUserProfile(data.user, userData);
     }
 
     return data;
@@ -130,7 +131,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (error) throw error;
     
-    // User profile will be loaded by the auth state change listener
+    // Wait for profile to load before returning
+    if (data.user) {
+      await loadUserProfile(data.user);
+    }
+    
     return data;
   };
 

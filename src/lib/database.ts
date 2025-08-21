@@ -60,7 +60,7 @@ export const callTherapyOperation = async (operation: string, data: any) => {
 };
 
 // User Profile Management
-export const createUserProfile = async (authUser: any, userData: any) => {
+export const createUserProfile = async (authUser: any, userData: any = {}) => {
   // Use server-side operation for user profile creation
   return await callTherapyOperation('create_couple_with_profiles', {
     userData: userData

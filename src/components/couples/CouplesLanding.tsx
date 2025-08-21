@@ -30,7 +30,12 @@ const CouplesLanding: React.FC = () => {
 
   const handleLogin = () => {
     if (user) {
-      navigate('/dashboard');
+      // Navigate based on user role
+      if (user.role === 'coach' || user.role === 'admin') {
+        navigate('/coach/dashboard');
+      } else {
+        navigate('/dashboard');
+      }
     } else {
       setShowAuthModal(true);
     }
@@ -38,7 +43,10 @@ const CouplesLanding: React.FC = () => {
 
   const handleAuthSuccess = () => {
     setShowAuthModal(false);
-    navigate('/dashboard');
+    // Wait a moment for auth state to update, then navigate
+    setTimeout(() => {
+      window.location.reload();
+    }, 500);
   };
 
   const handleLogout = async () => {

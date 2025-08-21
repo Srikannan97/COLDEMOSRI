@@ -110,7 +110,9 @@ Deno.serve(async (req: Request) => {
 async function createCoupleWithProfiles(data: any, user: any) {
   if (!user) throw new Error('Authentication required');
 
-  const userData = data.userData || {};
+  const userData = data?.userData || data || {};
+  
+  console.log('Creating couple with data:', { userId: user.id, userData });
 
   try {
     // Create user profiles in both therapy and marketing portals
@@ -121,6 +123,8 @@ async function createCoupleWithProfiles(data: any, user: any) {
     if (userIsAdmin) role = 'admin';
     else if (userIsCoach) role = 'coach';
     else role = 'couple_creator';
+
+    console.log('User role determined:', role);
 
     // Create user_profiles entry (for marketing portal compatibility)
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -142,7 +146,12 @@ async function createCoupleWithProfiles(data: any, user: any) {
       .select()
       .single();
 
-    if (profileError) throw profileError;
+    if (profileError) {
+      console.error('Profile creation error:', profileError);
+      throw profileError;
+    }
+
+    console.log('Profile created successfully:', profile.id);
 
     // Create app_users entry (for therapy portal)
     const { error: appUserError } = await supabaseAdmin
@@ -153,7 +162,12 @@ async function createCoupleWithProfiles(data: any, user: any) {
         role: userIsAdmin ? 'admin' : userIsCoach ? 'coach' : 'partner'
       });
 
-    if (appUserError) throw appUserError;
+    if (appUserError) {
+      console.error('App user creation error:', appUserError);
+      throw appUserError;
+    }
+
+    console.log('App user created successfully');
 
     // Create couple record
     const { data: couple, error: coupleError } = await supabaseAdmin
@@ -164,7 +178,12 @@ async function createCoupleWithProfiles(data: any, user: any) {
       .select()
       .single();
 
-    if (coupleError) throw coupleError;
+    if (coupleError) {
+      console.error('Couple creation error:', coupleError);
+      throw coupleError;
+    }
+
+    console.log('Couple created successfully:', couple.id);
 
     // Add user as Partner A
     const { error: memberError } = await supabaseAdmin
@@ -175,7 +194,12 @@ async function createCoupleWithProfiles(data: any, user: any) {
         label: 'A'
       });
 
-    if (memberError) throw memberError;
+    if (memberError) {
+      console.error('Member creation error:', memberError);
+      throw memberError;
+    }
+
+    console.log('Couple member added successfully');
 
     return { 
       profile, 
@@ -193,8 +217,10 @@ async function createCoupleWithProfiles(data: any, user: any) {
 async function joinCoupleWithProfiles(data: any, user: any) {
   if (!user) throw new Error('Authentication required');
 
-  const userData = data.userData || {};
-  const pairCode = data.pairCode;
+  const userData = data?.userData || {};
+  const pairCode = data?.pairCode;
+  
+  console.log('Joining couple with data:', { userId: user.id, userData, pairCode });
 
   try {
     // Find couple by pair code
@@ -204,7 +230,10 @@ async function joinCoupleWithProfiles(data: any, user: any) {
       .eq('pair_code', pairCode.toUpperCase())
       .single();
 
-    if (coupleError) throw coupleError;
+    if (coupleError) {
+      console.error('Couple lookup error:', coupleError);
+      throw coupleError;
+    }
 
     // Check if couple is full
     const { data: members, error: membersError } = await supabaseAdmin
@@ -212,7 +241,11 @@ async function joinCoupleWithProfiles(data: any, user: any) {
       .select('*')
       .eq('couple_id', couple.id);
 
-    if (membersError) throw membersError;
+    if (membersError) {
+      console.error('Members lookup error:', membersError);
+      throw membersError;
+    }
+    
     if (members.length >= 2) throw new Error('This couple is already complete');
 
     // Create user profiles
@@ -235,7 +268,10 @@ async function joinCoupleWithProfiles(data: any, user: any) {
       .select()
       .single();
 
-    if (profileError) throw profileError;
+    if (profileError) {
+      console.error('Profile creation error:', profileError);
+      throw profileError;
+    }
 
     // Create app_users entry
     const { error: appUserError } = await supabaseAdmin
@@ -246,7 +282,10 @@ async function joinCoupleWithProfiles(data: any, user: any) {
         role: 'partner'
       });
 
-    if (appUserError) throw appUserError;
+    if (appUserError) {
+      console.error('App user creation error:', appUserError);
+      throw appUserError;
+    }
 
     // Add as Partner B
     const { error: memberError } = await supabaseAdmin
@@ -257,7 +296,10 @@ async function joinCoupleWithProfiles(data: any, user: any) {
         label: 'B'
       });
 
-    if (memberError) throw memberError;
+    if (memberError) {
+      console.error('Member creation error:', memberError);
+      throw memberError;
+    }
 
     return { 
       profile, 

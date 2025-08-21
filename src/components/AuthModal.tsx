@@ -33,10 +33,9 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
     setError('');
 
     try {
-      const result = await signIn(formData.email, formData.password);
-      if (result.user) {
-        onLogin();
-      }
+      await signIn(formData.email, formData.password);
+      // signIn now waits for profile to load, so we can safely call onLogin
+      onLogin();
     } catch (err: any) {
       console.error('Login error:', err);
       setError(err.message || 'Login failed. Please check your email and password.');
