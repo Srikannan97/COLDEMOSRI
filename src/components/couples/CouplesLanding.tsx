@@ -368,13 +368,9 @@ const WhyNowMattersSection = () => {
                     <div className="text-3xl">{benefit.icon}</div>
                     <div>
                       <div className="mb-3">
-                    <p className="text-gray-600 dark:text-gray-400 leading-relaxed mb-4">
-            <div className="grid md:grid-cols-2 gap-8 mb-12 max-w-5xl mx-auto">
+                        <p className="text-sm text-red-600 dark:text-red-400 mb-2">❌ Myth: "{benefit.myth}"</p>
+                        <p className="text-sm font-medium text-gray-900 dark:text-white">✅ Reality: "{benefit.reality}"</p>
                       </div>
-                      <div>
-                      <p className="text-sm font-medium text-orange-800 dark:text-orange-300">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">"{benefit.reality}"</p>
-                      <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">{reason.title}</h3>
                     </div>
                   </div>
                 </div>
