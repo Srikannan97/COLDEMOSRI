@@ -82,10 +82,10 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
                   Login
                 </button>
                 <button
-                  onClick={() => window.location.href = 'https://support.poojabharat.com'}
-                  className="bg-baltic-600 hover:bg-baltic-700 text-navy-900 px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
+                  onClick={() => window.location.href = '/register'}
+                  className="bg-baltic-600 hover:bg-baltic-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
                 >
-                  Marketing Portal
+                  Get Started
                 </button>
               </>
             )}

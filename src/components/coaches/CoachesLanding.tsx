@@ -33,6 +33,12 @@ const CoachesLanding: React.FC = () => {
                 Therapy Portal
               </button>
               <button
+                onClick={() => window.location.href = 'https://support.poojabharat.com'}
+                className="text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium"
+              >
+                Marketing Portal
+              </button>
+              <button
                 onClick={() => navigate('/coach/login')}
                 className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors duration-200 font-medium"
               >
