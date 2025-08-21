@@ -62,9 +62,6 @@ const SpiritualDataCollection: React.FC = () => {
     timeZone: '',
     coordinates: { lat: '', lng: '' },
     birthCertificateAccuracy: false,
-    timeAccuracy: '',
-    interests: [] as string[],
-    previousExperience: '',
     astrologyQuestions: {
       previousReadings: '',
       specificInterests: '',
@@ -79,6 +76,9 @@ const SpiritualDataCollection: React.FC = () => {
     currentName: '',
     nicknameUsed: '',
     calculatedNumbers: null as any,
+    interests: [] as string[],
+    lifeEvents: '',
+    relationshipChallenges: '',
     numerologyQuestions: {
       nameChanges: '',
       significantNumbers: '',
@@ -800,90 +800,6 @@ const SpiritualDataCollection: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Enhanced Astrology Questions */}
-                <div className="space-y-6">
-                  <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-4 border border-amber-200 dark:border-amber-800">
-                    <h4 className="font-semibold text-amber-900 dark:text-amber-300 mb-2">For Accurate Analysis</h4>
-                    <p className="text-amber-800 dark:text-amber-200 text-sm">
-                      Vedic astrology requires precise birth information. If you don't have exact time, 
-                      we can still provide valuable insights with approximate timing.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      How accurate is your birth time?
-                    </label>
-                    <select
-                      value={astrologyData.timeAccuracy || ''}
-                      onChange={(e) => setAstrologyData(prev => ({ ...prev, timeAccuracy: e.target.value }))}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
-                    >
-                      <option value="">Select accuracy level</option>
-                      <option value="exact">Exact time from birth certificate</option>
-                      <option value="approximate">Approximate time (within 30 minutes)</option>
-                      <option value="rough">Rough estimate (within 2 hours)</option>
-                      <option value="unknown">Unknown - use sun sign only</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      What draws you to Vedic astrology for relationships?
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        'Compatibility analysis',
-                        'Relationship timing',
-                        'Personality insights',
-                        'Spiritual connection',
-                        'Life path guidance',
-                        'Cultural tradition'
-                      ].map((interest) => (
-                        <label key={interest} className="flex items-center">
-                          <input
-                            type="checkbox"
-                            checked={astrologyData.interests?.includes(interest) || false}
-                            onChange={(e) => {
-                              const interests = astrologyData.interests || [];
-                              if (e.target.checked) {
-                                setAstrologyData(prev => ({
-                                  ...prev,
-                                  interests: [...interests, interest]
-                                }));
-                              } else {
-                                setAstrologyData(prev => ({
-                                  ...prev,
-                                  interests: interests.filter(i => i !== interest)
-                                }));
-                              }
-                            }}
-                            className="mr-2 rounded"
-                          />
-                          <span className="text-sm text-gray-700 dark:text-gray-300">{interest}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Previous astrology experience?
-                    </label>
-                    <select
-                      value={astrologyData.previousExperience || ''}
-                      onChange={(e) => setAstrologyData(prev => ({ ...prev, previousExperience: e.target.value }))}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
-                    >
-                      <option value="">Select your experience</option>
-                      <option value="none">No previous experience</option>
-                      <option value="basic">Basic knowledge of astrology</option>
-                      <option value="intermediate">Some astrology consultations</option>
-                      <option value="advanced">Regular astrology practice</option>
-                    </select>
-                  </div>
-                </div>
-
                 {/* Astrology Questions */}
                 <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-800">
                   <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Additional Context</h3>
@@ -1110,6 +1026,74 @@ const SpiritualDataCollection: React.FC = () => {
                         placeholder="e.g., lucky numbers, meaningful dates, recurring numbers..."
                       />
                     </div>
+                  </div>
+                </div>
+
+                {/* Enhanced Numerology Questions */}
+                <div className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      What aspects of numerology interest you most?
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      {[
+                        'Life purpose clarity',
+                        'Relationship compatibility',
+                        'Communication patterns',
+                        'Personal strengths',
+                        'Growth opportunities',
+                        'Life timing guidance'
+                      ].map((aspect) => (
+                        <label key={aspect} className="flex items-center">
+                          <input
+                            type="checkbox"
+                            checked={numerologyData.interests?.includes(aspect) || false}
+                            onChange={(e) => {
+                              const interests = numerologyData.interests || [];
+                              if (e.target.checked) {
+                                setNumerologyData(prev => ({
+                                  ...prev,
+                                  interests: [...interests, aspect]
+                                }));
+                              } else {
+                                setNumerologyData(prev => ({
+                                  ...prev,
+                                  interests: interests.filter(i => i !== aspect)
+                                }));
+                              }
+                            }}
+                            className="mr-2 rounded"
+                          />
+                          <span className="text-sm text-gray-700 dark:text-gray-300">{aspect}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Any significant life events or changes affecting your name/numbers?
+                    </label>
+                    <textarea
+                      value={numerologyData.lifeEvents || ''}
+                      onChange={(e) => setNumerologyData(prev => ({ ...prev, lifeEvents: e.target.value }))}
+                      placeholder="e.g., marriage name change, adoption, spiritual name change, etc."
+                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 resize-none dark:bg-gray-700 dark:text-white"
+                      rows={3}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      What relationship challenges would you like numerology to help address?
+                    </label>
+                    <textarea
+                      value={numerologyData.relationshipChallenges || ''}
+                      onChange={(e) => setNumerologyData(prev => ({ ...prev, relationshipChallenges: e.target.value }))}
+                      placeholder="e.g., Understanding communication differences, finding compatibility, timing decisions..."
+                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 resize-none dark:bg-gray-700 dark:text-white"
+                      rows={3}
+                    />
                   </div>
                 </div>
 
