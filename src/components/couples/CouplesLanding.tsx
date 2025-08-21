@@ -357,7 +357,7 @@ const WhyNowMattersSection = () => {
 
         {/* Breaking Help Stigma */}
         <div className="mb-16">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 border border-gray-200 dark:border-gray-700">
+          <div className="mb-16 max-w-6xl mx-auto">
             <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-8 text-center">
               Breaking the "We Don't Need Help" Myth
             </h3>
@@ -368,13 +368,13 @@ const WhyNowMattersSection = () => {
                     <div className="text-3xl">{benefit.icon}</div>
                     <div>
                       <div className="mb-3">
-                        <h4 className="font-medium text-red-600 dark:text-red-400 mb-1">❌ Myth:</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">"{benefit.myth}"</p>
+                    <p className="text-gray-600 dark:text-gray-400 leading-relaxed mb-4">
+            <div className="grid md:grid-cols-2 gap-8 mb-12 max-w-5xl mx-auto">
                       </div>
                       <div>
-                        <h4 className="font-medium text-green-600 dark:text-green-400 mb-1">✅ Reality:</h4>
+                      <p className="text-sm font-medium text-orange-800 dark:text-orange-300">
                         <p className="text-sm font-medium text-gray-900 dark:text-white">"{benefit.reality}"</p>
-                      </div>
+                      <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">{reason.title}</h3>
                     </div>
                   </div>
                 </div>
