@@ -74,6 +74,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       console.log('Loading user profile for:', authUser.email);
       setLoading(true);
+      
+      console.log('Step 1: Getting profile from database...');
 
       // Get user profile from user_profiles table
       const { data: profile, error } = await supabase
@@ -82,29 +84,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .eq('id', authUser.id)
         .single();
 
+      console.log('Step 2: Profile query result:', { profile, error });
+      
       if (error && error.code !== 'PGRST116') {
         console.error('Error loading profile:', error);
-        throw error;
+        console.log('Step 3: Non-critical error, continuing with user creation...');
       }
 
       // If no profile exists, create one (for existing users)
       if (!profile) {
         console.log('No profile found, creating one...');
+        console.log('Step 4: Creating new profile with role calculation...');
         const role = getUserRole(authUser.email || '');
-        const newProfile = await createUserProfile(authUser, {
-          firstName: authUser.user_metadata?.firstName || '',
-          lastName: authUser.user_metadata?.lastName || ''
-        });
+        console.log('Step 5: Calculated role:', role);
         
-        console.log('Created new profile:', newProfile);
-        setUser({
-          id: authUser.id,
-          email: authUser.email || '',
-          role: role,
-          profile: newProfile
-        });
+        try {
+          const newProfile = await createUserProfile(authUser, {
+            firstName: authUser.user_metadata?.firstName || '',
+            lastName: authUser.user_metadata?.lastName || ''
+          });
+          console.log('Step 6: Created new profile:', newProfile);
+          
+          setUser({
+            id: authUser.id,
+            email: authUser.email || '',
+            role: role,
+            profile: newProfile
+          });
+        } catch (profileError) {
+          console.error('Step 6 ERROR: Failed to create profile:', profileError);
+          // Fallback: Set user without server profile
+          console.log('Step 7: Using fallback profile creation...');
+          setUser({
+            id: authUser.id,
+            email: authUser.email || '',
+            role: role,
+            profile: {
+              id: authUser.id,
+              email: authUser.email || '',
+              role: role,
+              first_name: authUser.user_metadata?.firstName || '',
+              last_name: authUser.user_metadata?.lastName || '',
+              tier: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 'professional' : 'free',
+              tier_limits: {
+                ai_tools: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
+                campaigns: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
+                max_webinars: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 10 : 1,
+                max_customers: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 1000 : 10
+              },
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            }
+          });
+        }
       } else {
-        console.log('Found existing profile:', profile);
+        console.log('Step 4: Found existing profile:', profile);
         setUser({
           id: authUser.id,
           email: authUser.email || '',
@@ -112,32 +146,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           profile: profile
         });
       }
+      
+      console.log('Step FINAL: User state should be set, finishing profile load...');
     } catch (error) {
-      console.error('Failed to load user profile:', error);
-      // Set user anyway if we have auth data
+      console.error('CRITICAL ERROR in loadUserProfile:', error);
+      // Always set user state even if profile operations fail
       const role = getUserRole(authUser.email || '');
-      setUser({
-        id: authUser.id,
-        email: authUser.email || '',
-        role: role,
-        profile: {
+      console.log('FALLBACK: Setting user with basic data, role:', role);
+        
+        setUser({
           id: authUser.id,
           email: authUser.email || '',
           role: role,
-          first_name: authUser.user_metadata?.firstName || '',
-          last_name: authUser.user_metadata?.lastName || '',
-          tier: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 'professional' : 'free',
-          tier_limits: {
-            ai_tools: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
-            campaigns: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
-            max_webinars: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 10 : 1,
-            max_customers: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 1000 : 10
-          },
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        }
-      });
+          profile: {
+            id: authUser.id,
+            email: authUser.email || '',
+            role: role,
+            first_name: authUser.user_metadata?.firstName || '',
+            last_name: authUser.user_metadata?.lastName || '',
+            tier: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 'professional' : 'free',
+            tier_limits: {
+              ai_tools: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
+              campaigns: isCoach(authUser.email || '') || isAdmin(authUser.email || ''),
+              max_webinars: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 10 : 1,
+              max_customers: isCoach(authUser.email || '') || isAdmin(authUser.email || '') ? 1000 : 10
+            },
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }
+        });
     } finally {
+      console.log('FINAL STEP: Setting loading to false');
       setLoading(false);
     }
   };

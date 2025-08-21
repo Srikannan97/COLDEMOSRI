@@ -37,9 +37,17 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
       await signIn(formData.email, formData.password);
       console.log('Login successful, waiting for auth state update...');
       
-      // Wait a moment for auth state to update, then call onLogin
-      setTimeout(() => {
-        console.log('Calling onLogin callback');
+      // Call onLogin callback immediately - navigation will be handled by parent component
+      console.log('Calling onLogin callback');
+      onLogin();
+      
+    } catch (err: any) {
+      console.error('Login error:', err);
+      setError(err.message || 'Login failed. Please check your email and password.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
         onLogin();
       }, 1000);
       

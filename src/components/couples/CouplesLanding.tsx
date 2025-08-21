@@ -45,25 +45,25 @@ const CouplesLanding: React.FC = () => {
     setShowAuthModal(false);
     console.log('Auth success callback triggered');
     
-    // Wait a moment for auth state to update, then check user role and navigate
-    setTimeout(() => {
-      console.log('Checking auth state after successful login...');
-      
-      // Check if we have user context now
-      if (user) {
-        console.log('User found after login:', user.role);
+    // Navigation will be handled by the useEffect that watches for user changes
+    console.log('Auth modal closed, waiting for user state update...');
+  };
+  
+  // Add useEffect to handle navigation after user state changes
+  React.useEffect(() => {
+    if (user && showAuthModal === false) {
+      console.log('User state updated after auth, navigating based on role:', user.role);
+      setTimeout(() => {
         if (user.role === 'coach' || user.role === 'admin') {
-          console.log('Navigating to coach dashboard');
+          console.log('Navigating coach to dashboard');
           navigate('/coach/dashboard');
         } else {
-          console.log('Navigating to couple dashboard');
+          console.log('Navigating couple to dashboard');
           navigate('/dashboard');
         }
-      } else {
-        console.log('No user found yet, reloading page');
-        window.location.reload();
-      }
-    }, 1500);
+      }, 500);
+    }
+  }, [user, showAuthModal, navigate]);
   };
 
   const handleLogout = async () => {
