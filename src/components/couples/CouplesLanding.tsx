@@ -335,8 +335,7 @@ const WhyNowMattersSection = () => {
           <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-8 text-center">
             The Science of Timing: Why NOW is Your Best Opportunity
           </h3>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid md:grid-cols-2 gap-8 mb-12">
               {urgencyReasons.map((reason, index) => (
                 <div key={index} className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-orange-200 dark:border-orange-800 hover:border-orange-300 dark:hover:border-orange-700">
                   <div className="text-center mb-4">
@@ -353,7 +352,6 @@ const WhyNowMattersSection = () => {
                   </div>
                 </div>
               ))}
-            </div>
           </div>
         </div>
 
