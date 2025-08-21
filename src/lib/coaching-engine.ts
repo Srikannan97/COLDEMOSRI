@@ -449,89 +449,101 @@ const generateEnhancedCoachingTasks = async (coupleId: string, planId: string, p
 const generateSpiritualInsightTasks = (spiritualInsights: any) => {
   const tasks = [];
 
+  // Enhanced palmistry task generation
   if (spiritualInsights?.palmistry?.length > 0) {
-    const palmContext = spiritualInsights.additionalContext?.find(c => c.entity_type === 'palmistry_additional');
+    const palmContext = spiritualInsights.contexts?.find(c => c.entity_type === 'palmistry_context');
     let taskDescription = 'Review your palmistry analysis with your partner and discuss how the revealed personality traits show up in your relationship.';
     
-    if (palmContext) {
-      const context = JSON.parse(palmContext.file_url);
-      if (context.relationshipCuriosity) {
-        taskDescription = `Explore your palmistry insights together, focusing on: ${context.relationshipCuriosity}. Discuss how these traits appear in your daily interactions.`;
+    if (palmContext?.parsedData) {
+      if (palmContext.parsedData.relationshipCuriosity) {
+        taskDescription = `Explore your palmistry insights together, focusing specifically on: ${palmContext.parsedData.relationshipCuriosity}. Discuss how these revealed traits appear in your daily interactions and communication patterns.`;
+      }
+      if (palmContext.parsedData.analysisGoals) {
+        taskDescription += ` Use these insights to work toward: ${palmContext.parsedData.analysisGoals}.`;
       }
     }
     
     tasks.push({
-      title: 'Explore Palmistry Insights Together',
+      title: 'Apply Palmistry Personality Insights',
       description: taskDescription,
-      duration: 30,
+      duration: 35,
       priority: 'medium',
       type: 'reflection',
       daysFromNow: 3
     });
   }
 
+  // Enhanced astrology task generation
   if (spiritualInsights?.astrology?.length > 0) {
-    const astroContext = spiritualInsights.additionalContext?.find(c => c.entity_type === 'astrology_additional');
+    const astroContext = spiritualInsights.contexts?.find(c => c.entity_type === 'astrology_context');
     let taskDescription = 'Explore your Vedic astrology compatibility results and discuss how planetary influences might affect your relationship timing and dynamics.';
     
-    if (astroContext) {
-      const context = JSON.parse(astroContext.file_url);
-      if (context.interests?.includes('Relationship timing')) {
-        taskDescription = 'Review your astrological timing analysis together and plan important relationship decisions during favorable periods.';
-      } else if (context.interests?.includes('Compatibility analysis')) {
-        taskDescription = 'Explore your compatibility analysis in detail and discuss how to leverage your astrological strengths.';
+    if (astroContext?.parsedData) {
+      if (astroContext.parsedData.astrologyInterests?.includes('Relationship timing')) {
+        taskDescription = 'Review your astrological timing analysis together and plan important relationship decisions during your most favorable planetary periods.';
+      } else if (astroContext.parsedData.astrologyInterests?.includes('Compatibility analysis')) {
+        taskDescription = 'Explore your detailed compatibility analysis and discuss how to leverage your astrological strengths while addressing challenging aspects.';
+      }
+      if (astroContext.parsedData.relationshipQuestions) {
+        taskDescription += ` Focus particularly on: ${astroContext.parsedData.relationshipQuestions}.`;
       }
     }
     
     tasks.push({
-      title: 'Astrology Compatibility Discussion',
+      title: 'Integrate Astrological Relationship Guidance',
       description: taskDescription,
-      duration: 45,
+      duration: 50,
       priority: 'medium',
       type: 'reflection',
       daysFromNow: 5
     });
   }
 
+  // Enhanced numerology task generation
   if (spiritualInsights?.numerology?.length > 0) {
-    const numContext = spiritualInsights.additionalContext?.find(c => c.entity_type === 'numerology_additional');
+    const numContext = spiritualInsights.contexts?.find(c => c.entity_type === 'numerology_context');
     let taskDescription = 'Discuss how your Life Path numbers complement each other and create a plan for supporting each other\'s life purposes.';
     
-    if (numContext) {
-      const context = JSON.parse(numContext.file_url);
-      if (context.relationshipChallenges) {
-        taskDescription = `Use your numerology insights to address: ${context.relationshipChallenges}. Create specific strategies based on your Life Path compatibility.`;
+    if (numContext?.parsedData) {
+      if (numContext.parsedData.relationshipChallenges) {
+        taskDescription = `Use your comprehensive numerology insights to specifically address: ${numContext.parsedData.relationshipChallenges}. Create targeted strategies based on your Life Path, Expression, and Soul Urge number compatibility.`;
+      }
+      if (numContext.parsedData.specificNumbers) {
+        taskDescription += ` Pay special attention to: ${numContext.parsedData.specificNumbers}.`;
       }
     }
     
     tasks.push({
-      title: 'Life Path Number Integration',
+      title: 'Apply Complete Numerology Analysis',
       description: taskDescription,
-      duration: 25,
+      duration: 40,
       priority: 'medium',
       type: 'reflection',
       daysFromNow: 7
     });
   }
 
+  // Enhanced handwriting task generation
   if (spiritualInsights?.handwriting?.length > 0) {
     const handwritingData = spiritualInsights.handwriting[0];
-    let taskDescription = 'Review your handwriting analysis insights and practice adapting your communication style to better connect with your partner.';
+    let taskDescription = 'Review your comprehensive handwriting analysis and practice adapting your communication style for optimal relationship connection.';
     
-    if (handwritingData) {
-      const data = JSON.parse(handwritingData.file_url);
-      if (data.analysisGoals) {
-        taskDescription = `Apply your handwriting insights to improve: ${data.analysisGoals}. Practice conscious communication adaptations based on your analysis.`;
+    if (handwritingData?.parsedData) {
+      if (handwritingData.parsedData.goals?.relationship) {
+        taskDescription = `Focus your handwriting insights on improving: ${handwritingData.parsedData.goals.relationship}. Practice conscious communication adaptations based on your detailed graphological analysis.`;
       }
-      if (data.conflictWritingStyle) {
-        taskDescription += ` Pay special attention to your ${data.conflictWritingStyle} conflict style and how to optimize it.`;
+      if (handwritingData.parsedData.patterns?.conflict) {
+        taskDescription += ` Pay special attention to your ${handwritingData.parsedData.patterns.conflict} conflict communication style and how to optimize it for better relationship outcomes.`;
+      }
+      if (handwritingData.parsedData.goals?.communication) {
+        taskDescription += ` Address specific communication goals: ${handwritingData.parsedData.goals.communication}.`;
       }
     }
     
     tasks.push({
-      title: 'Communication Style Awareness',
+      title: 'Optimize Communication Using Handwriting Insights',
       description: taskDescription,
-      duration: 20,
+      duration: 30,
       priority: 'medium',
       type: 'communication',
       daysFromNow: 10

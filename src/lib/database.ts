@@ -716,6 +716,282 @@ export const saveHandwritingData = async (
   if (error) throw error;
   return data;
 };
+
+// Enhanced Spiritual Data Collection with Comprehensive Context
+export const saveComprehensivePalmistryData = async (
+  coupleId: string,
+  userId: string,
+  palmData: {
+    dominantHand: string;
+    dominantHandReason: string;
+    leftPalmPath?: string;
+    rightPalmPath?: string;
+    notes?: string;
+    personalityInterests: string[];
+    relationshipCuriosity: string;
+    previousExperience: string;
+    analysisGoals: string;
+    specificQuestions: string;
+  }
+) => {
+  // Save base palmistry data
+  const { data: submission, error } = await supabase
+    .from('palmistry_submissions')
+    .insert({
+      couple_id: coupleId,
+      user_id: userId,
+      dominant_hand: palmData.dominantHand,
+      left_palm_path: palmData.leftPalmPath,
+      right_palm_path: palmData.rightPalmPath,
+      notes: palmData.notes
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  // Save comprehensive context data
+  await supabase
+    .from('document_attachments')
+    .insert({
+      user_id: userId,
+      entity_type: 'palmistry_context',
+      entity_id: coupleId,
+      file_name: `palmistry_comprehensive_${userId}.json`,
+      file_url: JSON.stringify({
+        dominantHandReason: palmData.dominantHandReason,
+        personalityInterests: palmData.personalityInterests,
+        relationshipCuriosity: palmData.relationshipCuriosity,
+        previousExperience: palmData.previousExperience,
+        analysisGoals: palmData.analysisGoals,
+        specificQuestions: palmData.specificQuestions,
+        dataCollectedAt: new Date().toISOString()
+      }),
+      description: 'Comprehensive palmistry analysis context and user preferences'
+    });
+
+  return submission;
+};
+
+export const saveComprehensiveAstrologyData = async (
+  coupleId: string,
+  userId: string,
+  astrologyData: {
+    dob: string;
+    tob: string;
+    pob: string;
+    tzOffset: number;
+    birthTimeAccuracy: string;
+    astrologyInterests: string[];
+    previousExperience: string;
+    relationshipQuestions: string;
+    specificInterests: string;
+    lifeEvents: string;
+  }
+) => {
+  // Save base astrology data
+  const { data: birthdata, error } = await supabase
+    .from('astrology_birthdata')
+    .insert({
+      couple_id: coupleId,
+      user_id: userId,
+      dob: astrologyData.dob,
+      tob: astrologyData.tob,
+      pob: astrologyData.pob,
+      tz_offset_minutes: astrologyData.tzOffset
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  // Save comprehensive context
+  await supabase
+    .from('document_attachments')
+    .insert({
+      user_id: userId,
+      entity_type: 'astrology_context',
+      entity_id: coupleId,
+      file_name: `astrology_comprehensive_${userId}.json`,
+      file_url: JSON.stringify({
+        birthTimeAccuracy: astrologyData.birthTimeAccuracy,
+        astrologyInterests: astrologyData.astrologyInterests,
+        previousExperience: astrologyData.previousExperience,
+        relationshipQuestions: astrologyData.relationshipQuestions,
+        specificInterests: astrologyData.specificInterests,
+        lifeEvents: astrologyData.lifeEvents,
+        dataCollectedAt: new Date().toISOString()
+      }),
+      description: 'Comprehensive astrology analysis context and user preferences'
+    });
+
+  return birthdata;
+};
+
+export const saveComprehensiveNumerologyData = async (
+  coupleId: string,
+  userId: string,
+  numerologyData: {
+    dob: string;
+    fullBirthName: string;
+    currentName: string;
+    lifePath: number;
+    expression: number;
+    soulUrge: number;
+    summary: string;
+    nameChangeHistory: string;
+    lifeEvents: string;
+    relationshipChallenges: string;
+    numerologyInterests: string[];
+    previousExperience: string;
+    specificNumbers: string;
+  }
+) => {
+  // Save base numerology data
+  const { data: profile, error } = await supabase
+    .from('numerology_profiles')
+    .insert({
+      couple_id: coupleId,
+      user_id: userId,
+      dob: numerologyData.dob,
+      life_path: numerologyData.lifePath,
+      expression: numerologyData.expression,
+      soul_urge: numerologyData.soulUrge,
+      summary: numerologyData.summary
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  // Save comprehensive context
+  await supabase
+    .from('document_attachments')
+    .insert({
+      user_id: userId,
+      entity_type: 'numerology_context',
+      entity_id: coupleId,
+      file_name: `numerology_comprehensive_${userId}.json`,
+      file_url: JSON.stringify({
+        fullBirthName: numerologyData.fullBirthName,
+        currentName: numerologyData.currentName,
+        nameChangeHistory: numerologyData.nameChangeHistory,
+        lifeEvents: numerologyData.lifeEvents,
+        relationshipChallenges: numerologyData.relationshipChallenges,
+        numerologyInterests: numerologyData.numerologyInterests,
+        previousExperience: numerologyData.previousExperience,
+        specificNumbers: numerologyData.specificNumbers,
+        dataCollectedAt: new Date().toISOString()
+      }),
+      description: 'Comprehensive numerology analysis context and user preferences'
+    });
+
+  return profile;
+};
+
+export const saveComprehensiveHandwritingData = async (
+  coupleId: string,
+  userId: string,
+  handwritingData: {
+    emotionalSample: string;
+    conflictSample: string;
+    futureSample: string;
+    dailySample: string;
+    signatureSample: string;
+    preferredHand: string;
+    writingStyle: string;
+    writingSpeed: string;
+    pressureLevel: string;
+    emotionalPatterns: string[];
+    conflictWritingStyle: string;
+    stressPatterns: string;
+    analysisGoals: string;
+    relationshipFocus: string;
+    communicationChallenges: string;
+    writingExperience: string;
+    specificInterests: string;
+  }
+) => {
+  // Save comprehensive handwriting analysis data
+  const { data, error } = await supabase
+    .from('document_attachments')
+    .insert({
+      user_id: userId,
+      entity_type: 'handwriting_comprehensive',
+      entity_id: coupleId,
+      file_name: `handwriting_comprehensive_${userId}.json`,
+      file_url: JSON.stringify({
+        samples: {
+          emotional: handwritingData.emotionalSample,
+          conflict: handwritingData.conflictSample,
+          future: handwritingData.futureSample,
+          daily: handwritingData.dailySample,
+          signature: handwritingData.signatureSample
+        },
+        writingDetails: {
+          preferredHand: handwritingData.preferredHand,
+          writingStyle: handwritingData.writingStyle,
+          writingSpeed: handwritingData.writingSpeed,
+          pressureLevel: handwritingData.pressureLevel
+        },
+        patterns: {
+          emotional: handwritingData.emotionalPatterns,
+          conflict: handwritingData.conflictWritingStyle,
+          stress: handwritingData.stressPatterns
+        },
+        goals: {
+          analysis: handwritingData.analysisGoals,
+          relationship: handwritingData.relationshipFocus,
+          communication: handwritingData.communicationChallenges
+        },
+        experience: {
+          level: handwritingData.writingExperience,
+          interests: handwritingData.specificInterests
+        },
+        dataCollectedAt: new Date().toISOString()
+      }),
+      description: 'Comprehensive handwriting analysis samples and context for relationship-focused graphology'
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+// Enhanced Analysis Data Retrieval
+export const getComprehensiveSpiritualInsights = async (coupleId: string) => {
+  try {
+    const [palmistry, astrology, numerology, handwriting, contexts] = await Promise.all([
+      supabase.from('palmistry_submissions').select('*').eq('couple_id', coupleId),
+      supabase.from('astrology_birthdata').select('*').eq('couple_id', coupleId),
+      supabase.from('numerology_profiles').select('*').eq('couple_id', coupleId),
+      supabase.from('document_attachments').select('*').eq('entity_id', coupleId).eq('entity_type', 'handwriting_comprehensive'),
+      supabase.from('document_attachments').select('*').eq('entity_id', coupleId).in('entity_type', ['palmistry_context', 'astrology_context', 'numerology_context'])
+    ]);
+
+    // Parse context data
+    const parsedContexts = contexts.data?.map(context => ({
+      ...context,
+      parsedData: JSON.parse(context.file_url)
+    })) || [];
+
+    return {
+      palmistry: palmistry.data || [],
+      astrology: astrology.data || [],
+      numerology: numerology.data || [],
+      handwriting: handwriting.data?.map(hw => ({
+        ...hw,
+        parsedData: JSON.parse(hw.file_url)
+      })) || [],
+      contexts: parsedContexts
+    };
+  } catch (error) {
+    console.warn('Failed to gather comprehensive spiritual insights:', error);
+    return { palmistry: [], astrology: [], numerology: [], handwriting: [], contexts: [] };
+  }
+};
+
 // Progress Tracking
 export const getCoupleProgress = async (coupleId: string) => {
   const { data, error } = await supabase
