@@ -145,7 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setLoading(false);
         
         // Create profile in background (don't await)
-        createProfileInBackground(authUser, role);
+        createProfileInBackground(authUser);
         
         return;
       } else {
@@ -193,48 +193,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Background profile creation - doesn't block UI
-  const createProfileInBackground = async (authUser: User, role: UserRole) => {
+  const createProfileInBackground = async (authUser: User) => {
     try {
-      console.log('BACKGROUND: Creating profile for:', authUser.email);
-      
-      // Try direct database insert first
-      const { data: directProfile, error: directError } = await supabase
-        .from('user_profiles')
-        .insert({
-          id: authUser.id,
-          email: authUser.email || '',
-          role: role,
-          first_name: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
-          last_name: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || '',
-          company_name: authUser.user_metadata?.company_name || '',
-          tier: role === 'coach' || role === 'admin' ? 'professional' : 'free',
-          tier_limits: {
-            ai_tools: role === 'coach' || role === 'admin',
-            campaigns: role === 'coach' || role === 'admin',
-            max_webinars: role === 'coach' || role === 'admin' ? 10 : 1,
-            max_customers: role === 'coach' || role === 'admin' ? 1000 : 10
-          }
-        })
-        .select()
-        .single();
-        
-      if (directError) {
-        console.log('BACKGROUND: Direct profile creation failed:', directError);
-        // Try edge function as fallback
-        try {
-          await createUserProfile(authUser, {
-            firstName: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
-            lastName: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || ''
-          });
-          console.log('BACKGROUND: Edge function profile creation succeeded');
-        } catch (edgeError) {
-          console.log('BACKGROUND: Edge function also failed:', edgeError);
-        }
-      } else {
-        console.log('BACKGROUND: Direct profile creation succeeded:', directProfile);
-      }
+      console.log('BACKGROUND: Creating profile via edge function for:', authUser.email);
+
+      await createUserProfile(authUser, {
+        firstName: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
+        lastName: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || ''
+      });
+
+      console.log('BACKGROUND: Edge function profile creation succeeded');
     } catch (error) {
-      console.log('BACKGROUND: Profile creation completely failed:', error);
+      console.log('BACKGROUND: Profile creation failed:', error);
       // This is fine - user can still use the app with in-memory profile
     }
   };
