@@ -23,6 +23,7 @@ import MonitoringDashboard from './couples/MonitoringDashboard';
 import ActionDashboard from './couples/ActionDashboard';
 import * as database from '../lib/database';
 import PairCodeSetup from './couples/PairCodeSetup';
+import { Copy } from 'lucide-react';
 
 const CouplesDashboard: React.FC = () => {
   const navigate = useNavigate();

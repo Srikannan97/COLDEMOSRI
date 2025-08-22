@@ -232,6 +232,8 @@ export const completeSubmission = async (submissionId: string) => {
 
 // Consent Management
 export const saveConsents = async (coupleId: string, userId: string, consents: Partial<Consents>) => {
+  console.log('Saving consents:', { coupleId, userId, consents });
+  
   const { data, error } = await supabase
     .from('consents')
     .upsert({
@@ -244,7 +246,12 @@ export const saveConsents = async (coupleId: string, userId: string, consents: P
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    console.error('Failed to save consents:', error);
+    throw error;
+  }
+  
+  console.log('Consents saved successfully:', data);
   return data;
 };
 
