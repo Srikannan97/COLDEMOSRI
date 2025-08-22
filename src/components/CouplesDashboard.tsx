@@ -64,7 +64,7 @@ const CouplesDashboard: React.FC = () => {
           )
         `)
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
       if (error) {
         if (error.code === '42P17') {
@@ -75,7 +75,8 @@ const CouplesDashboard: React.FC = () => {
       }
 
       if (!member) {
-        setError('No couple membership found. Please register or join a couple first.');
+        // User is not part of any couple yet, redirect to registration
+        navigate('/register');
         return;
       }
       setCoupleData(member.couples);
