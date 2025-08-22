@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { 
+import {
   Heart, 
   Users, 
   Target, 
@@ -22,6 +22,7 @@ import {
 import MonitoringDashboard from './couples/MonitoringDashboard';
 import ActionDashboard from './couples/ActionDashboard';
 import * as database from '../lib/database';
+import PairCodeSetup from './couples/PairCodeSetup';
 
 const CouplesDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ const CouplesDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState('monitoring');
   const [coupleData, setCoupleData] = useState<any>(null);
   const [partnerLabel, setPartnerLabel] = useState<'A' | 'B'>('A');
+  const [members, setMembers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -60,6 +62,22 @@ const CouplesDashboard: React.FC = () => {
 
       setCoupleData(member.couples);
       setPartnerLabel(member.label);
+
+      const coupleId = member.couples.id;
+      const membersList = await database.getCoupleMembers(coupleId);
+      setMembers(membersList);
+      const assessmentsList = await database.getAssessmentsForCouple(coupleId);
+
+      const bothPartners = membersList.length === 2;
+      const bothCompleted =
+        bothPartners &&
+        membersList.every(m =>
+          assessmentsList.some(a => a.user_id === m.user_id && a.status === 'complete')
+        );
+
+      if (bothPartners && !bothCompleted) {
+        setActiveTab('assessment');
+      }
     } catch (error) {
       console.error('Failed to load couple data:', error);
     } finally {
@@ -96,6 +114,10 @@ const CouplesDashboard: React.FC = () => {
         </div>
       </div>
     );
+  }
+
+  if (members.length === 1 && coupleData) {
+    return <PairCodeSetup pairCode={coupleData.pair_code} />;
   }
 
   return (
