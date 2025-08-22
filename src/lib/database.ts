@@ -118,70 +118,74 @@ export const getCoupleMembers = async (coupleId: string) => {
 
 // Assessment System
 export const getActiveAssessment = async () => {
-  try {
-    const { data, error } = await supabase
-      .from('assessments')
-      .select(`
+  const { data, error } = await supabase
+    .from('assessments')
+    .select(`
+      *,
+      questions (
         *,
-        questions (
-          *,
-          question_options (*)
-        )
-      `)
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
-      .limit(1)
+        question_options (*)
+      )
+    `)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const createSubmission = async (assessmentId: string, userId: string) => {
+  try {
+    // Check if submission already exists
+    const { data: existing, error: existingError } = await supabase
+      .from('submissions')
+      .select('*')
+      .eq('assessment_id', assessmentId)
+      .eq('user_id', userId)
+      .single();
+
+    if (existingError && existingError.code !== 'PGRST116') {
+      console.error('Error checking existing submission:', existingError);
+      
+      // Handle the infinite recursion policy error
+      if (existingError.code === '42P17' && existingError.message?.includes('infinite recursion')) {
+        throw new Error('Database policy error: The couple_members table has recursive policies. Please contact support.');
+      }
+      
+      throw existingError;
+    }
+    
+    if (existing) {
+      return existing;
+    }
+
+    const { data, error } = await supabase
+      .from('submissions')
+      .insert({
+        assessment_id: assessmentId,
+        user_id: userId,
+        status: 'in_progress'
+      })
+      .select()
       .single();
 
     if (error) {
-      console.error('Assessment loading error:', error);
+      console.error('Error creating submission:', error);
       
-      // Handle infinite recursion policy error specifically
+      // Handle policy errors
       if (error.code === '42P17' && error.message?.includes('infinite recursion')) {
-        throw new Error('Database policy configuration error. The couple_members table has a recursive policy that needs to be fixed by an administrator.');
-      }
-      
-      // Handle missing table errors
-      if (error.code === '42P01') {
-        throw new Error('Assessment tables not found. Please contact support to set up the database schema.');
+        throw new Error('Database policy error: Cannot create submission due to recursive policies. Please contact support.');
       }
       
       throw error;
     }
     return data;
   } catch (error) {
-    console.error('Failed to get active assessment:', error);
+    console.error('Failed to create submission:', error);
     throw error;
   }
-};
-
-export const createSubmission = async (assessmentId: string, userId: string) => {
-  // Check if submission already exists
-  const { data: existing, error: existingError } = await supabase
-    .from('submissions')
-    .select('*')
-    .eq('assessment_id', assessmentId)
-    .eq('user_id', userId)
-    .single();
-
-  if (existingError && existingError.code !== 'PGRST116') throw existingError;
-  
-  if (existing) {
-    return existing;
-  }
-
-  const { data, error } = await supabase
-    .from('submissions')
-    .insert({
-      assessment_id: assessmentId,
-      user_id: userId,
-      status: 'in_progress'
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
 };
 
 export const saveResponse = async (
