@@ -64,6 +64,9 @@ Deno.serve(async (req: Request) => {
     let result;
 
     switch (operation) {
+      case 'create_user_profile':
+        result = await createUserProfile(data, user);
+        break;
       case 'create_couple_with_profiles':
         result = await createCoupleWithProfiles(data, user);
         break;
@@ -105,6 +108,99 @@ Deno.serve(async (req: Request) => {
 // ========================================
 // THERAPY PORTAL OPERATIONS
 // ========================================
+
+async function createUserProfile(data: any, user: any) {
+  if (!user) throw new Error('Authentication required');
+
+  // Safely extract user data
+  let userData = {};
+  if (data && typeof data === 'object') {
+    userData = data.userData || data;
+  }
+
+  console.log('Edge function - Creating user profile:', {
+    userId: user.id,
+    userEmail: user.email,
+    userData
+  });
+
+  try {
+    // Determine user role
+    const userIsCoach = ['poojaset@gmail.com', 'bharat.consultant@gmail.com', 'bharat.sethi@westernsydney.edu.au'].includes(user.email);
+    const userIsAdmin = user.email === 'support@poojabharat.com';
+
+    let role: string;
+    if (userIsAdmin) role = 'admin';
+    else if (userIsCoach) role = 'coach';
+    else role = 'couple_creator';
+
+    // Check if profile already exists
+    const { data: existingProfile } = await supabaseAdmin
+      .from('user_profiles')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+
+    let profile = existingProfile;
+
+    if (!existingProfile) {
+      const { data: newProfile, error: profileError } = await supabaseAdmin
+        .from('user_profiles')
+        .insert({
+          id: user.id,
+          email: user.email,
+          role: role,
+          first_name: userData.firstName,
+          last_name: userData.lastName,
+          tier: userIsCoach || userIsAdmin ? 'professional' : 'free',
+          tier_limits: {
+            ai_tools: userIsCoach || userIsAdmin,
+            campaigns: userIsCoach || userIsAdmin,
+            max_webinars: userIsCoach || userIsAdmin ? 10 : 1,
+            max_customers: userIsCoach || userIsAdmin ? 1000 : 10
+          }
+        })
+        .select()
+        .single();
+
+      if (profileError) {
+        console.error('Edge function - Profile creation error:', profileError);
+        throw profileError;
+      }
+
+      profile = newProfile;
+    } else {
+      console.log('Edge function - Profile already exists:', profile.id);
+    }
+
+    // Ensure app_users entry exists
+    const { data: existingAppUser } = await supabaseAdmin
+      .from('app_users')
+      .select('user_id')
+      .eq('user_id', user.id)
+      .single();
+
+    if (!existingAppUser) {
+      const { error: appUserError } = await supabaseAdmin
+        .from('app_users')
+        .insert({
+          user_id: user.id,
+          full_name: `${userData.firstName} ${userData.lastName}`,
+          role: userIsAdmin ? 'admin' : userIsCoach ? 'coach' : 'partner'
+        });
+
+      if (appUserError) {
+        console.error('Edge function - App user creation error:', appUserError);
+        throw appUserError;
+      }
+    }
+
+    return { profile };
+  } catch (error) {
+    console.error('Failed to create user profile:', error);
+    throw error;
+  }
+}
 
 async function createCoupleWithProfiles(data: any, user: any) {
   if (!user) throw new Error('Authentication required');
