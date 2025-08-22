@@ -15,6 +15,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
   const [error, setError] = useState<string | null>(null);
   const [generatedCode, setGeneratedCode] = useState('');
   const [copied, setCopied] = useState(false);
+  const [coupleData, setCoupleData] = useState<any>(null);
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -78,13 +79,10 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
       // Show the generated pair code
       setGeneratedCode(result.pairCode);
+      setCoupleData(result.couple);
 
       console.log('Registration successful, scheduling redirect...');
-      // Auto-redirect after showing the code for 3 seconds
-      setTimeout(() => {
-        console.log('Redirecting to consent management...');
-        navigate(`/consents?couple=${result.couple.id}&label=A`);
-      }, 2000);
+      // Don't auto-redirect - let user copy code and continue manually
 
     } catch (error: any) {
       console.error('Registration failed:', error);
@@ -289,19 +287,12 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                 </p>
               </div>
               
-              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                <div className="space-y-4">
-                  <p className="text-sm text-blue-800">
-                    ✅ Account created successfully! You can now continue to setup.
-                  </p>
-                  <button
-                    onClick={() => navigate(`/consents?couple=mock-couple-id&label=A`)}
-                    className="w-full bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
-                  >
-                    Continue to Setup
-                  </button>
-                </div>
-              </div>
+              <button
+                onClick={() => navigate(`/consents?couple=${coupleData?.id || 'mock-couple-id'}&label=A`)}
+                className="w-full bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-xl font-semibold transition-colors duration-200"
+              >
+                Continue to Setup
+              </button>
             </div>
           ) : (
             <form onSubmit={handleCreateCouple} className="space-y-4">
