@@ -61,10 +61,29 @@ export const callTherapyOperation = async (operation: string, data: any) => {
 
 // User Profile Management
 export const createUserProfile = async (authUser: any, userData: any = {}) => {
-  // Use server-side operation for user profile creation
-  return await callTherapyOperation('create_user_profile', {
-    userData
-  });
+  // Use server-side operation with retry mechanism for auth token issues
+  const maxRetries = 3;
+  const retryDelay = 1000; // 1 second
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await callTherapyOperation('create_user_profile', {
+        userData
+      });
+    } catch (error: any) {
+      console.log(`Profile creation attempt ${attempt}/${maxRetries}:`, error.message);
+      
+      // Retry only on authorization errors
+      if (error.message?.includes('Unauthorized') && attempt < maxRetries) {
+        console.log(`Retrying in ${retryDelay}ms...`);
+        await new Promise(resolve => setTimeout(resolve, retryDelay));
+        continue;
+      }
+      
+      // If it's not an auth error or we've exhausted retries, throw the error
+      throw error;
+    }
+  }
 };
 
 // Couple Management
