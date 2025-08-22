@@ -33,6 +33,7 @@ const CouplesDashboard: React.FC = () => {
   const [partnerLabel, setPartnerLabel] = useState<'A' | 'B'>('A');
   const [members, setMembers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -43,6 +44,7 @@ const CouplesDashboard: React.FC = () => {
   const loadCoupleData = async () => {
     if (!user) return;
 
+    setError(null);
     try {
       // Get couple information for current user
       const { data: member, error } = await database.supabase
@@ -59,8 +61,18 @@ const CouplesDashboard: React.FC = () => {
         .eq('user_id', user.id)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        if (error.code === '42P17') {
+          setError('Database configuration error: Infinite recursion in policies. Please contact support.');
+          return;
+        }
+        throw error;
+      }
 
+      if (!member) {
+        setError('No couple membership found. Please register or join a couple first.');
+        return;
+      }
       setCoupleData(member.couples);
       setPartnerLabel(member.label);
 
@@ -81,6 +93,7 @@ const CouplesDashboard: React.FC = () => {
       }
     } catch (error) {
       console.error('Failed to load couple data:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load couple data');
     } finally {
       setIsLoading(false);
     }
@@ -117,6 +130,39 @@ const CouplesDashboard: React.FC = () => {
     );
   }
 
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-6">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="h-8 w-8 text-red-600" />
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+            Unable to Load Dashboard
+          </h3>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">{error}</p>
+          <div className="space-y-3">
+            <button
+              onClick={() => {
+                setError(null);
+                setIsLoading(true);
+                loadCoupleData();
+              }}
+              className="w-full bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+            >
+              Try Again
+            </button>
+            <button
+              onClick={handleLogout}
+              className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors"
+            >
+              Logout & Return Home
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (members.length === 1 && coupleData) {
     return <PairCodeSetup pairCode={coupleData.pair_code} />;
   }
@@ -211,8 +257,35 @@ const CouplesDashboard: React.FC = () => {
 
           {/* Main Content */}
           <div className="lg:col-span-3">
-            {/* Show pair code for sharing */}
-            {pairCodeToShare && members.length === 1 && <PairCodeDisplay />}
+            {/* Show pair code for sharing when only one partner has joined */}
+            {coupleData?.pair_code && members.length === 1 && (
+              <div className="bg-gradient-to-r from-teal-50 to-blue-50 dark:from-teal-900/20 dark:to-blue-900/20 rounded-2xl p-6 mb-6 border border-teal-200 dark:border-teal-800">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                      Waiting for Your Partner
+                    </h3>
+                    <p className="text-gray-600 dark:text-gray-400 text-sm">
+                      Share this code with your partner to connect your accounts
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="bg-white dark:bg-gray-800 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700">
+                      <code className="text-xl font-bold text-teal-600 tracking-wider">
+                        {coupleData.pair_code}
+                      </code>
+                    </div>
+                    <button
+                      onClick={() => navigator.clipboard.writeText(coupleData.pair_code)}
+                      className="p-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors"
+                      title="Copy pair code"
+                    >
+                      <Copy className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             
             {activeTab === 'monitoring' && coupleData && (
               <MonitoringDashboard coupleId={coupleData.id} partnerLabel={partnerLabel} />

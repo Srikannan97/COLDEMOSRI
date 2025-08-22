@@ -99,21 +99,31 @@ export const addCoupleCreator = async (coupleId: string, userId: string) => {
 };
 
 export const getCoupleMembers = async (coupleId: string) => {
-  const { data, error } = await supabase
-    .from('couple_members')
-    .select(`
-      *,
-      user_profiles (
-        id,
-        first_name,
-        last_name,
-        email
-      )
-    `)
-    .eq('couple_id', coupleId);
+  try {
+    const { data, error } = await supabase
+      .from('couple_members')
+      .select(`
+        *,
+        user_profiles (
+          id,
+          first_name,
+          last_name,
+          email
+        )
+      `)
+      .eq('couple_id', coupleId);
 
-  if (error) throw error;
-  return data;
+    if (error) {
+      if (error.code === '42P17') {
+        throw new Error('Database configuration error: Infinite recursion in policies. Please contact support.');
+      }
+      throw error;
+    }
+    return data || [];
+  } catch (error) {
+    console.error('Failed to get couple members:', error);
+    throw error;
+  }
 };
 
 // Assessment System
