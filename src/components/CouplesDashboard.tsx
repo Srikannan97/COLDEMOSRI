@@ -210,6 +210,9 @@ const CouplesDashboard: React.FC = () => {
 
           {/* Main Content */}
           <div className="lg:col-span-3">
+            {/* Show pair code for sharing */}
+            {pairCodeToShare && members.length === 1 && <PairCodeDisplay />}
+            
             {activeTab === 'monitoring' && coupleData && (
               <MonitoringDashboard coupleId={coupleData.id} partnerLabel={partnerLabel} />
             )}

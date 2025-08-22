@@ -290,9 +290,17 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
               </div>
               
               <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                <p className="text-sm text-blue-800">
-                  ✅ Account created successfully! Redirecting to setup in 3 seconds...
-                </p>
+                <div className="space-y-4">
+                  <p className="text-sm text-blue-800">
+                    ✅ Account created successfully! You can now continue to setup.
+                  </p>
+                  <button
+                    onClick={() => navigate(`/consents?couple=mock-couple-id&label=A`)}
+                    className="w-full bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
+                  >
+                    Continue to Setup
+                  </button>
+                </div>
               </div>
             </div>
           ) : (

@@ -32,26 +32,60 @@ const AssessmentModule: React.FC = () => {
 
     try {
       setIsLoading(true);
-      const assessmentData = await database.getActiveAssessment();
+      
+      let assessmentData;
+      try {
+        assessmentData = await database.getActiveAssessment();
+      } catch (assessmentError: any) {
+        console.error('Failed to load assessment from database:', assessmentError);
+        
+        // If it's the infinite recursion error, show user-friendly message
+        if (assessmentError.message?.includes('infinite recursion')) {
+          setError('Database configuration issue detected. Please contact support to resolve table policies.');
+          return;
+        }
+        
+        // For other errors, show generic message
+        setError('Unable to load assessment. Please try again or contact support.');
+        return;
+      }
+      
       setAssessment(assessmentData);
 
       // Create or get existing submission
-      const submissionData = await database.createSubmission(assessmentData.id, user.id);
+      let submissionData;
+      try {
+        submissionData = await database.createSubmission(assessmentData.id, user.id);
+      } catch (submissionError: any) {
+        console.error('Failed to create submission:', submissionError);
+        setError('Unable to start assessment. Database configuration issue. Please contact support.');
+        return;
+      }
+      
       setSubmission(submissionData);
 
       // Load existing responses if any
-      const { data: existingResponses, error: responsesError } = await database.supabase
-        .from('responses')
-        .select('question_id, value_numeric, value_text')
-        .eq('submission_id', submissionData.id);
+      try {
+        const { data: existingResponses, error: responsesError } = await database.supabase
+          .from('responses')
+          .select('question_id, value_numeric, value_text')
+          .eq('submission_id', submissionData.id);
 
-      if (responsesError) throw responsesError;
+        if (responsesError) {
+          console.warn('Could not load existing responses:', responsesError);
+          // Continue without existing responses - start fresh
+        } else {
+          const responseMap: Record<string, number | string> = {};
+          existingResponses?.forEach(response => {
+            responseMap[response.question_id] = response.value_numeric ?? response.value_text ?? '';
+          });
+          setResponses(responseMap);
+        }
+      } catch (responseError) {
+        console.warn('Failed to load existing responses, starting fresh:', responseError);
+        // Continue with empty responses
+      }
 
-      const responseMap: Record<string, number | string> = {};
-      existingResponses?.forEach(response => {
-        responseMap[response.question_id] = response.value_numeric ?? response.value_text ?? '';
-      });
-      setResponses(responseMap);
 
     } catch (error: any) {
       console.error('Failed to load assessment:', error);

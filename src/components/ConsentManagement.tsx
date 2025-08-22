@@ -34,7 +34,16 @@ const ConsentManagement: React.FC = () => {
     if (!user || !coupleId) return;
 
     try {
-      const existingConsents = await database.getConsents(coupleId, user.id);
+      let existingConsents;
+      try {
+        existingConsents = await database.getConsents(coupleId, user.id);
+      } catch (dbError) {
+        console.warn('Could not load consents from database, checking localStorage');
+        // Fallback to localStorage if database table doesn't exist
+        const localConsents = localStorage.getItem(`consents_${coupleId}_${user.id}`);
+        existingConsents = localConsents ? JSON.parse(localConsents) : null;
+      }
+      
       if (existingConsents) {
         setConsents({
           share_with_partner: existingConsents.share_with_partner,

@@ -118,22 +118,41 @@ export const getCoupleMembers = async (coupleId: string) => {
 
 // Assessment System
 export const getActiveAssessment = async () => {
-  const { data, error } = await supabase
-    .from('assessments')
-    .select(`
-      *,
-      questions (
+  try {
+    const { data, error } = await supabase
+      .from('assessments')
+      .select(`
         *,
-        question_options (*)
-      )
-    `)
-    .eq('is_active', true)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .single();
+        questions (
+          *,
+          question_options (*)
+        )
+      `)
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
 
-  if (error) throw error;
-  return data;
+    if (error) {
+      console.error('Assessment loading error:', error);
+      
+      // Handle infinite recursion policy error specifically
+      if (error.code === '42P17' && error.message?.includes('infinite recursion')) {
+        throw new Error('Database policy configuration error. The couple_members table has a recursive policy that needs to be fixed by an administrator.');
+      }
+      
+      // Handle missing table errors
+      if (error.code === '42P01') {
+        throw new Error('Assessment tables not found. Please contact support to set up the database schema.');
+      }
+      
+      throw error;
+    }
+    return data;
+  } catch (error) {
+    console.error('Failed to get active assessment:', error);
+    throw error;
+  }
 };
 
 export const createSubmission = async (assessmentId: string, userId: string) => {
