@@ -25,11 +25,16 @@ import type {
 export { supabase };
 
 // Server-side operations client
-export const callTherapyOperation = async (operation: string, data: any) => {
+export const callTherapyOperation = async (operation: string, data: any, accessToken?: string) => {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
+    let token = accessToken;
     
-    if (!session?.access_token) {
+    if (!token) {
+      const { data: { session } } = await supabase.auth.getSession();
+      token = session?.access_token;
+    }
+    
+    if (!token) {
       throw new Error('Authentication required');
     }
 
@@ -37,12 +42,12 @@ export const callTherapyOperation = async (operation: string, data: any) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${session.access_token}`,
+        'Authorization': `Bearer ${token}`,
       },
       body: JSON.stringify({
         operation,
         data,
-        userToken: session.access_token
+        userToken: token
       }),
     });
 
@@ -60,7 +65,7 @@ export const callTherapyOperation = async (operation: string, data: any) => {
 };
 
 // User Profile Management
-export const createUserProfile = async (authUser: any, userData: any = {}) => {
+export const createUserProfile = async (authUser: any, userData: any = {}, accessToken?: string) => {
   // Use server-side operation with retry mechanism for auth token issues
   const maxRetries = 3;
   const retryDelay = 1000; // 1 second
@@ -69,7 +74,7 @@ export const createUserProfile = async (authUser: any, userData: any = {}) => {
     try {
       return await callTherapyOperation('create_user_profile', {
         userData
-      });
+      }, accessToken);
     } catch (error: any) {
       console.log(`Profile creation attempt ${attempt}/${maxRetries}:`, error.message);
       

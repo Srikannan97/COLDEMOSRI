@@ -60,7 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('Auth state change:', event, session?.user?.email);
       
       if (session?.user) {
-        await loadUserProfile(session.user);
+        await loadUserProfile(session.user, session);
       } else {
         setUser(null);
         setLoading(false);
@@ -70,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => subscription.unsubscribe();
   }, []);
 
-  const loadUserProfile = async (authUser: User) => {
+  const loadUserProfile = async (authUser: User, session?: any) => {
     try {
       console.log('Loading user profile for:', authUser.email);
       setLoading(true);
@@ -145,7 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setLoading(false);
         
         // Create profile in background (don't await)
-        createProfileInBackground(authUser);
+        createProfileInBackground(authUser, session);
         
         return;
       } else {
@@ -192,15 +192,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Background profile creation - doesn't block UI
-  const createProfileInBackground = async (authUser: User) => {
+  // Background profile creation - doesn't block UI  
+  const createProfileInBackground = async (authUser: User, session?: any) => {
     try {
       console.log('BACKGROUND: Creating profile via edge function for:', authUser.email);
 
       await createUserProfile(authUser, {
         firstName: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
         lastName: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || ''
-      });
+      }, session?.access_token);
 
       console.log('BACKGROUND: Edge function profile creation succeeded');
     } catch (error) {
