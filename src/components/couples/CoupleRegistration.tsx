@@ -71,9 +71,14 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
       console.log('Couple created with profiles:', result);
 
+      // Verify response contains expected data
+      if (!result?.pairCode || !result?.couple?.id) {
+        throw new Error('Invalid server response. Please try again.');
+      }
+
       // Show the generated pair code
       setGeneratedCode(result.pairCode);
-      
+
       console.log('Registration successful, scheduling redirect...');
       // Auto-redirect after showing the code for 3 seconds
       setTimeout(() => {
@@ -133,12 +138,21 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       console.log('Partner user created:', authData.user.id);
 
       // Join couple with profiles using server-side operation
-      const result = await database.joinCouple(formData.joinCode.toUpperCase(), authData.user, {
-        firstName: formData.firstName,
-        lastName: formData.lastName
-      });
+      const result = await database.joinCouple(
+        formData.joinCode.toUpperCase(),
+        authData.user,
+        {
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+        }
+      );
 
       console.log('Joined couple with profiles:', result);
+
+      // Verify response contains expected data
+      if (!result?.couple?.id) {
+        throw new Error('Invalid pair code or server response. Please try again.');
+      }
 
       // Redirect to consent management
       navigate(`/consents?couple=${result.couple.id}&label=B`);
