@@ -675,6 +675,31 @@ export const saveHandwritingData = async (
   return data;
 };
 
+// Generic attachment saver (e.g., face photo, handwriting photo)
+export const saveAttachment = async (
+  userId: string,
+  coupleId: string,
+  entityType: string,
+  fileName: string,
+  fileUrl: string,
+  description?: string
+) => {
+  const { data, error } = await supabase
+    .from('document_attachments')
+    .insert({
+      user_id: userId,
+      entity_type: entityType,
+      entity_id: coupleId,
+      file_name: fileName,
+      file_url: fileUrl,
+      description: description || null
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+};
+
 // Enhanced Spiritual Data Collection with Comprehensive Context
 export const saveComprehensivePalmistryData = async (
   coupleId: string,

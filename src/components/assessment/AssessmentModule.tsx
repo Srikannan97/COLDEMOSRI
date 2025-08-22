@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Target, ArrowRight, ArrowLeft, CheckCircle, Loader, Book, Heart } from 'lucide-react';
 import * as database from '../../lib/database';
-import { generateCoachingPlan } from '../../lib/coaching-engine';
+import { callTherapyOperation } from '../../lib/database';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Assessment, Question, Submission, Response } from '../../types/database';
 
@@ -77,8 +77,45 @@ const AssessmentModule: React.FC = () => {
     }
   };
 
+  // Visibility evaluation using question metadata.show_if / hide_if
+  const isQuestionVisible = (q: Question): boolean => {
+    const meta: any = (q as any).metadata || {};
+    const show = meta.show_if;
+    const hide = meta.hide_if;
+    const evalCond = (cond: any): boolean => {
+      if (!cond) return true;
+      const targetId = cond.question_id as string;
+      const op = (cond.operator || '>=').toString();
+      const val = cond.value;
+      const resp = responses[targetId];
+      if (resp === undefined || resp === null) return false; // require an answer first
+      if (typeof resp === 'number' && typeof val === 'number') {
+        switch (op) {
+          case '>=': return resp >= val;
+          case '>': return resp > val;
+          case '<=': return resp <= val;
+          case '<': return resp < val;
+          case '==': return resp === val;
+          case '!=': return resp !== val;
+          default: return false;
+        }
+      }
+      if (typeof resp === 'string') {
+        if (op === 'exists') return (resp as string).trim().length > 0;
+        if (op === '==') return resp === String(val ?? '');
+        if (op === '!=') return resp !== String(val ?? '');
+      }
+      return false;
+    };
+    if (hide && evalCond(hide)) return false;
+    if (show) return evalCond(show);
+    return true;
+  };
+
+  const visibleQuestions = assessment ? assessment.questions.filter(isQuestionVisible) : [];
+
   const handleNext = () => {
-    if (!assessment || currentQuestionIndex >= assessment.questions.length - 1) return;
+    if (!visibleQuestions || currentQuestionIndex >= visibleQuestions.length - 1) return;
     setCurrentQuestionIndex(prev => prev + 1);
   };
 
@@ -108,8 +145,8 @@ const AssessmentModule: React.FC = () => {
       const completedCount = bothCompleted?.filter(s => s.status === 'complete').length || 0;
       
       if (completedCount === 2) {
-        // Both completed - generate coaching plan
-        await generateCoachingPlan(coupleId);
+        // Both completed - generate coaching plan on server
+        await callTherapyOperation('generate_coaching_plan', { coupleId });
       }
       
       navigate('/dashboard');
@@ -164,9 +201,14 @@ const AssessmentModule: React.FC = () => {
 
   if (!assessment || !submission) return null;
 
-  const currentQuestion = assessment.questions[currentQuestionIndex];
-  const progress = ((currentQuestionIndex + 1) / assessment.questions.length) * 100;
-  const isLastQuestion = currentQuestionIndex === assessment.questions.length - 1;
+  // Re-align index if visibility changed
+  const safeIndex = Math.min(currentQuestionIndex, Math.max(visibleQuestions.length - 1, 0));
+  const currentQuestion = visibleQuestions[safeIndex];
+  const progress = visibleQuestions.length > 0 ? ((safeIndex + 1) / visibleQuestions.length) * 100 : 0;
+  const isLastQuestion = safeIndex === visibleQuestions.length - 1;
+  if (safeIndex !== currentQuestionIndex) {
+    setCurrentQuestionIndex(safeIndex);
+  }
   const canProceed = responses[currentQuestion.id] !== undefined;
 
   // Group questions by domain for progress visualization
@@ -245,6 +287,15 @@ const AssessmentModule: React.FC = () => {
           {/* Question Content */}
           <div className="lg:col-span-3">
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-8">
+              {/* Safety & Sensitive Domain Notices */}
+              {['safety', 'sexual_intimacy', 'substance_use', 'mental_health'].includes(currentQuestion.domain) && (
+                <div className="mb-6 p-4 rounded-lg border bg-rose-50 border-rose-200 dark:bg-rose-900/20 dark:border-rose-800">
+                  <p className="text-sm text-rose-900 dark:text-rose-300 font-medium">
+                    This section may include sensitive questions. Your responses are private and only shared according to your consent settings.
+                    If you feel unsafe, please seek immediate support. In Australia: 1800RESPECT (1800 737 732). In an emergency, call 000.
+                  </p>
+                </div>
+              )}
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-4">
                   <Book className="h-5 w-5 text-teal-600" />

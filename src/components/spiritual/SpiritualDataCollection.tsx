@@ -25,6 +25,7 @@ import {
   User
 } from 'lucide-react';
 import * as database from '../../lib/database';
+import { supabase } from '../../lib/database';
 
 const SpiritualDataCollection: React.FC = () => {
   const navigate = useNavigate();
@@ -106,7 +107,11 @@ const SpiritualDataCollection: React.FC = () => {
     },
     emotionalPatterns: [] as string[],
     conflictWritingStyle: '',
-    analysisGoals: ''
+    analysisGoals: '',
+    handwritingImage: null as File | null,
+    handwritingImagePreview: '',
+    faceImage: null as File | null,
+    faceImagePreview: ''
   });
 
   useEffect(() => {
@@ -146,10 +151,28 @@ const SpiritualDataCollection: React.FC = () => {
       if (!palmistryData.leftPalmImage && !palmistryData.rightPalmImage) {
         throw new Error('Please upload at least one palm image');
       }
+      // Upload images to Supabase Storage (bucket: palmistry)
+      const ts = Date.now();
+      let leftPalmPath: string | undefined;
+      let rightPalmPath: string | undefined;
 
-      // In real implementation, upload images to Supabase Storage
-      const leftPalmPath = palmistryData.leftPalmImage ? `palms/${user.id}-left-${Date.now()}.jpg` : undefined;
-      const rightPalmPath = palmistryData.rightPalmImage ? `palms/${user.id}-right-${Date.now()}.jpg` : undefined;
+      if (palmistryData.leftPalmImage) {
+        const leftPath = `couples/${coupleId}/${user.id}/left-${ts}-${palmistryData.leftPalmImage.name}`;
+        const { data: up, error: upErr } = await supabase.storage
+          .from('palmistry')
+          .upload(leftPath, palmistryData.leftPalmImage, { upsert: false, contentType: palmistryData.leftPalmImage.type });
+        if (upErr) throw new Error(`Left palm upload failed: ${upErr.message}`);
+        leftPalmPath = up?.path || leftPath;
+      }
+
+      if (palmistryData.rightPalmImage) {
+        const rightPath = `couples/${coupleId}/${user.id}/right-${ts}-${palmistryData.rightPalmImage.name}`;
+        const { data: up, error: upErr } = await supabase.storage
+          .from('palmistry')
+          .upload(rightPath, palmistryData.rightPalmImage, { upsert: false, contentType: palmistryData.rightPalmImage.type });
+        if (upErr) throw new Error(`Right palm upload failed: ${upErr.message}`);
+        rightPalmPath = up?.path || rightPath;
+      }
       
       await database.savePalmistrySubmission(coupleId, user.id, {
         dominantHand: palmistryData.dominantHand,
@@ -295,6 +318,40 @@ const SpiritualDataCollection: React.FC = () => {
           analysisDepth: 'comprehensive'
         }
       });
+
+      // Optional media uploads: handwriting image and face photo
+      const ts = Date.now();
+      if (handwritingData.handwritingImage) {
+        const path = `couples/${coupleId}/${user.id}/handwriting-${ts}-${handwritingData.handwritingImage.name}`;
+        const { data: up, error: upErr } = await supabase.storage
+          .from('palmistry')
+          .upload(path, handwritingData.handwritingImage, { upsert: false, contentType: handwritingData.handwritingImage.type });
+        if (upErr) throw new Error(`Handwriting photo upload failed: ${upErr.message}`);
+        await database.saveAttachment(
+          user.id,
+          coupleId,
+          'handwriting_photo',
+          `handwriting-${ts}-${handwritingData.handwritingImage.name}`,
+          up?.path || path,
+          'Handwriting sample image'
+        );
+      }
+
+      if (handwritingData.faceImage) {
+        const path = `couples/${coupleId}/${user.id}/face-${ts}-${handwritingData.faceImage.name}`;
+        const { data: up, error: upErr } = await supabase.storage
+          .from('palmistry')
+          .upload(path, handwritingData.faceImage, { upsert: false, contentType: handwritingData.faceImage.type });
+        if (upErr) throw new Error(`Face photo upload failed: ${upErr.message}`);
+        await database.saveAttachment(
+          user.id,
+          coupleId,
+          'face_photo',
+          `face-${ts}-${handwritingData.faceImage.name}`,
+          up?.path || path,
+          'Face photo for profile/spiritual analysis'
+        );
+      }
       
       setCompletedSteps(prev => new Set(prev).add(4));
       nextStep();
@@ -438,6 +495,19 @@ const SpiritualDataCollection: React.FC = () => {
           rightPalmImage: file,
           rightPalmPreview: result
         }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAdditionalImageUpload = (file: File, type: 'handwriting' | 'face') => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = e.target?.result as string;
+      if (type === 'handwriting') {
+        setHandwritingData(prev => ({ ...prev, handwritingImage: file, handwritingImagePreview: result }));
+      } else {
+        setHandwritingData(prev => ({ ...prev, faceImage: file, faceImagePreview: result }));
       }
     };
     reader.readAsDataURL(file);
@@ -1263,6 +1333,48 @@ const SpiritualDataCollection: React.FC = () => {
                         placeholder="e.g., how I express emotions, conflict resolution style..."
                       />
                     </div>
+                  </div>
+                </div>
+
+                {/* Optional uploads for handwriting image and face photo */}
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="border rounded-xl p-4">
+                    <h4 className="font-medium text-gray-900 dark:text-white mb-2">Upload Handwriting Image (optional)</h4>
+                    {handwritingData.handwritingImagePreview ? (
+                      <img src={handwritingData.handwritingImagePreview} alt="Handwriting preview" className="w-full h-40 object-cover rounded-lg mb-3" />
+                    ) : null}
+                    <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+                      <Upload className="h-4 w-4" />
+                      <span>Select Image</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleAdditionalImageUpload(f, 'handwriting');
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="border rounded-xl p-4">
+                    <h4 className="font-medium text-gray-900 dark:text-white mb-2">Upload Face Photo (optional)</h4>
+                    {handwritingData.faceImagePreview ? (
+                      <img src={handwritingData.faceImagePreview} alt="Face preview" className="w-full h-40 object-cover rounded-lg mb-3" />
+                    ) : null}
+                    <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+                      <Camera className="h-4 w-4" />
+                      <span>Select Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleAdditionalImageUpload(f, 'face');
+                        }}
+                      />
+                    </label>
                   </div>
                 </div>
 

@@ -42,6 +42,7 @@ export interface Question {
   required: boolean;
   position: number;
   question_options?: QuestionOption[];
+  metadata?: any;
 }
 
 export interface QuestionOption {
@@ -81,7 +82,20 @@ export type Domain =
   | 'family'
   | 'responsibility'
   | 'repair'
-  | 'wellbeing';
+  | 'wellbeing'
+  // Expanded domains
+  | 'sexual_intimacy'
+  | 'affection'
+  | 'power_equity'
+  | 'boundaries'
+  | 'digital_life'
+  | 'parenting'
+  | 'household'
+  | 'culture_spirituality'
+  | 'mental_health'
+  | 'substance_use'
+  | 'safety'
+  | 'commitment';
 
 export interface DomainScore {
   domain: Domain;

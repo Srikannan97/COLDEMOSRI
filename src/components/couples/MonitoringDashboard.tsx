@@ -35,6 +35,8 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
   const [domainScores, setDomainScores] = useState<DomainScore[]>([]);
   const [riskIndex, setRiskIndex] = useState<RiskIndex | null>(null);
   const [analysis, setAnalysis] = useState<any>(null);
+  const [myConsents, setMyConsents] = useState<any>(null);
+  const [partnerConsents, setPartnerConsents] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,19 +44,37 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
     loadAnalysisData();
   }, [coupleId]);
 
+  const loadConsents = async (memberUserIds: string[]) => {
+    try {
+      if (!user) return;
+      const mine = await database.getConsents(coupleId, user.id);
+      setMyConsents(mine || {});
+      const partnerId = memberUserIds.find(id => id !== user.id);
+      if (partnerId) {
+        const theirs = await database.getConsents(coupleId, partnerId);
+        setPartnerConsents(theirs || {});
+      }
+    } catch (e) {
+      // non-fatal
+    }
+  };
+
   const loadAnalysisData = async () => {
     try {
       setIsLoading(true);
       
-      const [scoresData, riskData, analysisData] = await Promise.all([
+      const [scoresData, riskData, analysisData, members] = await Promise.all([
         database.getPartnerDomainScores(coupleId),
         database.getCoupleRiskIndex(coupleId),
-        database.getCoupleAnalysis(coupleId)
+        database.getCoupleAnalysis(coupleId),
+        database.supabase.from('couple_members').select('user_id').eq('couple_id', coupleId)
       ]);
 
       setDomainScores(scoresData || []);
       setRiskIndex(riskData);
       setAnalysis(analysisData);
+      const ids = (members.data || []).map((m: any) => m.user_id);
+      await loadConsents(ids);
 
     } catch (error: any) {
       console.error('Failed to load analysis data:', error);
@@ -101,7 +121,13 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
   }, {} as Record<string, Record<string, number>>);
 
   const domains = Object.keys(domainData);
-  const hasCompleteData = domains.length > 0 && riskIndex;
+  const canSeePartner = (myConsents?.share_with_partner && partnerConsents?.share_with_partner) || false;
+  const hasCompleteData = domains.length > 0 && riskIndex && canSeePartner;
+
+  // Personal-only snapshot when partner sharing is off
+  const myOverallScore = domains.length > 0
+    ? domains.reduce((sum, d) => sum + ((domainData[d][partnerLabel] || 0)), 0) / domains.length
+    : 0;
 
   if (!hasCompleteData) {
     return (
@@ -110,12 +136,43 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
           <Target className="h-12 w-12 text-gray-300 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Analysis Pending</h3>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            Your relationship analysis will be available once both partners complete their assessments.
+            {riskIndex ? 'Partner privacy settings prevent showing combined analysis. Ask your partner to enable share with partner in consents.' : 'Your relationship analysis will be available once both partners complete their assessments.'}
           </p>
           <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 px-4 py-2 rounded-lg">
             <Clock className="h-4 w-4" />
-            Waiting for partner completion
+            {riskIndex ? 'Partner sharing disabled' : 'Waiting for partner completion'}
           </div>
+          {domains.length > 0 && (
+            <div className="mt-8 text-left">
+              <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Your Personal Snapshot</h4>
+              <div className="grid md:grid-cols-3 gap-6">
+                <div className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 rounded-2xl p-6 border border-teal-200 dark:border-teal-800">
+                  <div className="flex items-center justify-between mb-4">
+                    <Heart className="h-8 w-8 text-teal-600" />
+                    <span className="text-2xl font-bold text-teal-700 dark:text-teal-400">{Math.round(myOverallScore)}%</span>
+                  </div>
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Your Overall</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Average across domains</p>
+                </div>
+              </div>
+              <div className="mt-6 space-y-6">
+                {domains.map((domain) => {
+                  const myScore = domainData[domain][partnerLabel] || 0;
+                  return (
+                    <div key={domain}>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-gray-600 dark:text-gray-400 capitalize">{domain.replace('_', ' ')}</span>
+                        <span className="font-medium text-gray-900 dark:text-white">{Math.round(myScore)}%</span>
+                      </div>
+                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div className="bg-teal-600 h-2 rounded-full transition-all duration-300" style={{ width: `${myScore}%` }}></div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -188,13 +245,15 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
                   <h4 className="font-medium text-gray-900 dark:text-white capitalize">
                     {domain.replace('_', ' ')}
                   </h4>
-                  <span className={`text-sm px-2 py-1 rounded-full ${
-                    gap <= 10 ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400' :
-                    gap <= 20 ? 'bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400' :
-                    'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400'
-                  }`}>
-                    {gap} point gap
-                  </span>
+                  {canSeePartner && (
+                    <span className={`text-sm px-2 py-1 rounded-full ${
+                      gap <= 10 ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400' :
+                      gap <= 20 ? 'bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400' :
+                      'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400'
+                    }`}>
+                      {gap} point gap
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -211,18 +270,22 @@ const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({ coupleId, par
                     </div>
                   </div>
 
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-600 dark:text-gray-400">Partner {partnerLabel === 'A' ? 'B' : 'A'}</span>
-                      <span className="font-medium text-gray-900 dark:text-white">{Math.round(partnerScore)}%</span>
+                  {canSeePartner ? (
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-gray-600 dark:text-gray-400">Partner {partnerLabel === 'A' ? 'B' : 'A'}</span>
+                        <span className="font-medium text-gray-900 dark:text-white">{Math.round(partnerScore)}%</span>
+                      </div>
+                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div
+                          className="bg-rose-500 h-2 rounded-full transition-all duration-300"
+                          style={{ width: `${partnerScore}%` }}
+                        ></div>
+                      </div>
                     </div>
-                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                      <div
-                        className="bg-rose-500 h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${partnerScore}%` }}
-                      ></div>
-                    </div>
-                  </div>
+                  ) : (
+                    <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center">Partner scores hidden by privacy</div>
+                  )}
                 </div>
               </div>
             );

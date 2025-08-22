@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Shield, Eye, EyeOff, Heart, Star, Hand, Calendar, Loader } from 'lucide-react';
+import { Shield, Eye, EyeOff, Heart, Star, Hand, Calendar, Loader, BookOpen } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import * as database from '../lib/database';
 
