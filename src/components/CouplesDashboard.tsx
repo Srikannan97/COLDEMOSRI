@@ -34,6 +34,7 @@ const CouplesDashboard: React.FC = () => {
   const [members, setMembers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (user) {
@@ -46,6 +47,10 @@ const CouplesDashboard: React.FC = () => {
 
     setError(null);
     try {
+      setIsLoading(true);
+      setError(null);
+      
+      console.log('Loading couple data for user:', user.id);
       // Get couple information for current user
       const { data: member, error } = await database.supabase
         .from('couple_members')
@@ -93,10 +98,21 @@ const CouplesDashboard: React.FC = () => {
       }
     } catch (error) {
       console.error('Failed to load couple data:', error);
-      setError(error instanceof Error ? error.message : 'Failed to load couple data');
+      
+      // Handle specific infinite recursion error
+      if (error.code === '42P17' || error.message?.includes('infinite recursion')) {
+        setError('Database configuration error: RLS policies need to be fixed. Please contact support.');
+      } else {
+        setError(error instanceof Error ? error.message : 'Failed to load couple data');
+      }
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const retryLoadCoupleData = () => {
+    setRetryCount(prev => prev + 1);
+    loadCoupleData();
   };
 
   const handleLogout = async () => {
@@ -133,32 +149,16 @@ const CouplesDashboard: React.FC = () => {
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center max-w-md mx-auto p-6">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <AlertTriangle className="h-8 w-8 text-red-600" />
-          </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-            Unable to Load Dashboard
-          </h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">{error}</p>
-          <div className="space-y-3">
-            <button
-              onClick={() => {
-                setError(null);
-                setIsLoading(true);
-                loadCoupleData();
-              }}
-              className="w-full bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
-            >
-              Try Again
-            </button>
-            <button
-              onClick={handleLogout}
-              className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors"
-            >
-              Logout & Return Home
-            </button>
-          </div>
+        <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-6 text-center">
+          <AlertTriangle className="mx-auto h-16 w-16 text-red-500 mb-4" />
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Unable to Load Dashboard</h3>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <button
+            onClick={retryLoadCoupleData}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Retry {retryCount > 0 && `(${retryCount})`}
+          </button>
         </div>
       </div>
     );
