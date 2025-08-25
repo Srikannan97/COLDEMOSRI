@@ -1,0 +1,44 @@
+{
+  "name": "heartconnect-performance-tests",
+  "version": "1.0.0",
+  "description": "Performance and load testing suite for HeartConnect platform",
+  "scripts": {
+    "install-k6": "curl https://github.com/grafana/k6/releases/download/v0.47.0/k6-v0.47.0-macos-amd64.tar.gz -L | tar xvz --strip-components 1",
+    "load:light": "k6 run --vus 10 --duration 30s load/api-load-test.js",
+    "load:moderate": "k6 run --vus 50 --duration 2m load/api-load-test.js",
+    "load:heavy": "k6 run --vus 100 --duration 5m load/api-load-test.js",
+    "load:stress": "k6 run --vus 500 --duration 10m load/stress-test.js",
+    "load:spike": "k6 run --vus 1000 --duration 30s load/spike-test.js",
+    "db:benchmark": "node database/db-benchmark.js",
+    "db:query-performance": "node database/query-performance-test.js",
+    "frontend:lighthouse": "node frontend/lighthouse-audit.js",
+    "frontend:bundle-analysis": "node frontend/bundle-analyzer.js",
+    "memory:leak-detection": "node memory/memory-leak-test.js",
+    "network:simulation": "node network/network-simulation.js",
+    "websocket:load": "k6 run load/websocket-load-test.js",
+    "all:performance": "npm run load:moderate && npm run db:benchmark && npm run frontend:lighthouse",
+    "report:generate": "node scripts/generate-performance-report.js",
+    "monitor:start": "node scripts/performance-monitor.js",
+    "test:regression": "node scripts/regression-test.js"
+  },
+  "dependencies": {
+    "lighthouse": "^11.4.0",
+    "puppeteer": "^21.6.1",
+    "artillery": "^2.0.3",
+    "clinic": "^12.1.0",
+    "autocannon": "^7.12.0",
+    "webpack-bundle-analyzer": "^4.10.1",
+    "memwatch-next": "^0.3.0",
+    "pg": "^8.11.3",
+    "ws": "^8.14.2",
+    "node-fetch": "^3.3.2",
+    "chalk": "^5.3.0",
+    "ora": "^8.0.1",
+    "table": "^6.8.1",
+    "json2csv": "^6.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3"
+  }
+}

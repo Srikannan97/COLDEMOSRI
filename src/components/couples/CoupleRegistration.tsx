@@ -156,7 +156,23 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
     } catch (error: any) {
       logger.logError(error, 'REGISTRATION_PROCESS_FAILED');
       logger.logGroupEnd();
-      setError(error.message || 'Registration failed. Please try again.');
+      
+      // Provide more helpful error messages
+      let errorMessage = 'Registration failed. Please try again.';
+      
+      if (error.message?.includes('personal_predictions') || error.message?.includes('relationship_predictions')) {
+        errorMessage = 'Database tables are being configured. Please contact support or try again in a few minutes.';
+      } else if (error.message?.includes('duplicate key') || error.message?.includes('already exists')) {
+        errorMessage = 'This email is already registered. Please sign in instead.';
+      } else if (error.message?.includes('Invalid email') || error.message?.includes('valid email')) {
+        errorMessage = 'Please enter a valid email address.';
+      } else if (error.message?.includes('Network') || error.message?.includes('fetch')) {
+        errorMessage = 'Connection error. Please check your internet and try again.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      setError(errorMessage);
     } finally {
       endTimer();
       setIsLoading(false);
@@ -247,7 +263,29 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
     } catch (error: any) {
       console.error('Join failed:', error);
-      setError(error.message || 'Failed to join couple. Please check your pair code and try again.');
+      logger.logError(error, 'JOIN_COUPLE_PROCESS_FAILED');
+      logger.logGroupEnd();
+      
+      // Provide more helpful error messages
+      let errorMessage = 'Failed to join couple. Please check the pair code and try again.';
+      
+      if (error.message?.includes('personal_predictions') || error.message?.includes('relationship_predictions')) {
+        errorMessage = 'Database tables are being configured. Please contact support or try again in a few minutes.';
+      } else if (error.message?.includes('duplicate key') || error.message?.includes('already exists')) {
+        errorMessage = 'This email is already registered. Please sign in instead.';
+      } else if (error.message?.includes('Invalid email') || error.message?.includes('valid email')) {
+        errorMessage = 'Please enter a valid email address.';
+      } else if (error.message?.includes('Invalid pair code') || error.message?.includes('couple not found')) {
+        errorMessage = 'Invalid pair code. Please check and try again.';
+      } else if (error.message?.includes('already complete') || error.message?.includes('already full')) {
+        errorMessage = 'This couple already has both partners registered.';
+      } else if (error.message?.includes('Network') || error.message?.includes('fetch')) {
+        errorMessage = 'Connection error. Please check your internet and try again.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
