@@ -3,6 +3,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { createUserProfile } from '../lib/database';
 import { getUserRole, isCoach, isAdmin } from '../lib/config';
+import { logger } from '../lib/logger';
 import type { UserRole, AuthUser } from '../types/auth';
 
 interface AuthContextType {
@@ -37,7 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
         if (error) {
-          console.error('Session error:', error);
+          logger.error('auth', 'Session retrieval failed', { error: error.message });
           setLoading(false);
           return;
         }
@@ -48,7 +49,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setLoading(false);
         }
       } catch (error) {
-        console.error('Auth initialization error:', error);
+        logger.error('auth', 'Auth initialization failed', { error });
         setLoading(false);
       }
     };
@@ -57,11 +58,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('Auth state change:', event, session?.user?.email);
+      logger.authEvent(event, session?.user?.id, { email: session?.user?.email });
+      logger.info('auth', `Auth state change: ${event}`, { 
+        hasSession: !!session,
+        hasUser: !!session?.user,
+        userId: session?.user?.id
+      });
       
       if (session?.user) {
         await loadUserProfile(session.user, session);
       } else {
+        logger.info('auth', 'No session/user - setting user to null');
         setUser(null);
         setLoading(false);
       }
@@ -72,10 +79,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loadUserProfile = async (authUser: User, session?: any) => {
     try {
-      console.log('Loading user profile for:', authUser.email);
+      logger.info('auth', 'Loading user profile', { userId: authUser.id, email: authUser.email });
       setLoading(true);
-      
-      console.log('Step 1: Getting profile from database...');
 
       // Get user profile from user_profiles table
       // Add timeout to prevent hanging
@@ -96,25 +101,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profile = result.data;
         error = result.error;
       } catch (timeoutError) {
-        console.log('Step 2: Database query timed out, proceeding with fallback');
+        logger.warn('database', 'Profile query timeout, using fallback', { userId: authUser.id });
         profile = null;
         error = null;
       }
 
-      console.log('Step 2: Profile query result:', { profile, error });
+      logger.debug('database', 'Profile query completed', { hasProfile: !!profile, error: error?.message });
       
       if (error) {
-        console.error('Error loading profile:', error);
-        console.log('Step 3: Non-critical error, continuing with user creation...');
+        logger.warn('database', 'Profile load error (non-critical)', { error: error.message });
       }
 
       // Determine user role immediately
       const role = getUserRole(authUser.email || '');
-      console.log('Step 3: Calculated role:', role);
+      logger.info('auth', 'User role determined', { role, email: authUser.email });
 
       // If no profile exists, create one (for existing users)
       if (!profile) {
-        console.log('Step 4: No profile found, setting user state immediately and creating profile in background...');
+        logger.info('auth', 'Creating new user profile', { userId: authUser.id, role });
         
         // Set user state IMMEDIATELY - don't wait for database operations
         const immediateUser = {
@@ -140,7 +144,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         };
         
-        console.log('Step 5: Setting user state immediately:', immediateUser);
+        logger.info('auth', 'User state initialized', { userId: authUser.id, role });
         setUser(immediateUser);
         setLoading(false);
         
@@ -149,7 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         return;
       } else {
-        console.log('Step 4: Found existing profile:', profile);
+        logger.info('auth', 'Loaded existing profile', { userId: authUser.id, role: profile.role });
         setUser({
           id: authUser.id,
           email: authUser.email || '',
@@ -158,11 +162,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
       }
       
-      console.log('Step FINAL: User state should be set, finishing profile load...');
+      logger.debug('auth', 'Profile load completed successfully');
     } catch (error) {
-      console.error('ERROR in loadUserProfile:', error);
+      logger.error('auth', 'Profile load failed, using fallback', { error, userId: authUser.id });
       const role = getUserRole(authUser.email || '');
-      console.log('FALLBACK: Setting user with basic data due to error, role:', role);
         
       setUser({
         id: authUser.id,
@@ -187,7 +190,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       });
     } finally {
-      console.log('FINAL STEP: Setting loading to false');
+      logger.debug('auth', 'Profile loading completed');
       setLoading(false);
     }
   };
@@ -195,22 +198,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Background profile creation - doesn't block UI  
   const createProfileInBackground = async (authUser: User, session?: any) => {
     try {
-      console.log('BACKGROUND: Creating profile via edge function for:', authUser.email);
+      logger.info('auth', 'Creating profile via edge function', { userId: authUser.id, email: authUser.email });
 
       await createUserProfile(authUser, {
         firstName: authUser.user_metadata?.firstName || authUser.user_metadata?.first_name || '',
         lastName: authUser.user_metadata?.lastName || authUser.user_metadata?.last_name || ''
       }, session?.access_token);
 
-      console.log('BACKGROUND: Edge function profile creation succeeded');
+      logger.info('auth', 'Profile creation completed successfully', { userId: authUser.id });
     } catch (error) {
-      console.log('BACKGROUND: Profile creation failed:', error);
-      // This is fine - user can still use the app with in-memory profile
+      logger.warn('auth', 'Background profile creation failed (non-critical)', { error, userId: authUser.id });
     }
   };
 
   const signUp = async (email: string, password: string, userData: any) => {
-    console.log('Starting signUp for:', email);
+    logger.info('auth', 'Starting user signup', { email });
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -220,25 +222,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    if (error) throw error;
-    console.log('Auth signup successful:', data.user?.id);
+    if (error) {
+      logger.error('auth', 'Signup failed', { error: error.message, email });
+      throw error;
+    }
+    logger.info('auth', 'Signup successful', { userId: data.user?.id, email });
 
     // Don't create profile here - let auth state change handle it
-    console.log('Signup complete, letting auth state change handle profile creation');
+    logger.debug('auth', 'Signup complete, profile creation deferred to auth state change');
 
     return data;
   };
 
   const signIn = async (email: string, password: string) => {
-    console.log('Starting signIn for:', email);
+    logger.info('auth', 'Starting user signin', { email });
     
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password
     });
 
-    if (error) throw error;
-    console.log('Auth signin successful:', data.user?.id);
+    if (error) {
+      logger.error('auth', 'Signin failed', { error: error.message, email });
+      throw error;
+    }
+    logger.info('auth', 'Signin successful', { userId: data.user?.id, email });
     
     // Let the auth state listener handle profile loading
     // Don't await here to avoid blocking the UI
@@ -247,15 +255,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    logger.info('auth', 'User signing out');
     const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    if (error) {
+      logger.error('auth', 'Signout failed', { error: error.message });
+      throw error;
+    }
+    logger.info('auth', 'Signout successful');
     setUser(null);
   };
 
   const refreshUser = async () => {
+    logger.debug('auth', 'Refreshing user profile');
     const { data: { user: authUser } } = await supabase.auth.getUser();
     if (authUser) {
       await loadUserProfile(authUser);
+    } else {
+      logger.warn('auth', 'No user found during refresh');
     }
   };
 

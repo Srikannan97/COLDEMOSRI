@@ -22,10 +22,14 @@ import {
   Download,
   Info,
   Eye,
-  User
+  User,
+  Mic
 } from 'lucide-react';
 import * as database from '../../lib/database';
 import { supabase } from '../../lib/database';
+import { logger } from '../../lib/logger';
+import { VoiceAnalysisCapture } from './VoiceAnalysisCapture';
+import { VoiceAnalysisDisplay } from './VoiceAnalysisDisplay';
 
 const SpiritualDataCollection: React.FC = () => {
   const navigate = useNavigate();
@@ -37,6 +41,7 @@ const SpiritualDataCollection: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [consents, setConsents] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{left?: number, right?: number}>({});
   const [error, setError] = useState<string | null>(null);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   
@@ -114,6 +119,13 @@ const SpiritualDataCollection: React.FC = () => {
     faceImagePreview: ''
   });
 
+  // Voice Analysis Data
+  const [voiceAnalysisData, setVoiceAnalysisData] = useState({
+    currentContext: 'palmistry' as 'palmistry' | 'numerology' | 'handwriting' | 'astrology',
+    analyses: {} as Record<string, any>,
+    completedAnalyses: new Set<string>()
+  });
+
   useEffect(() => {
     if (user && coupleId) {
       loadConsents();
@@ -137,6 +149,23 @@ const SpiritualDataCollection: React.FC = () => {
     }
   };
 
+  // File validation helper
+  const validateImageFile = (file: File): string | null => {
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    
+    if (!allowedTypes.includes(file.type)) {
+      return 'Please upload a JPEG, PNG, or WebP image file.';
+    }
+    
+    if (file.size > maxSize) {
+      return 'Image file must be smaller than 5MB.';
+    }
+    
+    return null; // Valid file
+  };
+
+
   const handlePalmistrySubmit = async () => {
     if (!user || !coupleId) return;
     
@@ -151,27 +180,40 @@ const SpiritualDataCollection: React.FC = () => {
       if (!palmistryData.leftPalmImage && !palmistryData.rightPalmImage) {
         throw new Error('Please upload at least one palm image');
       }
-      // Upload images to Supabase Storage (bucket: palmistry)
-      const ts = Date.now();
+      // Upload images to Supabase Storage using secure helper functions
       let leftPalmPath: string | undefined;
       let rightPalmPath: string | undefined;
+      let leftPalmUrl: string | undefined;
+      let rightPalmUrl: string | undefined;
 
       if (palmistryData.leftPalmImage) {
-        const leftPath = `couples/${coupleId}/${user.id}/left-${ts}-${palmistryData.leftPalmImage.name}`;
-        const { data: up, error: upErr } = await supabase.storage
-          .from('palmistry')
-          .upload(leftPath, palmistryData.leftPalmImage, { upsert: false, contentType: palmistryData.leftPalmImage.type });
-        if (upErr) throw new Error(`Left palm upload failed: ${upErr.message}`);
-        leftPalmPath = up?.path || leftPath;
+        try {
+          const uploadResult = await database.uploadPalmistryPhoto(
+            user.id,
+            coupleId,
+            'left',
+            palmistryData.leftPalmImage
+          );
+          leftPalmPath = uploadResult.filePath;
+          leftPalmUrl = uploadResult.publicUrl;
+        } catch (error: any) {
+          throw new Error(`Left palm upload failed: ${error.message}`);
+        }
       }
 
       if (palmistryData.rightPalmImage) {
-        const rightPath = `couples/${coupleId}/${user.id}/right-${ts}-${palmistryData.rightPalmImage.name}`;
-        const { data: up, error: upErr } = await supabase.storage
-          .from('palmistry')
-          .upload(rightPath, palmistryData.rightPalmImage, { upsert: false, contentType: palmistryData.rightPalmImage.type });
-        if (upErr) throw new Error(`Right palm upload failed: ${upErr.message}`);
-        rightPalmPath = up?.path || rightPath;
+        try {
+          const uploadResult = await database.uploadPalmistryPhoto(
+            user.id,
+            coupleId,
+            'right',
+            palmistryData.rightPalmImage
+          );
+          rightPalmPath = uploadResult.filePath;
+          rightPalmUrl = uploadResult.publicUrl;
+        } catch (error: any) {
+          throw new Error(`Right palm upload failed: ${error.message}`);
+        }
       }
       
       await database.savePalmistrySubmission(coupleId, user.id, {
@@ -362,6 +404,75 @@ const SpiritualDataCollection: React.FC = () => {
     }
   };
 
+  const handleVoiceAnalysisComplete = async (analysis: any) => {
+    if (!user || !coupleId) return;
+    
+    try {
+      setIsLoading(true);
+      
+      // Save voice analysis data
+      setVoiceAnalysisData(prev => ({
+        ...prev,
+        analyses: {
+          ...prev.analyses,
+          [prev.currentContext]: analysis
+        },
+        completedAnalyses: new Set([...prev.completedAnalyses, prev.currentContext])
+      }));
+      
+      // Save to database via document attachments
+      const timestamp = Date.now();
+      const filename = `voice-analysis-${prev.currentContext}-${timestamp}.json`;
+      
+      await database.saveAttachment(
+        user.id,
+        coupleId,
+        'voice_analysis',
+        filename,
+        JSON.stringify({
+          context: voiceAnalysisData.currentContext,
+          analysis: analysis,
+          timestamp,
+          userId: user.id,
+          coupleId
+        }),
+        `Voice analysis for ${voiceAnalysisData.currentContext} spiritual insights`
+      );
+      
+      // Check if we've analyzed all available contexts
+      const enabledContexts = [];
+      if (consents.allow_palmistry) enabledContexts.push('palmistry');
+      if (consents.allow_astrology) enabledContexts.push('astrology');
+      if (consents.allow_numerology) enabledContexts.push('numerology');
+      if (consents.allow_handwriting) enabledContexts.push('handwriting');
+      
+      const completedCount = voiceAnalysisData.completedAnalyses.size + 1;
+      
+      if (completedCount >= enabledContexts.length) {
+        // All voice analyses complete
+        setCompletedSteps(prev => new Set(prev).add(5));
+        // Navigate to couples dashboard
+        navigate(`/couples-dashboard?couple=${coupleId}&label=${partnerLabel}`);
+      } else {
+        // Move to next context
+        const nextContext = enabledContexts.find(ctx => 
+          !voiceAnalysisData.completedAnalyses.has(ctx) && ctx !== voiceAnalysisData.currentContext
+        );
+        if (nextContext) {
+          setVoiceAnalysisData(prev => ({
+            ...prev,
+            currentContext: nextContext as any
+          }));
+        }
+      }
+      
+    } catch (error: any) {
+      setError('Failed to save voice analysis: ' + error.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Enhanced calculation functions
   const calculateLifePath = (birthDate: string): number => {
     const digits = birthDate.replace(/[^\d]/g, '').split('').map(Number);
@@ -476,10 +587,23 @@ const SpiritualDataCollection: React.FC = () => {
     if (consents.allow_numerology) insights.push({ step: 3, name: 'Numerology', icon: Hash });
     if (consents.allow_handwriting) insights.push({ step: 4, name: 'Handwriting', icon: PenTool });
     
+    // Always add voice analysis as final step if any spiritual insights are enabled
+    if (insights.length > 0) {
+      insights.push({ step: 5, name: 'Voice Analysis', icon: Mic });
+    }
+    
     return insights;
   };
 
   const handleImageUpload = (file: File, hand: 'left' | 'right') => {
+    // Validate the file first
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setError(null);
     const reader = new FileReader();
     reader.onload = (e) => {
       const result = e.target?.result as string;
@@ -1499,6 +1623,110 @@ const SpiritualDataCollection: React.FC = () => {
               </div>
             )}
 
+            {/* Voice Analysis Step */}
+            {currentStep === 5 && enabledInsights.length > 1 && (
+              <div className="space-y-8">
+                <div className="text-center mb-8">
+                  <Mic className="h-16 w-16 text-purple-600 mx-auto mb-4" />
+                  <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                    Voice Analysis for Spiritual Insights
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                    Complete your spiritual profile with voice analysis. Your voice patterns reveal unique insights 
+                    about your communication style, emotional expression, and relationship compatibility.
+                  </p>
+                </div>
+
+                {/* Current Context Display */}
+                <div className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-900/20 rounded-xl p-6 border border-purple-200 dark:border-purple-800">
+                  <h3 className="font-semibold text-purple-900 dark:text-purple-300 mb-4">
+                    Voice Analysis Context: {voiceAnalysisData.currentContext.charAt(0).toUpperCase() + voiceAnalysisData.currentContext.slice(1)}
+                  </h3>
+                  <p className="text-purple-800 dark:text-purple-200">
+                    Share your thoughts about {voiceAnalysisData.currentContext} and how it relates to your relationships and personal growth.
+                  </p>
+                  
+                  {/* Progress Indicator */}
+                  <div className="mt-4">
+                    <div className="flex justify-between text-sm text-purple-700 dark:text-purple-300 mb-2">
+                      <span>Voice Analysis Progress</span>
+                      <span>{voiceAnalysisData.completedAnalyses.size + 1} of {getEnabledInsights().length - 1}</span>
+                    </div>
+                    <div className="w-full bg-purple-200 dark:bg-purple-700 rounded-full h-2">
+                      <div 
+                        className="bg-purple-600 dark:bg-purple-400 h-2 rounded-full transition-all duration-300"
+                        style={{ 
+                          width: `${((voiceAnalysisData.completedAnalyses.size + 1) / (getEnabledInsights().length - 1)) * 100}%` 
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Voice Analysis Component */}
+                <VoiceAnalysisCapture
+                  onAnalysisComplete={handleVoiceAnalysisComplete}
+                  spiritualContext={voiceAnalysisData.currentContext}
+                />
+
+                {/* Display Previous Analyses */}
+                {Object.keys(voiceAnalysisData.analyses).length > 0 && (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      Completed Voice Analyses
+                    </h3>
+                    {Object.entries(voiceAnalysisData.analyses).map(([context, analysis]) => (
+                      <div key={context} className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+                        <div className="bg-gray-50 dark:bg-gray-800 px-4 py-2 border-b border-gray-200 dark:border-gray-700">
+                          <h4 className="font-medium text-gray-900 dark:text-white capitalize">
+                            {context} Voice Analysis
+                          </h4>
+                        </div>
+                        <div className="p-4">
+                          <VoiceAnalysisDisplay 
+                            analysis={analysis} 
+                            spiritualContext={context}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Navigation */}
+                <div className="flex flex-col sm:flex-row gap-4 justify-between">
+                  <button
+                    onClick={previousStep}
+                    disabled={isLoading}
+                    className="border-2 border-gray-300 hover:border-purple-600 text-gray-700 hover:text-purple-600 px-6 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2 justify-center"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Previous
+                  </button>
+                  
+                  {voiceAnalysisData.completedAnalyses.size >= (getEnabledInsights().length - 1) && (
+                    <button
+                      onClick={() => navigate(`/couples-dashboard?couple=${coupleId}&label=${partnerLabel}`)}
+                      disabled={isLoading}
+                      className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white px-8 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2 justify-center"
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader className="h-4 w-4 animate-spin" />
+                          Completing Analysis...
+                        </>
+                      ) : (
+                        <>
+                          Complete Spiritual Profile
+                          <ArrowRight className="h-4 w-4" />
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* No spiritual insights enabled */}
             {enabledInsights.length === 0 && (
               <div className="text-center py-12">
@@ -1530,12 +1758,13 @@ const SpiritualDataCollection: React.FC = () => {
                 <h3 className="font-semibold text-gray-900 dark:text-white mb-4 text-center">
                   Spiritual Insights Progress
                 </h3>
-                <div className="grid grid-cols-4 gap-4 text-center">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 text-center">
                   {[
                     { step: 1, name: 'Palmistry', icon: Hand, enabled: consents.allow_palmistry },
                     { step: 2, name: 'Astrology', icon: Star, enabled: consents.allow_astrology },
                     { step: 3, name: 'Numerology', icon: Hash, enabled: consents.allow_numerology },
-                    { step: 4, name: 'Handwriting', icon: PenTool, enabled: consents.allow_handwriting }
+                    { step: 4, name: 'Handwriting', icon: PenTool, enabled: consents.allow_handwriting },
+                    { step: 5, name: 'Voice Analysis', icon: Mic, enabled: enabledInsights.length > 1 }
                   ].map((insight) => {
                     const IconComponent = insight.icon;
                     const isCompleted = completedSteps.has(insight.step);

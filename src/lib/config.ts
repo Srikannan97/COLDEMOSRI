@@ -7,16 +7,53 @@
 // ========================================
 // CLIENT-SIDE CONFIGURATION (Public/Safe)
 // ========================================
+
+// Environment variable helper that works in both browser and Node.js (Jest) environments
+const getEnvVar = (key: string): string | undefined => {
+  // For testing environments, provide fallback values immediately
+  if (typeof process !== 'undefined' && (process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID)) {
+    const testFallbacks: Record<string, string> = {
+      'VITE_SUPABASE_URL': 'https://test.supabase.co',
+      'VITE_SUPABASE_ANON_KEY': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiIsImlhdCI6MTY0MzgwMDAwMCwiZXhwIjoxOTU5MTYwMDAwfQ.test-anon-key',
+      'VITE_APP_NAME': 'HeartConnect Test',
+      'VITE_APP_URL': 'https://localhost:3000',
+      'VITE_MARKETING_PORTAL_URL': 'https://localhost:3000',
+      'VITE_EMAIL_SERVICE_URL': 'https://localhost:3000/email'
+    };
+    
+    return testFallbacks[key] || process.env[key];
+  }
+  
+  // Check process.env for Node.js environments
+  if (typeof process !== 'undefined' && process.env && process.env[key]) {
+    return process.env[key];
+  }
+  
+  // For browser environments with Vite, directly access import.meta.env
+  // In Vite, these will be replaced at build time
+  try {
+    // @ts-ignore
+    const env = import.meta.env;
+    if (env && env[key]) {
+      return env[key];
+    }
+  } catch (e) {
+    // Fallback for environments where import.meta is not available
+  }
+  
+  return undefined;
+};
+
 export const publicConfig = {
   supabase: {
-    url: import.meta.env.VITE_SUPABASE_URL,
-    anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    url: getEnvVar('VITE_SUPABASE_URL'),
+    anonKey: getEnvVar('VITE_SUPABASE_ANON_KEY'),
   },
   app: {
-    name: import.meta.env.VITE_APP_NAME || 'HeartConnect Therapy Portal',
-    url: import.meta.env.VITE_APP_URL || 'https://connect.poojabharat.com',
-    marketingPortalUrl: import.meta.env.VITE_MARKETING_PORTAL_URL || 'https://support.poojabharat.com',
-    emailServiceUrl: import.meta.env.VITE_EMAIL_SERVICE_URL,
+    name: getEnvVar('VITE_APP_NAME') || 'HeartConnect Therapy Portal',
+    url: getEnvVar('VITE_APP_URL') || 'https://connect.poojabharat.com',
+    marketingPortalUrl: getEnvVar('VITE_MARKETING_PORTAL_URL') || 'https://support.poojabharat.com',
+    emailServiceUrl: getEnvVar('VITE_EMAIL_SERVICE_URL'),
   },
   // User role configuration (emails are public info)
   auth: {
@@ -61,7 +98,10 @@ export const getUserRole = (email: string): 'admin' | 'coach' | 'couple_creator'
   return 'couple_creator'; // Will be updated when joining
 };
 
-// Validate config on import
-if (typeof window !== 'undefined') {
+// Validate config on import (skip in test environments)
+if (typeof window !== 'undefined' && 
+    typeof process !== 'undefined' && 
+    process.env.NODE_ENV !== 'test' && 
+    !process.env.JEST_WORKER_ID) {
   validateClientConfig();
 }

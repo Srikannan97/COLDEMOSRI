@@ -4,6 +4,8 @@ import { Target, ArrowRight, ArrowLeft, CheckCircle, Loader, Book, Heart } from 
 import * as database from '../../lib/database';
 import { callTherapyOperation } from '../../lib/database';
 import { useAuth } from '../../contexts/AuthContext';
+import { logger } from '../../lib/logger';
+import { useComponentLogger } from '../../hooks/useComponentLogger';
 import type { Assessment, Question, Submission, Response } from '../../types/database';
 
 const AssessmentModule: React.FC = () => {
@@ -21,6 +23,38 @@ const AssessmentModule: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Component logging
+  const componentLogger = useComponentLogger({ 
+    componentName: 'AssessmentModule',
+    logProps: true,
+    logState: true,
+    logInteractions: true,
+    logApiCalls: true,
+    logErrors: true
+  });
+
+  // Log initial parameters
+  useEffect(() => {
+    componentLogger.logState('initialParams', null, { coupleId, partnerLabel, userId: user?.id });
+  }, [coupleId, partnerLabel, user?.id, componentLogger]);
+
+  // Log assessment loading state
+  useEffect(() => {
+    componentLogger.logState('isLoading', !isLoading, isLoading);
+  }, [isLoading, componentLogger]);
+
+  // Log current question changes
+  useEffect(() => {
+    if (assessment?.questions) {
+      const currentQuestion = assessment.questions[currentQuestionIndex];
+      componentLogger.logInteraction('QUESTION_CHANGE', { 
+        questionIndex: currentQuestionIndex,
+        questionId: currentQuestion?.id,
+        questionText: currentQuestion?.question_text?.substring(0, 50) + '...'
+      });
+    }
+  }, [currentQuestionIndex, assessment, componentLogger]);
+
   useEffect(() => {
     if (user && coupleId) {
       loadAssessment();
@@ -31,13 +65,14 @@ const AssessmentModule: React.FC = () => {
     if (!user) return;
 
     try {
+      logger.info('assessment', 'Starting assessment load', { userId: user.id, coupleId, partnerLabel });
       setIsLoading(true);
       
       let assessmentData;
       try {
         assessmentData = await database.getActiveAssessment();
       } catch (assessmentError: any) {
-        console.error('Failed to load assessment from database:', assessmentError);
+        logger.error('assessment', 'Failed to load assessment from database', { error: assessmentError.message, userId: user.id });
         
         // If it's the infinite recursion error, show user-friendly message
         if (assessmentError.message?.includes('infinite recursion')) {
@@ -51,13 +86,14 @@ const AssessmentModule: React.FC = () => {
       }
       
       setAssessment(assessmentData);
+      logger.info('assessment', 'Assessment loaded successfully', { assessmentId: assessmentData.id, questionCount: assessmentData.questions?.length || 0 });
 
       // Create or get existing submission
       let submissionData;
       try {
         submissionData = await database.createSubmission(assessmentData.id, user.id);
       } catch (submissionError: any) {
-        console.error('Failed to create submission:', submissionError);
+        logger.error('assessment', 'Failed to create submission', { error: submissionError.message, assessmentId: assessmentData.id, userId: user.id });
         setError('Unable to start assessment. Database configuration issue. Please contact support.');
         return;
       }
@@ -72,9 +108,10 @@ const AssessmentModule: React.FC = () => {
           .eq('submission_id', submissionData.id);
 
         if (responsesError) {
-          console.warn('Could not load existing responses:', responsesError);
+          logger.warn('assessment', 'Could not load existing responses', { error: responsesError.message, submissionId: submissionData.id });
           // Continue without existing responses - start fresh
         } else {
+          logger.debug('assessment', 'Loaded existing responses', { count: existingResponses?.length || 0, submissionId: submissionData.id });
           const responseMap: Record<string, number | string> = {};
           existingResponses?.forEach(response => {
             responseMap[response.question_id] = response.value_numeric ?? response.value_text ?? '';
@@ -82,15 +119,16 @@ const AssessmentModule: React.FC = () => {
           setResponses(responseMap);
         }
       } catch (responseError) {
-        console.warn('Failed to load existing responses, starting fresh:', responseError);
+        logger.warn('assessment', 'Failed to load existing responses, starting fresh', { error: responseError, submissionId: submissionData.id });
         // Continue with empty responses
       }
 
 
     } catch (error: any) {
-      console.error('Failed to load assessment:', error);
+      logger.error('assessment', 'Assessment load failed', { error: error.message, userId: user.id });
       setError(error.message);
     } finally {
+      logger.debug('assessment', 'Assessment loading completed');
       setIsLoading(false);
     }
   };
@@ -99,12 +137,14 @@ const AssessmentModule: React.FC = () => {
     if (!assessment || !submission) return;
 
     setResponses(prev => ({ ...prev, [questionId]: value }));
+    logger.userAction('answer_question', 'AssessmentModule', { questionId, value, assessmentId: assessment.id });
 
     try {
       setIsSaving(true);
       await database.saveResponse(assessment.id, submission.id, questionId, user!.id, value);
+      logger.debug('assessment', 'Response saved successfully', { questionId, value, submissionId: submission.id });
     } catch (error: any) {
-      console.error('Failed to save response:', error);
+      logger.error('assessment', 'Failed to save response', { error: error.message, questionId, value, submissionId: submission.id });
       setError('Failed to save response. Please try again.');
     } finally {
       setIsSaving(false);

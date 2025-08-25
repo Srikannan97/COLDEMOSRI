@@ -1,25 +1,282 @@
-# Logs
-logs
+# ================================================================
+# HEARTCONNECT GITIGNORE - PRODUCTION REPOSITORY
+# ================================================================
+# This file ensures sensitive and development-only files are not committed
+# Review this file before each commit to ensure security
+
+# ================================================================
+# CRITICAL - NEVER COMMIT THESE (SECURITY RISK)
+# ================================================================
+
+# Environment Variables - CONTAINS API KEYS AND SECRETS!
+.env
+.env.*
+*.local
+.env.production
+.env.development
+.env.test
+.env.staging
+
+# ================================================================
+# DEPENDENCIES & BUILD FILES (GENERATED)
+# ================================================================
+
+# Node modules - installed via npm install
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs - generated via npm run build
+dist/
+dist-ssr/
+build/
+.vite/
+.parcel-cache/
+.next/
+out/
+
+# ================================================================
+# DEVELOPMENT-ONLY FILES
+# ================================================================
+
+# Test files created during development
+test-*.js
+test-*.ts
+test-*.tsx
+*-test.js
+*-test.ts
+*.test.local.*
+test-logger-integration.js
+
+# Development logging and debugging
+DEVELOPMENT_LOGGING.md
+debug-*.js
+debug-*.ts
+*-debug.tsx
+*-debug.ts
+
+# Temporary components for testing
+App-simple.tsx
+App-debug.tsx
+App-progressive.tsx
+Test.tsx
+*-temp.tsx
+*-temp.ts
+
+# Development scripts
+phase*.sh
+phase*.sh.bak*
+implement-*.js
+execute-*.sh
+verify-*.js
+dump-*.mjs
+probe-*.mjs
+inspect-*.mjs
+apply-*.js
+run-*.sh
+setup-*.sh
+cleanup-*.sh
+
+# Development reports
+*-report.json
+*-report.md
+phase-verification-report.json
+phase*-implementation-report.json
+performance-report.json
+audit-report.json
+
+# ================================================================
+# DATABASE & MIGRATIONS
+# ================================================================
+
+# Local database files
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+local.db
+
+# Database backups and dumps
+*.sql
+*.dump
+database-backup/
+migrations_backup/
+supabase_*.sql
+database-*.sql
+query-*.sql
+
+# Supabase local development
+supabase/.branches
+supabase/.temp
+supabase/functions/*/index.ts.bak*
+
+# ================================================================
+# LOGS & TEMPORARY FILES
+# ================================================================
+
+# Log files
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+debug.log
+error.log
 
-node_modules
-dist
-dist-ssr
-*.local
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.bak2
+*.backup
+*~
+.cache/
+tmp/
+temp/
 
-# Editor directories and files
+# ================================================================
+# TESTING & COVERAGE
+# ================================================================
+
+# Test coverage reports
+coverage/
+*.lcov
+.nyc_output/
+jest-results/
+test-results/
+
+# E2E test screenshots/videos
+cypress/screenshots/
+cypress/videos/
+playwright-report/
+test-results/
+
+# ================================================================
+# IDE & EDITOR FILES
+# ================================================================
+
+# VS Code
 .vscode/*
 !.vscode/extensions.json
-.idea
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# IntelliJ/WebStorm
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+.netrwhist
+
+# ================================================================
+# OS-SPECIFIC FILES
+# ================================================================
+
+# macOS
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-.env
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+*.lnk
+
+# Linux
+.directory
+.Trash-*
+
+# ================================================================
+# PACKAGE & ARCHIVE FILES
+# ================================================================
+
+*.7z
+*.dmg
+*.gz
+*.iso
+*.jar
+*.rar
+*.tar
+*.zip
+*.war
+*.ear
+
+# ================================================================
+# AI/CLAUDE DEVELOPMENT FILES
+# ================================================================
+
+# Claude/AI specific
+.claude/
+.mcp.json
+claude-flow*
+.swarm/
+.hive-mind/
+memory/
+coordination/
+hive-mind-prompt-*.txt
+agent-*.json
+.cursorrules
+
+# ================================================================
+# MONITORING & PERFORMANCE
+# ================================================================
+
+performance-*.js
+performance-hooks.js
+monitoring-*.js
+metrics-*.json
+
+# ================================================================
+# MISCELLANEOUS
+# ================================================================
+
+# Package manager files
+package-lock.json.bak
+yarn.lock.bak
+pnpm-lock.yaml.bak
+
+# Certificates (keep only examples)
+*.pem
+*.key
+*.crt
+*.cer
+!example.pem
+
+# Documentation drafts
+NOTES.md
+TODO.md
+SCRATCH.md
+notes.txt
+todo.txt
+
+# ================================================================
+# END OF GITIGNORE
+# ================================================================

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Heart, Users, ArrowRight, Copy, Check, UserPlus, Loader, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import * as database from '../../lib/database';
+import { useComponentLogger } from '../../hooks/useComponentLogger';
 
 interface CoupleRegistrationProps {
   onComplete: (coupleId: string, partnerLabel: 'A' | 'B') => void;
@@ -25,26 +26,77 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
     joinCode: ''
   });
 
+  // Component logging
+  const logger = useComponentLogger({ 
+    componentName: 'CoupleRegistration',
+    logProps: true,
+    logState: true,
+    logInteractions: true,
+    logApiCalls: true,
+    logErrors: true
+  });
+
+  // Log step changes
+  useEffect(() => {
+    logger.logState('registrationStep', null, step);
+    logger.logInteraction('STEP_CHANGE', { newStep: step });
+  }, [step, logger]);
+
+  // Log loading state changes
+  useEffect(() => {
+    logger.logState('isLoading', !isLoading, isLoading);
+  }, [isLoading, logger]);
+
+  // Log error state changes
+  useEffect(() => {
+    if (error) {
+      logger.logError(error, 'REGISTRATION_ERROR');
+    }
+    logger.logState('error', null, error);
+  }, [error, logger]);
+
   const handleCreateCouple = async (e: React.FormEvent) => {
     e.preventDefault();
+    logger.logInteraction('FORM_SUBMIT_CREATE_COUPLE', { 
+      hasFirstName: !!formData.firstName,
+      hasLastName: !!formData.lastName,
+      hasEmail: !!formData.email,
+      hasPassword: !!formData.password,
+      passwordLength: formData.password.length
+    });
+    
+    const endTimer = logger.startTimer('CREATE_COUPLE_PROCESS');
     setIsLoading(true);
     setError(null);
     
     try {
+      logger.logGroup('Create Couple Registration Process');
+      
       // Validation
+      logger.logInteraction('FORM_VALIDATION_START', { formData: { 
+        firstName: formData.firstName ? 'provided' : 'missing',
+        lastName: formData.lastName ? 'provided' : 'missing',
+        email: formData.email ? 'provided' : 'missing',
+        passwordLength: formData.password.length
+      }});
+      
       if (formData.password !== formData.confirmPassword) {
+        logger.logError('Password mismatch validation failed', 'FORM_VALIDATION');
         throw new Error('Passwords do not match');
       }
 
       if (formData.password.length < 6) {
+        logger.logError('Password length validation failed', 'FORM_VALIDATION');
         throw new Error('Password must be at least 6 characters long');
       }
 
       if (!formData.firstName.trim() || !formData.lastName.trim()) {
+        logger.logError('Name validation failed', 'FORM_VALIDATION');
         throw new Error('First name and last name are required');
       }
 
-      console.log('Starting user registration...');
+      logger.logInteraction('FORM_VALIDATION_SUCCESS');
+      logger.logApiCall('supabase.auth.signUp', 'POST', { email: formData.email });
 
       // Sign up user with Supabase Auth
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -58,52 +110,90 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
         }
       });
 
-      if (authError) throw authError;
+      if (authError) {
+        logger.logError(authError, 'SUPABASE_AUTH_SIGNUP_FAILED');
+        throw authError;
+      }
       
-      if (!authData.user) throw new Error('Failed to create user account');
+      if (!authData.user) {
+        logger.logError('No user returned from signup', 'SUPABASE_AUTH_SIGNUP_FAILED');
+        throw new Error('Failed to create user account');
+      }
 
-      console.log('User created successfully:', authData.user.id);
+      logger.logInteraction('SUPABASE_AUTH_SIGNUP_SUCCESS', { userId: authData.user.id });
 
       // Create couple with profiles using server-side operation
+      logger.logApiCall('database.createCouple', 'POST', { userId: authData.user.id });
       const result = await database.createCouple(authData.user, {
         firstName: formData.firstName,
         lastName: formData.lastName
       });
 
-      console.log('Couple created with profiles:', result);
+      logger.logInteraction('COUPLE_CREATION_SUCCESS', { 
+        coupleId: result?.couple?.id,
+        pairCode: result?.pairCode ? 'generated' : 'missing'
+      });
 
       // Verify response contains expected data
       if (!result?.pairCode || !result?.couple?.id) {
+        logger.logError('Invalid server response structure', 'COUPLE_CREATION_INVALID_RESPONSE');
         throw new Error('Invalid server response. Please try again.');
       }
 
       // Show the generated pair code
+      logger.logState('generatedCode', '', result.pairCode);
+      logger.logState('coupleData', null, result.couple);
       setGeneratedCode(result.pairCode);
       setCoupleData(result.couple);
 
-      console.log('Registration successful, scheduling redirect...');
+      logger.logInteraction('REGISTRATION_COMPLETE_SUCCESS', {
+        coupleId: result.couple.id,
+        pairCodeLength: result.pairCode.length
+      });
+      logger.logGroupEnd();
       // Don't auto-redirect - let user copy code and continue manually
 
     } catch (error: any) {
-      console.error('Registration failed:', error);
+      logger.logError(error, 'REGISTRATION_PROCESS_FAILED');
+      logger.logGroupEnd();
       setError(error.message || 'Registration failed. Please try again.');
     } finally {
+      endTimer();
       setIsLoading(false);
     }
   };
 
   const handleJoinCouple = async (e: React.FormEvent) => {
     e.preventDefault();
+    logger.logInteraction('FORM_SUBMIT_JOIN_COUPLE', { 
+      hasFirstName: !!formData.firstName,
+      hasLastName: !!formData.lastName,
+      hasEmail: !!formData.email,
+      hasPassword: !!formData.password,
+      hasJoinCode: !!formData.joinCode,
+      joinCodeLength: formData.joinCode.length
+    });
+    
+    const endTimer = logger.startTimer('JOIN_COUPLE_PROCESS');
     setIsLoading(true);
     setError(null);
     
     try {
+      logger.logGroup('Join Couple Registration Process');
+      
       // Validation
+      logger.logInteraction('JOIN_FORM_VALIDATION_START', { 
+        joinCode: formData.joinCode ? 'provided' : 'missing',
+        passwordLength: formData.password.length
+      });
+      
       if (formData.password !== formData.confirmPassword) {
+        logger.logError('Password mismatch validation failed', 'JOIN_FORM_VALIDATION');
         throw new Error('Passwords do not match');
       }
 
       if (formData.password.length < 6) {
+        logger.logError('Password length validation failed', 'JOIN_FORM_VALIDATION');
         throw new Error('Password must be at least 6 characters long');
       }
 
@@ -164,22 +254,66 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
   };
 
   const copyToClipboard = async () => {
+    logger.logInteraction('COPY_PAIR_CODE_CLICKED', { codeLength: generatedCode.length });
+    const endTimer = logger.startTimer('COPY_TO_CLIPBOARD');
+    
     try {
       await navigator.clipboard.writeText(generatedCode);
+      logger.logInteraction('COPY_PAIR_CODE_SUCCESS');
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => {
+        setCopied(false);
+        logger.logState('copied', true, false);
+      }, 2000);
     } catch (error) {
-      console.error('Failed to copy to clipboard:', error);
+      logger.logError(error as Error, 'COPY_TO_CLIPBOARD_FAILED');
+    } finally {
+      endTimer();
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    const oldValue = formData[name as keyof typeof formData];
+    
+    logger.logInteraction('FORM_INPUT_CHANGE', { 
+      fieldName: name, 
+      valueLength: value.length,
+      hasChanged: oldValue !== value,
+      step: step
+    });
+    
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [name]: value
     });
+    
+    logger.logState(`formData.${name}`, oldValue, value);
+    
     // Clear error when user starts typing
-    if (error) setError(null);
+    if (error) {
+      logger.logInteraction('ERROR_CLEARED_BY_USER_INPUT', { fieldName: name });
+      setError(null);
+    }
+  };
+
+  // Navigation handlers with logging
+  const handleStepChange = (newStep: 'choose' | 'create' | 'join', context: string) => {
+    logger.logInteraction('STEP_NAVIGATION', { 
+      from: step, 
+      to: newStep, 
+      context: context 
+    });
+    setStep(newStep);
+  };
+
+  const handleContinueToSetup = () => {
+    const continueUrl = `/consents?couple=${coupleData?.id || 'mock-couple-id'}&label=A`;
+    logger.logInteraction('CONTINUE_TO_SETUP_CLICKED', { 
+      coupleId: coupleData?.id,
+      destination: continueUrl
+    });
+    navigate(continueUrl);
   };
 
   if (step === 'choose') {
@@ -202,7 +336,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
           <div className="space-y-4">
             <button
-              onClick={() => setStep('create')}
+              onClick={() => handleStepChange('create', 'CREATE_NEW_COUPLE_BUTTON')}
               className="w-full bg-teal-600 hover:bg-teal-700 text-white p-4 rounded-xl transition-colors duration-200 flex items-center gap-3 group"
               aria-label="Create new couple account - you'll be Partner A"
             >
@@ -215,7 +349,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
             </button>
 
             <button
-              onClick={() => setStep('join')}
+              onClick={() => handleStepChange('join', 'JOIN_COUPLE_BUTTON')}
               className="w-full border-2 border-gray-300 hover:border-teal-600 hover:bg-teal-50 text-gray-700 hover:text-teal-600 p-4 rounded-xl transition-all duration-200 flex items-center gap-3 group"
               aria-label="Join your partner using their pair code"
             >
@@ -244,7 +378,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
         <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
           <div className="text-center mb-6">
             <button
-              onClick={() => setStep('choose')}
+              onClick={() => handleStepChange('choose', 'BACK_TO_OPTIONS_BUTTON')}
               className="text-gray-500 hover:text-gray-700 text-sm mb-4 transition-colors"
               disabled={isLoading}
             >
@@ -288,7 +422,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
               </div>
               
               <button
-                onClick={() => navigate(`/consents?couple=${coupleData?.id || 'mock-couple-id'}&label=A`)}
+                onClick={handleContinueToSetup}
                 className="w-full bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-xl font-semibold transition-colors duration-200"
               >
                 Continue to Setup
@@ -420,7 +554,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
         <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
           <div className="text-center mb-6">
             <button
-              onClick={() => setStep('choose')}
+              onClick={() => handleStepChange('choose', 'BACK_TO_OPTIONS_BUTTON')}
               className="text-gray-500 hover:text-gray-700 text-sm mb-4 transition-colors"
               disabled={isLoading}
             >

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useComponentLogger } from '../../hooks/useComponentLogger';
 import { LocalSEOProvider } from '../seo/LocalSEOProvider';
 import SEOHead from '../seo/SEOHead';
 import LocationContent from '../seo/LocationContent';
@@ -20,33 +21,64 @@ const CouplesLanding: React.FC = () => {
   const { user, signOut } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
 
-  const handleGetStarted = () => {
+  // Component logging
+  const logger = useComponentLogger({ 
+    componentName: 'CouplesLanding',
+    logProps: true,
+    logState: true,
+    logInteractions: true,
+    logLifecycle: true
+  });
+
+  // Log auth state changes
+  useEffect(() => {
+    logger.logState('user', null, user);
     if (user) {
+      logger.logInteraction('USER_AUTHENTICATED', { 
+        userId: user.id, 
+        role: user.role,
+        email: user.email 
+      });
+    }
+  }, [user, logger]);
+
+  // Log modal state changes
+  useEffect(() => {
+    logger.logState('showAuthModal', !showAuthModal, showAuthModal);
+  }, [showAuthModal, logger]);
+
+  const handleGetStarted = () => {
+    logger.logInteraction('GET_STARTED_CLICKED', { hasUser: !!user });
+    
+    if (user) {
+      logger.logInteraction('NAVIGATE_TO_DASHBOARD', { userId: user.id });
       navigate('/dashboard');
     } else {
+      logger.logInteraction('NAVIGATE_TO_REGISTER');
       navigate('/register');
     }
   };
 
   const handleLogin = () => {
+    logger.logInteraction('LOGIN_CLICKED', { hasUser: !!user });
+    
     if (user) {
       // Navigate based on user role
-      if (user.role === 'coach' || user.role === 'admin') {
-        navigate('/coach/dashboard');
-      } else {
-        navigate('/dashboard');
-      }
+      const destination = (user.role === 'coach' || user.role === 'admin') ? '/coach/dashboard' : '/dashboard';
+      logger.logInteraction('NAVIGATE_TO_DASHBOARD', { userId: user.id, role: user.role, destination });
+      navigate(destination);
     } else {
+      logger.logInteraction('SHOW_AUTH_MODAL');
       setShowAuthModal(true);
     }
   };
 
   const handleAuthSuccess = () => {
+    logger.logInteraction('AUTH_SUCCESS');
     setShowAuthModal(false);
-    console.log('Auth success callback triggered');
     
     // Navigation will be handled by the useEffect that watches for user changes
-    console.log('Auth modal closed, waiting for user state update...');
+    logger.logState('showAuthModal', true, false);
   };
   
   // Add useEffect to handle navigation after user state changes
@@ -69,11 +101,22 @@ const CouplesLanding: React.FC = () => {
   }, [user, navigate]);
 
   const handleLogout = async () => {
-    await signOut();
-    navigate('/');
+    logger.logInteraction('LOGOUT_CLICKED', { userId: user?.id });
+    const endTimer = logger.startTimer('LOGOUT_PROCESS');
+    
+    try {
+      await signOut();
+      logger.logInteraction('LOGOUT_SUCCESS');
+      navigate('/');
+    } catch (error) {
+      logger.logError(error as Error, 'LOGOUT_FAILED');
+    } finally {
+      endTimer();
+    }
   };
 
   const handleDashboard = () => {
+    logger.logInteraction('DASHBOARD_CLICKED', { userId: user?.id });
     navigate('/dashboard');
   };
 

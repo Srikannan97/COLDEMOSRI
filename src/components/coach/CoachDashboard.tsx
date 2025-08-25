@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import * as database from '../../lib/database';
-import { Users, AlertTriangle, TrendingUp, Calendar, LogOut, Moon, Sun, Heart } from 'lucide-react';
+import { Users, AlertTriangle, TrendingUp, Calendar, LogOut, Moon, Sun, Heart, Settings } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
+import CoachAssignmentManager from './CoachAssignmentManager';
 
 interface CoupleOverview {
   id: string;
@@ -22,6 +23,8 @@ const CoachDashboard: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const [couples, setCouples] = useState<CoupleOverview[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'assignments'>('dashboard');
+  const [userProfile, setUserProfile] = useState<any>(null);
   const [stats, setStats] = useState({
     totalCouples: 0,
     highRiskCouples: 0,
@@ -37,12 +40,19 @@ const CoachDashboard: React.FC = () => {
     try {
       setLoading(true);
       
-      // Get all couples for coach overview
-      const couplesData = await database.getCouplesForCoach();
-      
-      // Process couples data for overview
-      const processedCouples: CoupleOverview[] = await Promise.all(
-        couplesData.map(async (couple: any) => {
+      // Load user profile to check role
+      if (user) {
+        const profile = await database.getUserProfile(user.id);
+        setUserProfile(profile);
+        
+        // Get couples based on role - admins see all, coaches see assigned
+        const couplesData = profile?.role === 'admin' 
+          ? await database.getCouplesForCoach() 
+          : await database.getCoachClients(user.id);
+        
+        // Process couples data for overview
+        const processedCouples: CoupleOverview[] = await Promise.all(
+          couplesData.map(async (couple: any) => {
           const members = await database.getCoupleMembers(couple.id);
           const messages = await database.getMessagesForCouple(couple.id);
           const assessments = await database.getAssessmentsForCouple(couple.id);
@@ -63,15 +73,16 @@ const CoachDashboard: React.FC = () => {
         })
       );
 
-      setCouples(processedCouples);
-      
-      // Calculate stats
-      setStats({
-        totalCouples: processedCouples.length,
-        highRiskCouples: processedCouples.filter(c => c.riskLevel === 'high').length,
-        pendingAssessments: processedCouples.filter(c => !c.assessmentCompleted).length,
-        activeConversations: processedCouples.filter(c => c.messageCount > 0).length
-      });
+        setCouples(processedCouples);
+        
+        // Calculate stats
+        setStats({
+          totalCouples: processedCouples.length,
+          highRiskCouples: processedCouples.filter(c => c.riskLevel === 'high').length,
+          pendingAssessments: processedCouples.filter(c => !c.assessmentCompleted).length,
+          activeConversations: processedCouples.filter(c => c.messageCount > 0).length
+        });
+      }
       
     } catch (error) {
       console.error('Error loading dashboard:', error);
@@ -176,8 +187,42 @@ const CoachDashboard: React.FC = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        {/* Tab Navigation */}
+        <div className="mb-8">
+          <div className="border-b border-gray-200 dark:border-gray-700">
+            <nav className="-mb-px flex space-x-8">
+              <button
+                onClick={() => setActiveTab('dashboard')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'dashboard'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <TrendingUp className="h-5 w-5 inline mr-2" />
+                Dashboard
+              </button>
+              {userProfile?.role === 'admin' && (
+                <button
+                  onClick={() => setActiveTab('assignments')}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                    activeTab === 'assignments'
+                      ? 'border-blue-500 text-blue-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  <Settings className="h-5 w-5 inline mr-2" />
+                  Coach Assignments
+                </button>
+              )}
+            </nav>
+          </div>
+        </div>
+
+        {activeTab === 'dashboard' && (
+          <>
+            {/* Stats Overview */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -332,6 +377,12 @@ const CoachDashboard: React.FC = () => {
             </div>
           </div>
         </div>
+          </>
+        )}
+
+        {activeTab === 'assignments' && userProfile?.role === 'admin' && (
+          <CoachAssignmentManager />
+        )}
       </main>
     </div>
   );

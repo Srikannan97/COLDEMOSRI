@@ -17,13 +17,20 @@ import {
   User,
   LogOut,
   Play,
-  BarChart3
+  BarChart3,
+  Brain
 } from 'lucide-react';
+import { ChartBarIcon } from '@heroicons/react/24/outline';
 import MonitoringDashboard from './couples/MonitoringDashboard';
 import ActionDashboard from './couples/ActionDashboard';
+import { LivePredictionUpdates } from './realtime/LivePredictionUpdates';
+import { InteractiveVisualizationDashboard } from './visualization/InteractiveVisualizationDashboard';
+import PersonalityInsightsDisplay from './personality/PersonalityInsightsDisplay';
+import PersonalizationSettings from './personalization/PersonalizationSettings';
+import { usePersonalization, useFeatureTracking } from '../hooks/usePersonalization';
 import * as database from '../lib/database';
 import PairCodeSetup from './couples/PairCodeSetup';
-import { Copy } from 'lucide-react';
+import { Copy, Sparkles } from 'lucide-react';
 
 const CouplesDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -35,6 +42,11 @@ const CouplesDashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [showPersonalizationSettings, setShowPersonalizationSettings] = useState(false);
+  
+  // Personalization hooks
+  const { recommendations, uiAdaptations } = usePersonalization();
+  useFeatureTracking('couples-dashboard');
 
   useEffect(() => {
     if (user) {
@@ -127,8 +139,12 @@ const CouplesDashboard: React.FC = () => {
 
   const navigation = [
     { id: 'monitoring', label: 'Insights & Analytics', icon: BarChart3, description: 'View your relationship analysis' },
+    { id: 'personality', label: 'Personality Insights', icon: Brain, description: 'MBTI, attachment style, and compatibility analysis' },
+    { id: 'personalization', label: 'Personalization', icon: Sparkles, description: 'Customize your HeartConnect experience' },
+    { id: 'predictions', label: 'Live Predictions', icon: TrendingUp, description: 'Real-time future insights and updates' },
+    { id: 'visualizations', label: 'Interactive Charts', icon: ChartBarIcon, description: 'Dynamic visualizations and 3D compatibility' },
     { id: 'action', label: 'Tasks & Messages', icon: Play, description: 'Complete tasks and chat with coaches' },
-    { id: 'assessment', label: 'Assessment', icon: Target, description: 'Take or retake relationship assessment' },
+    { id: 'assessment', label: 'Assessment', icon: Target, description: 'Take comprehensive personality & relationship assessment' },
     { id: 'spiritual', label: 'Spiritual Insights', icon: BookOpen, description: 'Optional palmistry, astrology, numerology' },
     { id: 'sessions', label: 'Sessions', icon: Calendar, description: 'Schedule and manage therapy sessions' },
     { id: 'settings', label: 'Settings', icon: Settings, description: 'Privacy and account preferences' },
@@ -292,6 +308,100 @@ const CouplesDashboard: React.FC = () => {
               <MonitoringDashboard coupleId={coupleData.id} partnerLabel={partnerLabel} />
             )}
 
+            {activeTab === 'predictions' && (
+              <div className="space-y-6">
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Live Predictions</h2>
+                      <p className="text-gray-600 dark:text-gray-400 mt-1">
+                        Real-time AI-powered insights for your personal growth and relationship journey
+                      </p>
+                    </div>
+                    <TrendingUp className="h-8 w-8 text-teal-600" />
+                  </div>
+                  <LivePredictionUpdates
+                    showPersonal={true}
+                    showRelationship={true}
+                    maxUpdates={15}
+                    animationDuration={400}
+                  />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'visualizations' && (
+              <div className="space-y-6">
+                <InteractiveVisualizationDashboard
+                  data={{
+                    personalPredictions: [],
+                    relationshipPredictions: [],
+                    spiritualInsights: [],
+                    historicalData: [],
+                    compatibilityScores: []
+                  }}
+                  theme="light"
+                  autoRefresh={true}
+                  refreshInterval={30000}
+                />
+              </div>
+            )}
+
+            {activeTab === 'personality' && coupleData && (
+              <div className="space-y-6">
+                <PersonalityInsightsDisplay 
+                  coupleId={coupleData.id} 
+                  showPartnerInsights={true}
+                />
+              </div>
+            )}
+
+            {activeTab === 'personalization' && (
+              <div className="space-y-6">
+                {showPersonalizationSettings ? (
+                  <PersonalizationSettings onClose={() => setShowPersonalizationSettings(false)} />
+                ) : (
+                  <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div className="text-center py-12">
+                      <Sparkles className="h-16 w-16 text-rose-600 mx-auto mb-4" />
+                      <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Personalize Your Experience</h3>
+                      <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto">
+                        Customize HeartConnect to match your preferences, learning style, and relationship goals.
+                        Our AI adapts to your unique needs.
+                      </p>
+                      
+                      {recommendations && recommendations.length > 0 && (
+                        <div className="mb-8">
+                          <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recommended for You</h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
+                            {recommendations.slice(0, 4).map((rec: any, idx: number) => (
+                              <div key={idx} className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 text-left">
+                                <h5 className="font-medium text-gray-900 dark:text-white mb-1">{rec.title}</h5>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">{rec.reason}</p>
+                                <div className="flex items-center justify-between mt-2">
+                                  <span className="text-xs text-gray-500">{rec.estimatedTime} min</span>
+                                  <span className="text-xs font-medium text-rose-600">
+                                    {Math.round(rec.relevanceScore * 100)}% match
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      <button
+                        onClick={() => setShowPersonalizationSettings(true)}
+                        className="px-8 py-3 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors"
+                      >
+                        Customize Settings
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {activeTab === 'action' && coupleData && (
               <ActionDashboard coupleId={coupleData.id} partnerLabel={partnerLabel} />
             )}
@@ -300,16 +410,25 @@ const CouplesDashboard: React.FC = () => {
               <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="text-center py-12">
                   <Target className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Assessment Center</h3>
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Enhanced Assessment Center</h3>
                   <p className="text-gray-600 dark:text-gray-400 mb-6">
-                    Complete your relationship assessment to unlock insights and recommendations.
+                    Complete our comprehensive 126+ question assessment including personality type (MBTI), 
+                    attachment style, love languages, and more to unlock deep relationship insights.
                   </p>
-                  <button 
-                    onClick={() => navigate(`/assessment?couple=${coupleData?.id}&label=${partnerLabel}`)}
-                    className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200"
-                  >
-                    Start Assessment
-                  </button>
+                  <div className="flex flex-col items-center gap-4">
+                    <button 
+                      onClick={() => navigate(`/enhanced-assessment?couple=${coupleData?.id}&label=${partnerLabel}`)}
+                      className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200"
+                    >
+                      Start Enhanced Assessment
+                    </button>
+                    <button 
+                      onClick={() => navigate(`/assessment?couple=${coupleData?.id}&label=${partnerLabel}`)}
+                      className="text-teal-600 hover:text-teal-700 underline text-sm"
+                    >
+                      Or take the basic assessment (76 questions)
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

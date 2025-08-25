@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { isCoach, isAdmin } from './config';
+import { logger } from './logger';
 import type { 
   AppUser, 
   Couple, 
@@ -18,25 +19,54 @@ import type {
   AstrologyBirthdata,
   NumerologyProfile,
   ProgressTracking,
-  UserProfile
+  UserProfile,
+  IndividualUserProfile,
+  IndividualMatchmakingPreferences,
+  IndividualSpiritualInsights,
+  IndividualRelationshipHistory,
+  IndividualReadinessIndicators,
+  IndividualPrivacySettings,
+  ActiveIndividualProfile,
+  IndividualSpiritualSummary
 } from '../types/database';
+
+// Auth token helper
+export const getAuthToken = async (): Promise<string> => {
+  const { data: { session } } = await supabase.auth.getSession();
+  return session?.access_token || '';
+};
 
 // Export supabase for use in other components
 export { supabase };
 
 // Server-side operations client
 export const callTherapyOperation = async (operation: string, data: any, accessToken?: string) => {
+  logger.info('api', `Starting therapy operation: ${operation}`, { 
+    operation,
+    hasData: !!data,
+    dataKeys: data ? Object.keys(data) : [],
+    hasAccessToken: !!accessToken
+  });
+  const startTime = performance.now();
+  
   try {
     let token = accessToken;
     
     if (!token) {
+      logger.debug('api', 'Getting session token for therapy operation');
       const { data: { session } } = await supabase.auth.getSession();
       token = session?.access_token;
     }
     
     if (!token) {
+      logger.error('api', 'No authentication token available', { operation });
       throw new Error('Authentication required');
     }
+
+    logger.info('api', `Making therapy operation request: ${operation}`, {
+      url: `${supabase.supabaseUrl}/functions/v1/therapy-portal-operations`,
+      hasToken: !!token
+    });
 
     const response = await fetch(`${supabase.supabaseUrl}/functions/v1/therapy-portal-operations`, {
       method: 'POST',
@@ -51,15 +81,40 @@ export const callTherapyOperation = async (operation: string, data: any, accessT
       }),
     });
 
+    const duration = performance.now() - startTime;
+    logger.performance(`api_${operation}`, duration);
+
+    logger.info('api', `Therapy operation response received: ${operation}`, {
+      status: response.status,
+      ok: response.ok,
+      duration: `${duration.toFixed(2)}ms`
+    });
+
     const result = await response.json();
 
     if (!response.ok) {
+      logger.error('api', `Therapy operation failed: ${operation}`, {
+        status: response.status,
+        error: result.error,
+        operation
+      });
       throw new Error(result.error || 'Operation failed');
     }
 
+    logger.info('api', `Therapy operation successful: ${operation}`, {
+      hasData: !!result.data,
+      operation,
+      duration: `${duration.toFixed(2)}ms`
+    });
+
     return result.data;
   } catch (error) {
-    console.error('Therapy operation failed:', error);
+    const duration = performance.now() - startTime;
+    logger.error('api', `Therapy operation error: ${operation}`, { 
+      error, 
+      operation,
+      duration: `${duration.toFixed(2)}ms`
+    });
     throw error;
   }
 };
@@ -93,18 +148,65 @@ export const createUserProfile = async (authUser: any, userData: any = {}, acces
 
 // Couple Management
 export const createCouple = async (authUser: any, userData: any) => {
-  // Use server-side operation for couple creation with profiles
-  return await callTherapyOperation('create_couple_with_profiles', {
-    userData: userData
+  logger.info('database', 'Starting couple creation process', { 
+    userId: authUser?.id,
+    userData: { firstName: userData?.firstName ? 'provided' : 'missing', lastName: userData?.lastName ? 'provided' : 'missing' }
   });
+  const startTime = performance.now();
+  
+  try {
+    // Use server-side operation for couple creation with profiles
+    const result = await callTherapyOperation('create_couple_with_profiles', {
+      userData: userData
+    });
+    
+    const duration = performance.now() - startTime;
+    logger.performance('createCouple', duration);
+    logger.info('database', 'Couple creation successful', {
+      coupleId: result?.couple?.id,
+      pairCode: result?.pairCode ? 'generated' : 'missing',
+      duration: `${duration.toFixed(2)}ms`
+    });
+    
+    return result;
+  } catch (error) {
+    logger.error('database', 'Couple creation failed', { error, userId: authUser?.id });
+    throw error;
+  }
 };
 
 export const joinCouple = async (pairCode: string, authUser: any, userData: any) => {
-  // Use server-side operation for joining couple with profiles
-  return await callTherapyOperation('join_couple_with_profiles', {
-    pairCode: pairCode,
-    userData: userData
+  logger.info('database', 'Starting join couple process', { 
+    userId: authUser?.id,
+    pairCodeLength: pairCode?.length,
+    userData: { firstName: userData?.firstName ? 'provided' : 'missing', lastName: userData?.lastName ? 'provided' : 'missing' }
   });
+  const startTime = performance.now();
+  
+  try {
+    // Use server-side operation for joining couple with profiles
+    const result = await callTherapyOperation('join_couple_with_profiles', {
+      pairCode: pairCode,
+      userData: userData
+    });
+    
+    const duration = performance.now() - startTime;
+    logger.performance('joinCouple', duration);
+    logger.info('database', 'Join couple successful', {
+      coupleId: result?.couple?.id,
+      partnerLabel: result?.partnerLabel,
+      duration: `${duration.toFixed(2)}ms`
+    });
+    
+    return result;
+  } catch (error) {
+    logger.error('database', 'Join couple failed', { 
+      error, 
+      userId: authUser?.id, 
+      pairCodeLength: pairCode?.length 
+    });
+    throw error;
+  }
 };
 
 export const addCoupleCreator = async (coupleId: string, userId: string) => {
@@ -1137,8 +1239,18 @@ export const getCoupleForUser = async (userId: string) => {
 
 // Coach-specific queries
 export const getCoachClients = async (coachId: string) => {
-  // For now, coaches can see all couples. In future, implement assignment system
+  // Get couples assigned to this coach using the new assignment system
   const { data, error } = await supabase
+    .rpc('get_coach_assigned_couples', { p_coach_id: coachId });
+
+  if (error) throw error;
+
+  // Get full couple details with members for the assigned couples
+  if (!data || data.length === 0) return [];
+
+  const coupleIds = data.map(item => item.couple_id);
+  
+  const { data: couplesWithMembers, error: couplesError } = await supabase
     .from('couples')
     .select(`
       *,
@@ -1148,10 +1260,19 @@ export const getCoachClients = async (coachId: string) => {
         user_profiles (first_name, last_name, email)
       )
     `)
+    .in('id', coupleIds)
     .order('created_at', { ascending: false });
 
-  if (error) throw error;
-  return data;
+  if (couplesError) throw couplesError;
+
+  // Merge assignment info with couple details
+  return couplesWithMembers.map(couple => {
+    const assignmentInfo = data.find(a => a.couple_id === couple.id);
+    return {
+      ...couple,
+      assignment_info: assignmentInfo
+    };
+  });
 };
 
 export const getCoupleById = async (coupleId: string) => {
@@ -1217,3 +1338,1353 @@ export const updateHomeworkStatus = async (homeworkId: string, status: string, p
   if (error) throw error;
   return data;
 };
+
+// Storage Helper Functions
+export const uploadFile = async (
+  bucket: string,
+  path: string,
+  file: File,
+  options?: {
+    cacheControl?: string;
+    contentType?: string;
+    upsert?: boolean;
+  }
+) => {
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .upload(path, file, {
+      cacheControl: options?.cacheControl || '3600',
+      upsert: options?.upsert || false,
+      contentType: options?.contentType || file.type
+    });
+
+  if (error) throw error;
+  return data;
+};
+
+export const generateSignedUrl = async (
+  bucket: string,
+  path: string,
+  expiresIn: number = 3600
+) => {
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .createSignedUrl(path, expiresIn);
+
+  if (error) throw error;
+  return data;
+};
+
+export const deleteFile = async (bucket: string, path: string) => {
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .remove([path]);
+
+  if (error) throw error;
+  return data;
+};
+
+export const getPublicUrl = (bucket: string, path: string) => {
+  const { data } = supabase.storage
+    .from(bucket)
+    .getPublicUrl(path);
+
+  return data.publicUrl;
+};
+
+// Palmistry-specific storage functions
+export const uploadPalmistryPhoto = async (
+  userId: string,
+  coupleId: string,
+  handType: 'left' | 'right',
+  file: File
+) => {
+  // Generate secure file path using database function
+  const fileExtension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+  const { data: pathData, error: pathError } = await supabase
+    .rpc('generate_palmistry_file_path', {
+      user_id: userId,
+      couple_id: coupleId,
+      hand_type: handType,
+      file_extension: fileExtension
+    });
+
+  if (pathError) throw pathError;
+
+  const filePath = pathData;
+
+  // Upload the file
+  const uploadResult = await uploadFile('palmistry-photos', filePath, file, {
+    contentType: file.type,
+    upsert: true
+  });
+
+  // Return both the upload result and the public URL
+  return {
+    ...uploadResult,
+    publicUrl: getPublicUrl('palmistry-photos', filePath),
+    filePath
+  };
+};
+
+export const deletePalmistryPhoto = async (filePath: string) => {
+  return await deleteFile('palmistry-photos', filePath);
+};
+
+// Coach Assignment Functions
+export const assignCoachToCouple = async (
+  coachId: string,
+  coupleId: string,
+  isPrimary: boolean = false,
+  notes?: string
+) => {
+  const { data, error } = await supabase
+    .rpc('assign_coach_to_couple', {
+      p_coach_id: coachId,
+      p_couple_id: coupleId,
+      p_is_primary: isPrimary,
+      p_notes: notes
+    });
+
+  if (error) throw error;
+  return data;
+};
+
+export const unassignCoachFromCouple = async (coachId: string, coupleId: string) => {
+  const { data, error } = await supabase
+    .rpc('unassign_coach_from_couple', {
+      p_coach_id: coachId,
+      p_couple_id: coupleId
+    });
+
+  if (error) throw error;
+  return data;
+};
+
+export const getCoachAssignments = async (coachId: string) => {
+  const { data, error } = await supabase
+    .from('coach_assignments')
+    .select(`
+      *,
+      couples (
+        id,
+        pair_code,
+        created_at,
+        couple_members (
+          user_id,
+          label,
+          user_profiles (first_name, last_name, email)
+        )
+      ),
+      coach:user_profiles!coach_id (first_name, last_name, email),
+      assigner:user_profiles!assigned_by (first_name, last_name)
+    `)
+    .eq('coach_id', coachId)
+    .eq('is_active', true)
+    .order('is_primary', { ascending: false })
+    .order('assigned_at', { ascending: false });
+
+  if (error) throw error;
+  return data;
+};
+
+export const getAllUnassignedCouples = async () => {
+  const { data, error } = await supabase
+    .from('couples')
+    .select(`
+      *,
+      couple_members (
+        user_id,
+        label,
+        user_profiles (first_name, last_name, email)
+      )
+    `)
+    .is('assigned_coach_id', null)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data;
+};
+
+export const getAllCoaches = async () => {
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('id, first_name, last_name, email, role, created_at')
+    .in('role', ['coach', 'admin'])
+    .order('first_name');
+
+  if (error) throw error;
+  return data;
+};
+
+export const getCouplePrimaryCoach = async (coupleId: string) => {
+  const { data, error } = await supabase
+    .from('couples')
+    .select(`
+      assigned_coach_id,
+      assigned_coach:user_profiles!assigned_coach_id (
+        id,
+        first_name,
+        last_name,
+        email,
+        role
+      )
+    `)
+    .eq('id', coupleId)
+    .single();
+
+  if (error && error.code !== 'PGRST116') throw error;
+  return data;
+};
+
+// Email Notification Functions
+export const sendSystemNotification = async (
+  type: 'welcome' | 'partner_joined' | 'assessment_complete' | 'coaching_plan_ready',
+  recipients: string[],
+  data: {
+    name?: string;
+    partnerName?: string;
+    coupleId?: string;
+    pairCode?: string;
+    coachName?: string;
+  }
+) => {
+  try {
+    const response = await fetch(`${supabase.supabaseUrl}/functions/v1/send-contact-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${supabase.supabaseKey}`,
+      },
+      body: JSON.stringify({
+        type,
+        recipients,
+        data
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Failed to send system notification:', error);
+    throw error;
+  }
+};
+
+export const sendWelcomeEmail = async (email: string, name: string, coupleId: string, pairCode: string) => {
+  return sendSystemNotification('welcome', [email], {
+    name,
+    coupleId,
+    pairCode
+  });
+};
+
+export const sendPartnerJoinedEmail = async (email: string, name: string, partnerName: string) => {
+  return sendSystemNotification('partner_joined', [email], {
+    name,
+    partnerName
+  });
+};
+
+export const sendAssessmentCompleteEmail = async (email: string, name: string, partnerName: string) => {
+  return sendSystemNotification('assessment_complete', [email], {
+    name,
+    partnerName
+  });
+};
+
+export const sendCoachingPlanReadyEmail = async (email: string, name: string, partnerName: string, coachName?: string) => {
+  return sendSystemNotification('coaching_plan_ready', [email], {
+    name,
+    partnerName,
+    coachName
+  });
+};
+
+// =====================================================
+// Individual User Profile & Relationship History Functions
+// =====================================================
+
+/**
+ * Get individual user profile for matchmaking system
+ */
+export const getIndividualUserProfile = async (userId: string): Promise<IndividualUserProfile | null> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_user_profiles')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return null; // No profile found
+      }
+      throw error;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching individual user profile:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create or update individual user profile
+ */
+export const upsertIndividualUserProfile = async (profile: Partial<IndividualUserProfile>): Promise<IndividualUserProfile> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_user_profiles')
+      .upsert(profile)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error upserting individual user profile:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get user's relationship history entries
+ */
+export const getUserRelationshipHistory = async (userId: string): Promise<IndividualRelationshipHistory[]> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_relationship_history')
+      .select('*')
+      .eq('user_id', userId)
+      .order('relationship_end_date', { ascending: false, nullsFirst: true });
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching user relationship history:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create new relationship history entry
+ */
+export const createRelationshipHistoryEntry = async (entry: Partial<IndividualRelationshipHistory>): Promise<IndividualRelationshipHistory> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_relationship_history')
+      .insert(entry)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error creating relationship history entry:', error);
+    throw error;
+  }
+};
+
+/**
+ * Update relationship history entry
+ */
+export const updateRelationshipHistoryEntry = async (
+  id: string, 
+  updates: Partial<IndividualRelationshipHistory>
+): Promise<IndividualRelationshipHistory> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_relationship_history')
+      .update(updates)
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error updating relationship history entry:', error);
+    throw error;
+  }
+};
+
+/**
+ * Delete relationship history entry
+ */
+export const deleteRelationshipHistoryEntry = async (id: string): Promise<void> => {
+  try {
+    const { error } = await supabase
+      .from('individual_relationship_history')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error deleting relationship history entry:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get user's matchmaking preferences
+ */
+export const getUserMatchmakingPreferences = async (userId: string): Promise<IndividualMatchmakingPreferences | null> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_matchmaking_preferences')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return null; // No preferences found
+      }
+      throw error;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching user matchmaking preferences:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create or update user matchmaking preferences
+ */
+export const upsertUserMatchmakingPreferences = async (
+  preferences: Partial<IndividualMatchmakingPreferences>
+): Promise<IndividualMatchmakingPreferences> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_matchmaking_preferences')
+      .upsert(preferences)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error upserting user matchmaking preferences:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get user's privacy settings
+ */
+export const getUserPrivacySettings = async (userId: string): Promise<IndividualPrivacySettings | null> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_privacy_settings')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return null; // No privacy settings found
+      }
+      throw error;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching user privacy settings:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create or update user privacy settings
+ */
+export const upsertUserPrivacySettings = async (
+  settings: Partial<IndividualPrivacySettings>
+): Promise<IndividualPrivacySettings> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_privacy_settings')
+      .upsert(settings)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error upserting user privacy settings:', error);
+    throw error;
+  }
+};
+
+/**
+ * Calculate relationship history summary for a user
+ */
+export const calculateRelationshipHistorySummary = async (userId: string): Promise<RelationshipHistorySummary> => {
+  try {
+    const { data, error } = await supabase.rpc('calculate_relationship_history_summary', {
+      p_user_id: userId
+    });
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error calculating relationship history summary:', error);
+    throw error;
+  }
+};
+
+/**
+ * Assess relationship readiness based on history and patterns
+ */
+export const assessRelationshipReadiness = async (userId: string): Promise<RelationshipReadinessIndicators> => {
+  try {
+    const { data, error } = await supabase.rpc('assess_relationship_readiness', {
+      p_user_id: userId
+    });
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error assessing relationship readiness:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get matchmaking insights for a user based on their relationship history
+ */
+export const getMatchmakingRelationshipInsights = async (userId: string) => {
+  try {
+    const { data, error } = await supabase
+      .from('matchmaking_relationship_insights')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return null; // No insights available
+      }
+      throw error;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching matchmaking relationship insights:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get coaching patterns for a user based on their relationship history
+ */
+export const getCoachingRelationshipPatterns = async (userId: string) => {
+  try {
+    const { data, error } = await supabase
+      .from('coaching_relationship_patterns')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return null; // No patterns available
+      }
+      throw error;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching coaching relationship patterns:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get active matchmaking users (for discovery and matching)
+ * This uses the view that filters for available users with appropriate privacy settings
+ */
+export const getActiveMatchmakingUsers = async (currentUserId?: string) => {
+  try {
+    let query = supabase.from('active_matchmaking_users').select('*');
+    
+    // Exclude current user if provided
+    if (currentUserId) {
+      query = query.neq('user_id', currentUserId);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching active matchmaking users:', error);
+    throw error;
+  }
+};
+
+/**
+ * Initialize default profile data for a new individual user
+ */
+export const initializeIndividualUserProfile = async (userId: string): Promise<{
+  profile: IndividualUserProfile;
+  preferences: IndividualMatchmakingPreferences;
+  privacy: IndividualPrivacySettings;
+}> => {
+  try {
+    // Create default individual profile
+    const profile = await upsertIndividualUserProfile({
+      user_id: userId,
+      matchmaking_status: 'available',
+      relationship_status: 'single',
+      looking_for: 'long_term',
+      profile_completeness_score: 0,
+      profile_completion_steps: {},
+      psychological_assessment_completed: false,
+      palmistry_analysis_completed: false,
+      astrology_analysis_completed: false,
+      numerology_analysis_completed: false,
+      handwriting_analysis_completed: false,
+      analysis_completion_status: {},
+      spiritual_insights_preferences: {
+        palmistry_enabled: true,
+        astrology_enabled: true,
+        numerology_enabled: true,
+        handwriting_enabled: true,
+        sharing_level: 'anonymous_analysis_only'
+      },
+      personality_traits: {},
+      interests_hobbies: [],
+      values_beliefs: {},
+      lifestyle_preferences: {},
+      relationship_goals: {},
+      relationship_history_summary: {},
+      communication_style: {},
+      personal_growth_areas: [],
+      therapy_openness: {},
+      coaching_preferences: {},
+      email_verified: false,
+      phone_verified: false,
+      identity_verified: false,
+      background_check_status: 'not_requested'
+    });
+
+    // Create default matchmaking preferences
+    const preferences = await upsertUserMatchmakingPreferences({
+      user_id: userId,
+      preferred_age_min: 18,
+      preferred_age_max: 99,
+      preferred_gender: [],
+      preferred_location_distance: 50,
+      location_flexibility: 'regional',
+      height_preferences: {},
+      body_type_preferences: [],
+      physical_attraction_importance: 5,
+      smoking_preference: 'no_preference',
+      drinking_preference: 'no_preference',
+      exercise_importance: 5,
+      diet_preferences: [],
+      children_importance: 5,
+      religion_importance: 5,
+      political_alignment_importance: 3,
+      cultural_background_importance: 3,
+      education_importance: 5,
+      career_ambition_importance: 5,
+      income_importance: 3,
+      communication_style_preferences: {},
+      personality_type_preferences: [],
+      emotional_intelligence_importance: 8,
+      spiritual_compatibility_importance: 5,
+      personal_growth_importance: 7,
+      therapy_openness_importance: 6,
+      deal_breakers: [],
+      must_haves: [],
+      flexible_preferences: [],
+      compatibility_weight_psychological: 30,
+      compatibility_weight_spiritual: 20,
+      compatibility_weight_lifestyle: 25,
+      compatibility_weight_values: 25,
+      learning_enabled: true,
+      feedback_history: [],
+      preference_evolution: {}
+    });
+
+    // Create default privacy settings
+    const privacy = await upsertUserPrivacySettings({
+      user_id: userId,
+      profile_visibility: 'limited',
+      photo_visibility: 'matches_only',
+      discoverable_in_search: true,
+      allow_contact_from: 'matches_only',
+      show_last_active: false,
+      show_online_status: false,
+      psychological_data_sharing: 'summary_only',
+      spiritual_data_sharing: 'anonymous_analysis_only',
+      relationship_history_sharing: 'patterns_only',
+      location_precision: 'city_only',
+      location_sharing_radius: 25,
+      require_match_to_message: true,
+      allow_voice_messages: false,
+      allow_video_calls: false,
+      message_encryption_required: true,
+      allow_profile_analytics: true,
+      contribute_to_research: false,
+      personalized_recommendations: true,
+      allow_social_media_linking: false,
+      allow_background_checks: false,
+      allow_reference_verification: false
+    });
+
+    return { profile, preferences, privacy };
+  } catch (error) {
+    console.error('Error initializing individual user profile:', error);
+    throw error;
+  }
+};
+
+// =====================================================
+// New Individual Profile Functions
+// =====================================================
+
+/**
+ * Get user's spiritual insights
+ */
+// Personal predictions helper functions
+export const getUserPersonalPredictions = async (userId: string) => {
+  try {
+    const { data, error } = await supabase
+      .from('personal_predictions')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('privacy_level', 1) // Only user's own predictions
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching personal predictions:', error);
+      return null;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error in getUserPersonalPredictions:', error);
+    return null;
+  }
+};
+
+export const getUserPredictionPrivacySettings = async (userId: string) => {
+  try {
+    const { data, error } = await supabase
+      .from('prediction_privacy_settings')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+
+    if (error && error.code !== 'PGRST116') { // Not found error
+      console.error('Error fetching prediction privacy settings:', error);
+      return null;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error in getUserPredictionPrivacySettings:', error);
+    return null;
+  }
+};
+
+export const getUserSpiritualInsights = async (userId: string): Promise<IndividualSpiritualInsights[]> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_spiritual_insights')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching user spiritual insights:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create or update spiritual insight
+ */
+export const upsertSpiritualInsight = async (
+  insight: Partial<IndividualSpiritualInsights>
+): Promise<IndividualSpiritualInsights> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_spiritual_insights')
+      .upsert(insight)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error upserting spiritual insight:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get user's readiness indicators
+ */
+export const getUserReadinessIndicators = async (userId: string): Promise<IndividualReadinessIndicators | null> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_readiness_indicators')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return null; // No indicators found
+      }
+      throw error;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching user readiness indicators:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create or update readiness indicators
+ */
+export const upsertReadinessIndicators = async (
+  indicators: Partial<IndividualReadinessIndicators>
+): Promise<IndividualReadinessIndicators> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_readiness_indicators')
+      .upsert(indicators)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error upserting readiness indicators:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get active individual profiles for matchmaking (uses the view)
+ */
+export const getActiveIndividualProfiles = async (currentUserId?: string): Promise<ActiveIndividualProfile[]> => {
+  try {
+    let query = supabase.from('active_individual_profiles').select('*');
+    
+    // Exclude current user if provided
+    if (currentUserId) {
+      query = query.neq('user_id', currentUserId);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching active individual profiles:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get spiritual insights summary for a user
+ */
+export const getUserSpiritualSummary = async (userId: string): Promise<IndividualSpiritualSummary | null> => {
+  try {
+    const { data, error } = await supabase
+      .from('individual_spiritual_summary')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return null; // No summary available
+      }
+      throw error;
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching user spiritual summary:', error);
+    throw error;
+  }
+};
+
+/**
+ * Update user's last active timestamp
+ */
+export const updateUserLastActive = async (userId: string): Promise<void> => {
+  try {
+    const { error } = await supabase
+      .from('individual_user_profiles')
+      .update({ last_active_at: new Date().toISOString() })
+      .eq('user_id', userId);
+
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error updating user last active:', error);
+    throw error;
+  }
+};
+
+/**
+ * Calculate and update profile completeness score
+ */
+export const updateProfileCompletenessScore = async (userId: string): Promise<number> => {
+  try {
+    const { data, error } = await supabase
+      .rpc('calculate_profile_completeness', { user_uuid: userId });
+
+    if (error) throw error;
+
+    // Update the profile with the new score
+    await supabase
+      .from('individual_user_profiles')
+      .update({ profile_completeness_score: data })
+      .eq('user_id', userId);
+
+    return data;
+  } catch (error) {
+    console.error('Error updating profile completeness score:', error);
+    throw error;
+  }
+};
+
+/**
+ * Calculate and update readiness score
+ */
+export const updateReadinessScore = async (userId: string): Promise<number> => {
+  try {
+    const { data, error } = await supabase
+      .rpc('calculate_readiness_score', { user_uuid: userId });
+
+    if (error) throw error;
+
+    // Update the readiness indicators with the new score
+    await supabase
+      .from('individual_readiness_indicators')
+      .update({ overall_readiness_score: data })
+      .eq('user_id', userId);
+
+    return data;
+  } catch (error) {
+    console.error('Error updating readiness score:', error);
+    throw error;
+  }
+};
+
+// ===========================================
+// INDIVIDUAL PROFILE MANAGEMENT FUNCTIONS
+// ===========================================
+
+/**
+ * Update user profile
+ */
+export const updateUserProfile = async (userId: string, profileData: any) => {
+  try {
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .update({
+        ...profileData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error updating user profile:', error);
+    throw error;
+  }
+};
+
+/**
+ * Upload profile photo
+ */
+export const uploadProfilePhoto = async (userId: string, file: File): Promise<string> => {
+  try {
+    // Upload to Supabase storage
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${userId}-${Date.now()}.${fileExt}`;
+    const filePath = `profile-photos/${fileName}`;
+
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from('profile-photos')
+      .upload(filePath, file, {
+        upsert: false,
+        contentType: file.type
+      });
+
+    if (uploadError) throw uploadError;
+
+    // Get public URL
+    const { data: urlData } = supabase.storage
+      .from('profile-photos')
+      .getPublicUrl(filePath);
+
+    return urlData.publicUrl;
+  } catch (error) {
+    console.error('Error uploading profile photo:', error);
+    throw error;
+  }
+};
+
+// ===========================================
+// PAIR CODE MANAGEMENT FUNCTIONS
+// ===========================================
+
+interface PairCodeConfig {
+  description?: string;
+  maxUses: number;
+  validityHours: number;
+  sharePersonalInfo: boolean;
+  shareSpiritualInsights: boolean;
+  allowDirectMessage: boolean;
+  codeType?: 'matchmaking' | 'therapy' | 'compatibility';
+}
+
+interface PairCodeResponse {
+  id: string;
+  code: string;
+  created_at: string;
+  expires_at: string;
+  is_active: boolean;
+  usage_count: number;
+  usage_limit: number;
+  code_type: string;
+  metadata: any;
+}
+
+/**
+ * Generate a new pair code for the user
+ */
+export const generatePairCode = async (userId: string, config: PairCodeConfig): Promise<PairCodeResponse> => {
+  try {
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + config.validityHours);
+
+    const metadata = {
+      description: config.description || '',
+      privacy_settings: {
+        share_personal_info: config.sharePersonalInfo,
+        share_spiritual_insights: config.shareSpiritualInsights,
+        allow_direct_message: config.allowDirectMessage
+      }
+    };
+
+    // Generate a unique code using the database function
+    const { data: generatedCode, error: codeError } = await supabase
+      .rpc('generate_pair_code');
+
+    if (codeError) throw codeError;
+
+    const { data, error } = await supabase
+      .from('enhanced_pair_codes')
+      .insert({
+        user_id: userId,
+        code: generatedCode,
+        code_type: config.codeType || 'matchmaking',
+        usage_limit: config.maxUses,
+        expires_at: expiresAt.toISOString(),
+        metadata
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return {
+      id: data.id,
+      code: data.code,
+      created_at: data.created_at,
+      expires_at: data.expires_at,
+      is_active: data.is_active,
+      usage_count: data.usage_count,
+      usage_limit: data.usage_limit,
+      code_type: data.code_type,
+      metadata: data.metadata
+    };
+  } catch (error) {
+    console.error('Error generating pair code:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get all pair codes for a user
+ */
+export const getUserPairCodes = async (userId: string): Promise<{active: PairCodeResponse[], expired: PairCodeResponse[]}> => {
+  try {
+    const { data, error } = await supabase
+      .from('enhanced_pair_codes')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    const now = new Date();
+    const active: PairCodeResponse[] = [];
+    const expired: PairCodeResponse[] = [];
+
+    data.forEach(item => {
+      const pairCode: PairCodeResponse = {
+        id: item.id,
+        code: item.code,
+        created_at: item.created_at,
+        expires_at: item.expires_at,
+        is_active: item.is_active,
+        usage_count: item.usage_count,
+        usage_limit: item.usage_limit,
+        code_type: item.code_type,
+        metadata: item.metadata
+      };
+
+      const isExpired = new Date(item.expires_at) < now || !item.is_active || item.usage_count >= item.usage_limit;
+      
+      if (isExpired) {
+        expired.push(pairCode);
+      } else {
+        active.push(pairCode);
+      }
+    });
+
+    return { active, expired };
+  } catch (error) {
+    console.error('Error fetching user pair codes:', error);
+    throw error;
+  }
+};
+
+/**
+ * Deactivate a pair code
+ */
+export const deactivatePairCode = async (userId: string, codeId: string): Promise<void> => {
+  try {
+    const { error } = await supabase
+      .from('enhanced_pair_codes')
+      .update({ is_active: false })
+      .eq('id', codeId)
+      .eq('user_id', userId);
+
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error deactivating pair code:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get pair code by code string
+ */
+export const getPairCodeByCode = async (code: string): Promise<PairCodeResponse | null> => {
+  try {
+    const { data, error } = await supabase
+      .from('enhanced_pair_codes')
+      .select('*')
+      .eq('code', code.toUpperCase())
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') { // No rows returned
+        return null;
+      }
+      throw error;
+    }
+
+    return {
+      id: data.id,
+      code: data.code,
+      created_at: data.created_at,
+      expires_at: data.expires_at,
+      is_active: data.is_active,
+      usage_count: data.usage_count,
+      usage_limit: data.usage_limit,
+      code_type: data.code_type,
+      metadata: data.metadata
+    };
+  } catch (error) {
+    console.error('Error fetching pair code by code:', error);
+    throw error;
+  }
+};
+
+/**
+ * Use a pair code (increment usage count)
+ */
+export const usePairCode = async (code: string): Promise<PairCodeResponse> => {
+  try {
+    const { data, error } = await supabase
+      .from('enhanced_pair_codes')
+      .update({ usage_count: supabase.raw('usage_count + 1') })
+      .eq('code', code.toUpperCase())
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return {
+      id: data.id,
+      code: data.code,
+      created_at: data.created_at,
+      expires_at: data.expires_at,
+      is_active: data.is_active,
+      usage_count: data.usage_count,
+      usage_limit: data.usage_limit,
+      code_type: data.code_type,
+      metadata: data.metadata
+    };
+  } catch (error) {
+    console.error('Error using pair code:', error);
+    throw error;
+  }
+};
+
+// =====================================================
+// Storage & File Management Operations
+// =====================================================
+
+// Get user's anonymous file shares
+export const getUserAnonymousShares = async (userId: string) => {
+  try {
+    const { data, error } = await supabase
+      .from('anonymous_file_shares')
+      .select('*')
+      .eq('creator_user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching anonymous shares:', error);
+    throw error;
+  }
+};
+
+// Delete an anonymous file share
+export const deleteAnonymousShare = async (shareId: string) => {
+  try {
+    const { error } = await supabase
+      .from('anonymous_file_shares')
+      .delete()
+      .eq('id', shareId);
+
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error deleting anonymous share:', error);
+    throw error;
+  }
+};
+
+// Extend anonymous share expiry
+export const extendAnonymousShareExpiry = async (shareId: string, additionalHours: number) => {
+  try {
+    const { data, error } = await supabase
+      .from('anonymous_file_shares')
+      .select('expires_at')
+      .eq('id', shareId)
+      .single();
+
+    if (error) throw error;
+
+    const currentExpiry = new Date(data.expires_at);
+    const newExpiry = new Date(currentExpiry.getTime() + (additionalHours * 60 * 60 * 1000));
+
+    const { error: updateError } = await supabase
+      .from('anonymous_file_shares')
+      .update({ expires_at: newExpiry.toISOString() })
+      .eq('id', shareId);
+
+    if (updateError) throw updateError;
+  } catch (error) {
+    console.error('Error extending share expiry:', error);
+    throw error;
+  }
+};
+
+// Get anonymous file share by token
+export const getAnonymousShareByToken = async (token: string) => {
+  try {
+    const { data, error } = await supabase
+      .from('anonymous_file_shares')
+      .select('*')
+      .eq('access_token', token)
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error fetching anonymous share:', error);
+    throw error;
+  }
+};
+
+// Update download count for anonymous share
+export const incrementShareDownloadCount = async (shareId: string) => {
+  try {
+    const { error } = await supabase
+      .from('anonymous_file_shares')
+      .update({ 
+        download_count: supabase.raw('download_count + 1'),
+        last_accessed_at: new Date().toISOString()
+      })
+      .eq('id', shareId);
+
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error incrementing download count:', error);
+    throw error;
+  }
+};
+
+
+// Get user storage usage summary
+export const getUserStorageUsage = async (userId: string) => {
+  try {
+    const { data, error } = await supabase.rpc('calculate_user_storage_usage', {
+      user_uuid: userId
+    });
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching storage usage:', error);
+    return [];
+  }
+};
+
+// Check if user is within storage quota
+export const checkUserStorageQuota = async (userId: string, maxMB: number = 100) => {
+  try {
+    const { data, error } = await supabase.rpc('check_user_storage_quota', {
+      user_uuid: userId,
+      max_mb: maxMB
+    });
+
+    if (error) throw error;
+    return data || false;
+  } catch (error) {
+    console.error('Error checking storage quota:', error);
+    return true; // Default to allowing uploads
+  }
+};
+

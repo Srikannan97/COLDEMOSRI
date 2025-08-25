@@ -1,8 +1,10 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
+import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { RealtimePredictionProvider } from './components/realtime/RealtimePredictionProvider';
 import AuthGuard from './components/auth/AuthGuard';
 import CouplesLanding from './components/couples/CouplesLanding';
 import CoachesLanding from './components/coaches/CoachesLanding';
@@ -11,6 +13,7 @@ import ConsentManagement from './components/ConsentManagement';
 import SpiritualDataCollection from './components/spiritual/SpiritualDataCollection';
 import CouplesDashboard from './components/CouplesDashboard';
 import AssessmentModule from './components/assessment/AssessmentModule';
+import EnhancedAssessmentModule from './components/assessment/EnhancedAssessmentModule';
 import CoachLogin from './components/coach/CoachLogin';
 import CoachDashboard from './components/coach/CoachDashboard';
 import CoachClientDashboard from './components/coach/CoachClientDashboard';
@@ -35,6 +38,7 @@ import VedicAstrologyGuide from './components/resources/VedicAstrologyGuide';
 import NumerologyInsightsGuide from './components/resources/NumerologyInsightsGuide';
 import HandwritingAnalysisGuide from './components/resources/HandwritingAnalysisGuide';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
+import IndividualProfile from './components/profile/IndividualProfile';
 
 function App() {
   const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
@@ -43,11 +47,13 @@ function App() {
   };
 
   return (
-    <HelmetProvider>
-    <ThemeProvider>
-      <AuthProvider>
-        <Router>
-          <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
+    <ErrorBoundary componentName="App">
+      <HelmetProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <RealtimePredictionProvider>
+              <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<CouplesLanding />} />
@@ -80,6 +86,19 @@ function App() {
               <Route path="/assessment" element={
                 <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
                   <AssessmentModule />
+                </AuthGuard>
+              } />
+              
+              <Route path="/enhanced-assessment" element={
+                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
+                  <EnhancedAssessmentModule />
+                </AuthGuard>
+              } />
+
+              {/* Individual Profile Management */}
+              <Route path="/profile" element={
+                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee', 'coach', 'admin']}>
+                  <IndividualProfile />
                 </AuthGuard>
               } />
 
@@ -122,12 +141,14 @@ function App() {
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </div>
-        </Router>
-      </AuthProvider>
-    </ThemeProvider>
-    </HelmetProvider>
+                </Routes>
+              </div>
+              </Router>
+            </RealtimePredictionProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </HelmetProvider>
+    </ErrorBoundary>
   );
 }
 
