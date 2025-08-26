@@ -391,6 +391,7 @@ const WhyNowMattersSection = () => {
           <p className="text-sm text-gray-500 mt-4">
             ✅ 100% Free • ✅ No Credit Card • ✅ Complete Privacy
           </p>
+        </div>
       </div>
     </section>
   );
