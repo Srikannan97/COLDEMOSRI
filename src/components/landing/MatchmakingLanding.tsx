@@ -74,7 +74,7 @@ export const MatchmakingLanding: React.FC = () => {
                   <Brain className="w-5 h-5 text-rose-600" />
                 </div>
                 <div>
-                  <h3 className="font-semibold mb-2">Deep Psychological Matching</enderh3>
+                  <h3 className="font-semibold mb-2">Deep Psychological Matching</h3>
                   <p className="text-gray-600">
                     Our AI analyzes 76 dimensions of compatibility including personality traits, 
                     communication styles, and emotional patterns.
