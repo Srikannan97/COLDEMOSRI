@@ -5,13 +5,13 @@
 - **Database:** All 7 essential migrations applied successfully (34 redundant migrations archived)
 
 **Implemented**
-- **Landing UX:** Rich marketing/SEO pages and sections: `CouplesLanding`, `Hero`, `Services`, `About`, `Testimonials`, `Resources`, with local SEO components (`SEOHead`, `StructuredData`, `LocalSEOProvider`, `LocationContent`).
+- **Landing UX:** Multiple specialized landing pages: `IndividualLanding`, `MatchmakingLanding`, `CouplesLanding` (new), `LandingSelector`, plus main landing with `Hero`, `Services`, `About`, `Testimonials`, `Resources`, with local SEO components (`SEOHead`, `StructuredData`, `LocalSEOProvider`, `LocationContent`). All using research-based terminology (no AI references).
 - **Auth & Roles:** Supabase Auth wrapper (`AuthContext`) with role inference and profile bootstrap via edge function. Role-aware routing via `AuthGuard`.
 - **Onboarding:** Couple creation and partner join using pair code in `CoupleRegistration` invoking `supabase/functions/therapy-portal-operations`.
 - **Consent:** `ConsentManagement` with 8 granular consent toggles (includes handwriting) and branching to spiritual flow or assessment.
 - **Spiritual Collection:** `SpiritualDataCollection` wizard for Palmistry, Astrology, Numerology, Handwriting; saves JSON/context via `document_attachments` and base rows to `palmistry_submissions`, `astrology_birthdata`, `numerology_profiles` (paths assumed).
 - **Assessment:** `AssessmentModule` loads active assessment, persists responses live, completes submissions, and triggers coaching plan generation when both partners finish.
-- **Analysis & Plan (client-side):** `coaching-engine.ts` integrates domain gaps, risk index, and spiritual context to create `relationship_analysis`, `coaching_plans`, and partner `coaching_tasks`.
+- **Analysis & Plan (client-side):** `coaching-engine.ts` integrates domain gaps, risk index, and spiritual context using research-based algorithms to create `relationship_analysis`, `coaching_plans`, and partner `coaching_tasks`.
 - **Couple Dashboard:** `CouplesDashboard` with monitoring (`MonitoringDashboard`), actions (`ActionDashboard` + `MessagingCenter`), and assessment link; pair-code prompt if only one partner.
 - **Coach Views:** `CoachLogin`, `CoachDashboard`, `CoachClientDashboard` scaffolds exist with role gating.
 - **Edge Functions:**
