@@ -39,6 +39,12 @@ import NumerologyInsightsGuide from './components/resources/NumerologyInsightsGu
 import HandwritingAnalysisGuide from './components/resources/HandwritingAnalysisGuide';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import IndividualProfile from './components/profile/IndividualProfile';
+import { 
+  IndividualLanding, 
+  MatchmakingLanding, 
+  CouplesLanding as NewCouplesLanding,
+  LandingSelector 
+} from './components/landing';
 
 function App() {
   const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
@@ -63,6 +69,12 @@ function App() {
                 element={<CoupleRegistration onComplete={handleRegistrationComplete} />} 
               />
               <Route path="/coach/login" element={<CoachLogin />} />
+
+              {/* New Landing Pages */}
+              <Route path="/landing" element={<LandingSelector />} />
+              <Route path="/landing/individual" element={<IndividualLanding />} />
+              <Route path="/landing/matchmaking" element={<MatchmakingLanding />} />
+              <Route path="/landing/couples" element={<NewCouplesLanding />} />
 
               {/* Protected Couple Routes */}
               <Route path="/consents" element={
