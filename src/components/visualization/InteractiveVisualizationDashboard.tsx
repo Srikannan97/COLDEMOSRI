@@ -21,11 +21,11 @@ import {
 } from 'chart.js'
 import { Line, Bar, Radar, Doughnut, Scatter } from 'react-chartjs-2'
 import {
-  ChartBarSquareIcon as TrendingUpIcon,
+  ChartBarIcon as TrendingUpIcon,
   HeartIcon,
   SparklesIcon,
   ChartBarIcon,
-  AdjustmentsHorizontalIcon,
+  AdjustmentsHorizontalIcon as AdjustmentsHorizontalIcon,
   EyeIcon,
   ArrowPathIcon,
   PlayIcon,

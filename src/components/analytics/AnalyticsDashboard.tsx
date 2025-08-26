@@ -11,7 +11,7 @@ import {
 import { 
   ChartBarIcon, 
   HeartIcon, 
-  TrendingUpIcon, 
+  ArrowTrendingUpIcon as TrendingUpIcon, 
   UserGroupIcon,
   Cog6ToothIcon
 } from '@heroicons/react/24/outline';
