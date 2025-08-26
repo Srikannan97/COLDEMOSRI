@@ -128,6 +128,9 @@ module.exports = {
   // Reporter configuration
   reporters: [
     'default',
+    ['<rootDir>/tests/reporters/detailed-html-reporter.cjs', {
+      outputPath: './test-results/detailed-html-report.html'
+    }],
     ...(process.env.CI ? [
       ['jest-junit', {
         outputDirectory: 'test-results',

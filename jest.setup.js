@@ -43,7 +43,16 @@ beforeAll(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-afterAll(() => {
+afterAll(async () => {
   console.warn.mockRestore?.();
   console.error.mockRestore?.();
+  
+  // Clean up test data
+  try {
+    const { testDatabaseManager } = require('./tests/utils/test-database-manager');
+    await testDatabaseManager.cleanupTestData();
+    console.log('✅ Test database cleanup completed');
+  } catch (error) {
+    console.warn('⚠️ Test cleanup warning:', error.message);
+  }
 });
