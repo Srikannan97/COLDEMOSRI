@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
-// Test logger integration removed - not needed in production
+// Import logger and test integration in development
+if (import.meta.env.DEV) {
+  import('./test-logger-integration.js');
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
