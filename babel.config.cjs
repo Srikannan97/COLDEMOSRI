@@ -4,6 +4,9 @@ module.exports = {
       targets: {
         node: 'current',
       },
+      modules: 'auto', // Let Babel decide based on environment
+      useBuiltIns: 'usage',
+      corejs: 3
     }],
     ['@babel/preset-typescript', {
       allowDeclareFields: true,
@@ -12,4 +15,19 @@ module.exports = {
       runtime: 'automatic',
     }],
   ],
+  plugins: [
+    '@babel/plugin-transform-class-properties'
+  ],
+  env: {
+    test: {
+      presets: [
+        ['@babel/preset-env', {
+          targets: {
+            node: 'current',
+          },
+          modules: 'commonjs' // Force CommonJS for Jest
+        }]
+      ]
+    }
+  }
 };

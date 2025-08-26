@@ -22,7 +22,17 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 1,
   
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 1 : 2,
+  
+  /* Global timeout settings */
+  timeout: 60000,
+  expect: {
+    timeout: 10000
+  },
+  
+  /* Global setup and teardown */
+  globalSetup: './tests/global-setup.ts',
+  globalTeardown: './tests/global-teardown.ts',
   
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: [
@@ -36,9 +46,7 @@ export default defineConfig({
     ['junit', { 
       outputFile: 'test-results/junit.xml' 
     }],
-    ['line'],
-    // Custom Claude-Flow reporter for AI analysis
-    [path.resolve(__dirname, 'tests/reporters/claude-flow-reporter.ts')]
+    ['line']
   ],
   
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */

@@ -236,53 +236,64 @@ async function createCoupleWithProfiles(data: any, user: any) {
       .eq('id', user.id)
       .single();
     
-    if (existingProfile) {
-      console.log('Edge function - Profile already exists, skipping creation');
-      return { profile: existingProfile, message: 'Profile already exists' };
-    }
-
-    // Create user_profiles entry (for marketing portal compatibility)
-    const { data: profile, error: profileError } = await supabaseAdmin
-      .from('user_profiles')
-      .insert({
-        id: user.id,
-        email: user.email,
-        role: role,
-        first_name: userData.firstName,
-        last_name: userData.lastName,
-        tier: userIsCoach || userIsAdmin ? 'professional' : 'free',
-        tier_limits: {
-          ai_tools: userIsCoach || userIsAdmin,
-          campaigns: userIsCoach || userIsAdmin,
-          max_webinars: userIsCoach || userIsAdmin ? 10 : 1,
-          max_customers: userIsCoach || userIsAdmin ? 1000 : 10
-        }
+    let profile = existingProfile;
+    
+    if (!existingProfile) {
+      console.log('Edge function - Creating new profile');
+      // Create user_profiles entry (for marketing portal compatibility)
+      const { data: newProfile, error: profileError } = await supabaseAdmin
+        .from('user_profiles')
+        .insert({
+          id: user.id,
+          email: user.email,
+          role: role,
+          first_name: userData.firstName,
+          last_name: userData.lastName,
+          tier: userIsCoach || userIsAdmin ? 'professional' : 'free',
+          tier_limits: {
+            ai_tools: userIsCoach || userIsAdmin,
+            campaigns: userIsCoach || userIsAdmin,
+            max_webinars: userIsCoach || userIsAdmin ? 10 : 1,
+            max_customers: userIsCoach || userIsAdmin ? 1000 : 10
+          }
       })
       .select()
       .single();
 
-    if (profileError) {
-      console.error('Edge function - Profile creation error:', profileError);
-      throw profileError;
+      if (profileError) {
+        console.error('Edge function - Profile creation error:', profileError);
+        throw profileError;
+      }
+      
+      profile = newProfile;
+      console.log('Edge function - Profile created successfully:', profile.id);
+    } else {
+      console.log('Edge function - Profile already exists:', existingProfile.id);
     }
 
-    console.log('Edge function - Profile created successfully:', profile.id);
-
-    // Create app_users entry (for therapy portal)
-    const { error: appUserError } = await supabaseAdmin
+    // Create app_users entry (for therapy portal) if it doesn't exist
+    const { data: existingAppUser } = await supabaseAdmin
       .from('app_users')
-      .insert({
-        user_id: user.id,
-        full_name: `${userData.firstName} ${userData.lastName}`,
-        role: userIsAdmin ? 'admin' : userIsCoach ? 'coach' : 'partner'
-      });
+      .select('user_id')
+      .eq('user_id', user.id)
+      .single();
 
-    if (appUserError) {
-      console.error('Edge function - App user creation error:', appUserError);
-      throw appUserError;
+    if (!existingAppUser) {
+      const { error: appUserError } = await supabaseAdmin
+        .from('app_users')
+        .insert({
+          user_id: user.id,
+          full_name: `${userData.firstName} ${userData.lastName}`,
+          role: userIsAdmin ? 'admin' : userIsCoach ? 'coach' : 'partner'
+        });
+
+      if (appUserError) {
+        console.error('Edge function - App user creation error:', appUserError);
+        throw appUserError;
+      }
+
+      console.log('Edge function - App user created successfully');
     }
-
-    console.log('Edge function - App user created successfully');
 
     // Create couple record
     const { data: couple, error: coupleError } = await supabaseAdmin

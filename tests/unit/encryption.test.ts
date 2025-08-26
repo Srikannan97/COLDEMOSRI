@@ -25,7 +25,7 @@ class AnonymousEncryption {
   } {
     const keyBuffer = Buffer.from(key, 'hex');
     const iv = crypto.randomBytes(this.IV_LENGTH);
-    const cipher = crypto.createCipher('aes-256-gcm', keyBuffer);
+    const cipher = crypto.createCipheriv('aes-256-gcm', keyBuffer, iv);
     cipher.setAAD(Buffer.from('anonymous-message'));
 
     let encrypted = cipher.update(plaintext, 'utf8', 'hex');
@@ -44,7 +44,7 @@ class AnonymousEncryption {
     const ivBuffer = Buffer.from(iv, 'hex');
     const tagBuffer = Buffer.from(tag, 'hex');
     
-    const decipher = crypto.createDecipher('aes-256-gcm', keyBuffer);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuffer, ivBuffer);
     decipher.setAAD(Buffer.from('anonymous-message'));
     decipher.setAuthTag(tagBuffer);
 

@@ -27,12 +27,15 @@ jest.mock('@supabase/supabase-js', () => ({
 }));
 
 // Mock React Router
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
-  useNavigate: () => jest.fn(),
-  useParams: () => ({}),
-  useLocation: () => ({ pathname: '/', search: '', state: null })
-}));
+jest.mock('react-router-dom', () => {
+  const actualModule = jest.requireActual ? jest.requireActual('react-router-dom') : {};
+  return {
+    ...actualModule,
+    useNavigate: () => jest.fn(),
+    useParams: () => ({}),
+    useLocation: () => ({ pathname: '/', search: '', state: null })
+  };
+});
 
 // Increase timeout for async operations
 jest.setTimeout(15000);
@@ -49,8 +52,14 @@ afterAll(async () => {
   
   // Clean up test data
   try {
-    const { testDatabaseManager } = require('./tests/utils/test-database-manager');
-    await testDatabaseManager.cleanupTestData();
+    // Use dynamic import for ES modules
+    if (typeof require !== 'undefined') {
+      const { testDatabaseManager } = require('./tests/utils/test-database-manager');
+      await testDatabaseManager.cleanupTestData();
+    } else {
+      const { testDatabaseManager } = await import('./tests/utils/test-database-manager.js');
+      await testDatabaseManager.cleanupTestData();
+    }
     console.log('✅ Test database cleanup completed');
   } catch (error) {
     console.warn('⚠️ Test cleanup warning:', error.message);

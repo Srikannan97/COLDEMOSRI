@@ -10,11 +10,11 @@
 
 // Environment variable helper that works in both browser and Node.js (Jest) environments
 const getEnvVar = (key: string): string | undefined => {
-  // For testing environments, provide fallback values immediately
+  // For testing environments, use real Supabase credentials for integration testing
   if (typeof process !== 'undefined' && (process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID)) {
     const testFallbacks: Record<string, string> = {
-      'VITE_SUPABASE_URL': 'https://test.supabase.co',
-      'VITE_SUPABASE_ANON_KEY': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiIsImlhdCI6MTY0MzgwMDAwMCwiZXhwIjoxOTU5MTYwMDAwfQ.test-anon-key',
+      'VITE_SUPABASE_URL': 'https://jfjxamnnmsleiozzuccj.supabase.co',
+      'VITE_SUPABASE_ANON_KEY': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQwMTUyNTEsImV4cCI6MjA2OTU5MTI1MX0.0hUoytXUMmknot5CDu-9EymlndBraAfBU-bLgGuEsb4',
       'VITE_APP_NAME': 'HeartConnect Test',
       'VITE_APP_URL': 'https://localhost:3000',
       'VITE_MARKETING_PORTAL_URL': 'https://localhost:3000',

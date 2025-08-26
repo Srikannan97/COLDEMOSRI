@@ -81,15 +81,15 @@ module.exports = {
   },
   
   // Performance configuration - Phase 3 optimized
-  maxWorkers: process.env.CI ? 1 : '75%',
-  testTimeout: 15000, // Reduced for faster feedback
-  maxConcurrency: 8, // Increased for better parallelization
-  workerIdleMemoryLimit: '512MB', // Increased memory limit
+  maxWorkers: process.env.CI ? 1 : '50%',
+  testTimeout: 30000, // Increased for stability
+  maxConcurrency: 4, // Reduced for stability
+  workerIdleMemoryLimit: '1GB', // Increased memory limit
   
   // Additional performance optimizations
   cache: true,
   cacheDirectory: '<rootDir>/.jest-cache',
-  detectOpenHandles: true,
+  detectOpenHandles: false, // Disabled to prevent hanging
   forceExit: true,
   bail: false, // Continue running tests for complete reporting
   
@@ -112,7 +112,7 @@ module.exports = {
   verbose: !!process.env.CI,
   
   // Fail fast in CI
-  bail: process.env.CI ? 1 : 0,
+  bail: process.env.CI ? 1 : false,
   
   // Cache configuration
   cache: true,

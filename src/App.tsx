@@ -4,7 +4,8 @@ import { HelmetProvider } from 'react-helmet-async';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { RealtimePredictionProvider } from './components/realtime/RealtimePredictionProvider';
+// import { RealtimePredictionProvider } from './components/realtime/RealtimePredictionProvider';
+// Commented out: Prediction tables not yet implemented
 import AuthGuard from './components/auth/AuthGuard';
 import CouplesLanding from './components/couples/CouplesLanding';
 import CoachesLanding from './components/coaches/CoachesLanding';
@@ -57,9 +58,9 @@ function App() {
       <HelmetProvider>
         <ThemeProvider>
           <AuthProvider>
-            <RealtimePredictionProvider>
-              <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-                <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
+            {/* RealtimePredictionProvider removed - prediction tables not yet implemented */}
+            <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<CouplesLanding />} />
@@ -155,8 +156,8 @@ function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </div>
-              </Router>
-            </RealtimePredictionProvider>
+            </Router>
+            {/* End of RealtimePredictionProvider removal */}
           </AuthProvider>
         </ThemeProvider>
       </HelmetProvider>

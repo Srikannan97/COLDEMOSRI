@@ -350,6 +350,12 @@ describe('Anonymous Messaging Database Schema Tests', () => {
 });
 
 describe('Database Performance Tests', () => {
+  let testConnection: any;
+
+  beforeEach(() => {
+    testConnection = createDatabaseSchemaMockClient();
+  });
+
   it('should handle concurrent pair code generation', async () => {
     const promises = Array(10).fill(null).map(async (_, index) => {
       return testConnection

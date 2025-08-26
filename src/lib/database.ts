@@ -152,13 +152,17 @@ export const createCouple = async (authUser: any, userData: any) => {
     userId: authUser?.id,
     userData: { firstName: userData?.firstName ? 'provided' : 'missing', lastName: userData?.lastName ? 'provided' : 'missing' }
   });
+  console.log('[database.createCouple] Starting for user:', authUser?.id, 'with data:', userData);
   const startTime = performance.now();
   
   try {
     // Use server-side operation for couple creation with profiles
+    console.log('[database.createCouple] Calling therapy operation: create_couple_with_profiles');
     const result = await callTherapyOperation('create_couple_with_profiles', {
       userData: userData
     });
+    
+    console.log('[database.createCouple] Server response:', result);
     
     const duration = performance.now() - startTime;
     logger.performance('createCouple', duration);
@@ -168,9 +172,18 @@ export const createCouple = async (authUser: any, userData: any) => {
       duration: `${duration.toFixed(2)}ms`
     });
     
+    if (!result?.couple?.id || !result?.pairCode) {
+      console.error('[database.createCouple] Missing expected fields in response:', {
+        hasCoupleId: !!result?.couple?.id,
+        hasPairCode: !!result?.pairCode,
+        result
+      });
+    }
+    
     return result;
   } catch (error) {
     logger.error('database', 'Couple creation failed', { error, userId: authUser?.id });
+    console.error('[database.createCouple] Error:', error);
     throw error;
   }
 };

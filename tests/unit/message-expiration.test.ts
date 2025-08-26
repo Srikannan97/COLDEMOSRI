@@ -585,12 +585,15 @@ describe('Message Expiration Mechanism Tests', () => {
       );
 
       // Wait for short TTL messages to expire
-      setTimeout(() => {
-        const result = expirationService.cleanupExpiredMessages();
-        
-        expect(result.cleaned).toBe(5);
-        expect(result.remaining).toBe(1);
-      }, 20);
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const result = expirationService.cleanupExpiredMessages();
+          
+          expect(result.cleaned).toBe(5);
+          expect(result.remaining).toBe(1);
+          resolve(undefined);
+        }, 20);
+      });
     });
 
     it('should batch expire specific messages', () => {

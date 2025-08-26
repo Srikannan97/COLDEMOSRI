@@ -124,11 +124,15 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
 
       // Create couple with profiles using server-side operation
       logger.logApiCall('database.createCouple', 'POST', { userId: authData.user.id });
+      console.log('Creating couple for user:', authData.user.id);
+      
       const result = await database.createCouple(authData.user, {
         firstName: formData.firstName,
         lastName: formData.lastName
       });
 
+      console.log('Couple creation result:', result);
+      
       logger.logInteraction('COUPLE_CREATION_SUCCESS', { 
         coupleId: result?.couple?.id,
         pairCode: result?.pairCode ? 'generated' : 'missing'
