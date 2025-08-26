@@ -1,0 +1,136 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { 
+  Heart, 
+  Users, 
+  User,
+  ArrowRight
+} from 'lucide-react';
+import { Button } from '../ui/button';
+
+export const LandingSelector: React.FC = () => {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50 flex items-center justify-center p-4">
+      <div className="max-w-5xl w-full">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+            Welcome to HeartConnect
+          </h1>
+          <p className="text-xl text-gray-600">
+            Choose your journey to better relationships
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          {/* Individuals Card */}
+          <Link to="/landing/individual" className="block">
+            <div className="bg-white rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow h-full border-2 border-transparent hover:border-purple-500">
+              <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <User className="w-8 h-8 text-purple-600" />
+              </div>
+              <h2 className="text-2xl font-semibold text-center mb-4">
+                For Individuals
+              </h2>
+              <p className="text-gray-600 text-center mb-6">
+                Discover yourself through personality analysis, emotional insights, and spiritual wisdom
+              </p>
+              <ul className="space-y-2 text-sm text-gray-600 mb-6">
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-purple-600 mr-2" />
+                  <span>Personal growth insights</span>
+                </li>
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-purple-600 mr-2" />
+                  <span>Relationship readiness</span>
+                </li>
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-purple-600 mr-2" />
+                  <span>Self-awareness tools</span>
+                </li>
+              </ul>
+              <Button className="w-full bg-purple-600 hover:bg-purple-700">
+                Explore Self-Discovery
+                <ArrowRight className="ml-2 w-4 h-4" />
+              </Button>
+            </div>
+          </Link>
+
+          {/* Matchmaking Card */}
+          <Link to="/landing/matchmaking" className="block">
+            <div className="bg-white rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow h-full border-2 border-transparent hover:border-rose-500">
+              <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <Heart className="w-8 h-8 text-rose-600" />
+              </div>
+              <h2 className="text-2xl font-semibold text-center mb-4">
+                Find Your Match
+              </h2>
+              <p className="text-gray-600 text-center mb-6">
+                AI-powered matchmaking based on deep compatibility across 76 dimensions
+              </p>
+              <ul className="space-y-2 text-sm text-gray-600 mb-6">
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-rose-600 mr-2" />
+                  <span>Deep compatibility matching</span>
+                </li>
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-rose-600 mr-2" />
+                  <span>Values-based connections</span>
+                </li>
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-rose-600 mr-2" />
+                  <span>Serious relationships only</span>
+                </li>
+              </ul>
+              <Button className="w-full bg-rose-600 hover:bg-rose-700">
+                Find Your Soulmate
+                <ArrowRight className="ml-2 w-4 h-4" />
+              </Button>
+            </div>
+          </Link>
+
+          {/* Couples Card */}
+          <Link to="/landing/couples" className="block">
+            <div className="bg-white rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow h-full border-2 border-transparent hover:border-blue-500">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <Users className="w-8 h-8 text-blue-600" />
+              </div>
+              <h2 className="text-2xl font-semibold text-center mb-4">
+                For Couples
+              </h2>
+              <p className="text-gray-600 text-center mb-6">
+                Strengthen your relationship with AI coaching and professional guidance
+              </p>
+              <ul className="space-y-2 text-sm text-gray-600 mb-6">
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-blue-600 mr-2" />
+                  <span>Relationship assessment</span>
+                </li>
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-blue-600 mr-2" />
+                  <span>AI relationship coach</span>
+                </li>
+                <li className="flex items-center">
+                  <ArrowRight className="w-4 h-4 text-blue-600 mr-2" />
+                  <span>Conflict resolution</span>
+                </li>
+              </ul>
+              <Button className="w-full bg-blue-600 hover:bg-blue-700">
+                Strengthen Your Bond
+                <ArrowRight className="ml-2 w-4 h-4" />
+              </Button>
+            </div>
+          </Link>
+        </div>
+
+        <div className="text-center mt-12">
+          <p className="text-gray-600 mb-4">
+            Not sure which option is right for you?
+          </p>
+          <Link to="/landing" className="text-purple-600 hover:text-purple-700 font-medium">
+            View our main landing page →
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+};
