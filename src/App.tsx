@@ -40,6 +40,8 @@ import NumerologyInsightsGuide from './components/resources/NumerologyInsightsGu
 import HandwritingAnalysisGuide from './components/resources/HandwritingAnalysisGuide';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import IndividualProfile from './components/profile/IndividualProfile';
+import TestingSupport from './components/testing/TestingSupport';
+import { SupportTicketSystem } from './components/support/SupportTicketSystem';
 import { 
   IndividualLanding, 
   MatchmakingLanding, 
@@ -151,6 +153,19 @@ function App() {
               <Route path="/resources/vedic-astrology" element={<VedicAstrologyGuide />} />
               <Route path="/resources/numerology-insights" element={<NumerologyInsightsGuide />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+
+              {/* Testing and Support Routes */}
+              <Route path="/test" element={
+                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee', 'coach', 'admin', 'tester', 'support', 'developer']}>
+                  <TestingSupport />
+                </AuthGuard>
+              } />
+              
+              <Route path="/issue" element={
+                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee', 'coach', 'admin', 'tester', 'support', 'developer']}>
+                  <SupportTicketSystem />
+                </AuthGuard>
+              } />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />

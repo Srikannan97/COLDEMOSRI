@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'coach' | 'couple_creator' | 'couple_invitee';
+export type UserRole = 'admin' | 'coach' | 'couple_creator' | 'couple_invitee' | 'tester' | 'support' | 'developer';
 
 export interface AuthUser {
   id: string;
