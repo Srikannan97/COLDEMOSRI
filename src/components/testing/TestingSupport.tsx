@@ -67,6 +67,9 @@ export const TestingSupport: React.FC = () => {
   
   // Mock user role check - replace with actual role checking logic
   const getUserRoles = (): string[] => {
+    // Allow demo access for unauthenticated users
+    if (!user) return ['user', 'tester']; // Demo access
+    
     // This would typically come from user metadata or a roles table
     if (user?.email?.includes('admin')) return ['admin', 'tester', 'developer', 'support'];
     if (user?.email?.includes('tester')) return ['tester'];

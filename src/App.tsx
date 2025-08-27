@@ -154,18 +154,9 @@ function App() {
               <Route path="/resources/numerology-insights" element={<NumerologyInsightsGuide />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
-              {/* Testing and Support Routes */}
-              <Route path="/test" element={
-                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee', 'coach', 'admin', 'tester', 'support', 'developer']}>
-                  <TestingSupport />
-                </AuthGuard>
-              } />
-              
-              <Route path="/issue" element={
-                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee', 'coach', 'admin', 'tester', 'support', 'developer']}>
-                  <SupportTicketSystem />
-                </AuthGuard>
-              } />
+              {/* Testing and Support Routes - Allow unauthenticated access for testing */}
+              <Route path="/test" element={<TestingSupport />} />
+              <Route path="/issue" element={<SupportTicketSystem />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />

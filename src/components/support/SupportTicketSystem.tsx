@@ -166,13 +166,14 @@ export const SupportTicketSystem: React.FC = () => {
   };
 
   const createTicket = async () => {
-    if (!user) return;
+    // Allow demo users to create tickets
 
     try {
       // Upload attachments if any
       const attachmentUrls: string[] = [];
       for (const file of newTicket.attachments) {
-        const fileName = `${user.id}/${Date.now()}_${file.name}`;
+        const userId = user?.id || 'demo-user';
+        const fileName = `${userId}/${Date.now()}_${file.name}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('support-attachments')
           .upload(fileName, file);
@@ -199,9 +200,9 @@ export const SupportTicketSystem: React.FC = () => {
         priority: newTicket.priority,
         severity: newTicket.severity,
         ticket_type: newTicket.ticket_type,
-        reported_by: user.id,
-        reporter_email: user.email,
-        reporter_name: user.user_metadata?.full_name || user.email,
+        reported_by: user?.id || 'demo-user',
+        reporter_email: user?.email || 'demo@example.com',
+        reporter_name: user?.user_metadata?.full_name || user?.email || 'Demo User',
         browser: newTicket.browser,
         device_info: newTicket.device_info,
         url_path: newTicket.url_path,
