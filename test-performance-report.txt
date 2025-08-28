@@ -4,7 +4,7 @@
 ======================================================================
 
 🎯 OVERALL PERFORMANCE:
-   Total Execution Time: 8.05 seconds
+   Total Execution Time: 7.34 seconds
    Total Tests: 0
    Tests Passed: 0 (NaN%)
    Tests Failed: 0
@@ -13,19 +13,19 @@
 📋 INDIVIDUAL SUITE PERFORMANCE:
 
    WEBSOCKET-TESTS:
-     ⏱️  Execution Time: 2.91s
+     ⏱️  Execution Time: 2.54s
      📊 Tests: 0 (0 passed, 0 failed)
      🚀 Speed: 0.0 tests/second
-     💾 Memory: -21.1MB heap used
+     💾 Memory: -16.2MB heap used
 
    INTEGRATION-TESTS:
-     ⏱️  Execution Time: 2.56s
+     ⏱️  Execution Time: 2.40s
      📊 Tests: 0 (0 passed, 0 failed)
      🚀 Speed: 0.0 tests/second
      💾 Memory: 0.1MB heap used
 
    WORKING-TESTS:
-     ⏱️  Execution Time: 2.59s
+     ⏱️  Execution Time: 2.40s
      📊 Tests: 0 (0 passed, 0 failed)
      🚀 Speed: 0.0 tests/second
      💾 Memory: 0.1MB heap used

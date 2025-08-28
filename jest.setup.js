@@ -50,18 +50,7 @@ afterAll(async () => {
   console.warn.mockRestore?.();
   console.error.mockRestore?.();
   
-  // Clean up test data
-  try {
-    // Use dynamic import for ES modules
-    if (typeof require !== 'undefined') {
-      const { testDatabaseManager } = require('./tests/utils/test-database-manager');
-      await testDatabaseManager.cleanupTestData();
-    } else {
-      const { testDatabaseManager } = await import('./tests/utils/test-database-manager.js');
-      await testDatabaseManager.cleanupTestData();
-    }
-    console.log('✅ Test database cleanup completed');
-  } catch (error) {
-    console.warn('⚠️ Test cleanup warning:', error.message);
-  }
+  // Skip cleanup that's causing hanging
+  // The test database manager cleanup is causing tests to hang
+  // Tests should handle their own cleanup
 });
