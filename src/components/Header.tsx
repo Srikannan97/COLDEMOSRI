@@ -21,19 +21,19 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
   return (
     <header className="fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-b border-gray-100 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center py-4">
-          <div className="flex items-center space-x-3">
+        <div className="flex justify-between items-center py-3 sm:py-4">
+          <div className="flex items-center space-x-2 sm:space-x-3">
             <div className="logo logo--on-light">
               <img 
                 src="/PBlogoBlack.png" 
                 alt="PoojaBharat" 
-                className="h-10 w-auto"
+                className="h-8 sm:h-10 w-auto"
               />
             </div>
-            <div className="h-6 w-px bg-gray-300"></div>
-            <div className="flex items-center space-x-2">
-              <Heart className="h-6 w-6 text-baltic-600" />
-              <span className="text-lg font-bold text-gray-900">HeartConnect</span>
+            <div className="h-6 w-px bg-gray-300 hidden sm:block"></div>
+            <div className="flex items-center space-x-1 sm:space-x-2">
+              <Heart className="h-5 sm:h-6 w-5 sm:w-6 text-baltic-600" />
+              <span className="text-base sm:text-lg font-bold text-gray-900">HeartConnect</span>
             </div>
           </div>
 

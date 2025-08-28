@@ -5,6 +5,7 @@ import {
   RefreshCw, Play, Pause, RotateCcw
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { aiIntegration } from '../../lib/ai-integration';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface DashboardStats {
@@ -225,8 +226,7 @@ export const IssueManagementDashboard: React.FC = () => {
 
   const loadPatterns = async () => {
     try {
-      // const detectedPatterns = await claudeFlowIntegration.detectPatterns(filters.timeframe as any);
-      const detectedPatterns: any[] = []; // Temporarily disabled
+      const detectedPatterns = await aiIntegration.detectPatterns(filters.timeframe as any);
       setPatterns(detectedPatterns);
     } catch (error) {
       console.error('Error loading patterns:', error);
@@ -242,8 +242,8 @@ export const IssueManagementDashboard: React.FC = () => {
           // Analyze recent unanalyzed tickets
           const unanalyzedTickets = tickets.filter(t => !t.analysis).slice(0, 5);
           for (const ticket of unanalyzedTickets) {
-            // await claudeFlowIntegration.analyzeTicket(ticket.id);
-            console.log('AI analysis temporarily disabled for ticket:', ticket.id);
+            const analysis = await aiIntegration.analyzeTicket(ticket.id);
+            console.log('AI analysis for ticket:', ticket.id, analysis);
           }
           break;
 
@@ -251,15 +251,14 @@ export const IssueManagementDashboard: React.FC = () => {
           // Analyze recent test failures
           const unanalyzedFailures = testFailures.filter(t => !t.analysis).slice(0, 5);
           for (const failure of unanalyzedFailures) {
-            // await claudeFlowIntegration.analyzeTestFailure(failure.id);
-            console.log('AI analysis temporarily disabled for test failure:', failure.id);
+            const analysis = await aiIntegration.analyzeTestFailure(failure.id);
+            console.log('AI analysis for test failure:', failure.id, analysis);
           }
           break;
 
         case 'patterns':
           // Detect new patterns
-          // const newPatterns = await claudeFlowIntegration.detectPatterns(filters.timeframe as any);
-          const newPatterns: any[] = []; // Temporarily disabled
+          const newPatterns = await aiIntegration.detectPatterns(filters.timeframe as any);
           setPatterns(newPatterns);
           break;
       }
