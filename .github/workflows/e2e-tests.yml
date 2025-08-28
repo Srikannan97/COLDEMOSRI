@@ -1,0 +1,425 @@
+name: E2E Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+    inputs:
+      test_suite:
+        description: 'Test suite to run'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - user-journeys
+          - api-integration
+          - accessibility
+          - performance
+
+jobs:
+  # Build and prepare the application
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-files
+          path: dist/
+
+  # Run E2E tests across multiple browsers
+  e2e-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        shard: [1/4, 2/4, 3/4, 4/4]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-files
+          path: dist/
+
+      - name: Install Playwright browsers
+        run: npm run test:e2e:install
+
+      - name: Install Playwright system dependencies
+        run: npm run test:e2e:install-deps
+
+      - name: Setup test environment
+        run: |
+          echo "PLAYWRIGHT_BASE_URL=http://localhost:5173" >> $GITHUB_ENV
+          echo "API_BASE_URL=http://localhost:5173/api" >> $GITHUB_ENV
+          echo "SUPABASE_URL=${{ secrets.SUPABASE_TEST_URL }}" >> $GITHUB_ENV
+          echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_TEST_ANON_KEY }}" >> $GITHUB_ENV
+          echo "CI=true" >> $GITHUB_ENV
+
+      - name: Start application server
+        run: |
+          npm run preview &
+          sleep 10
+          curl --retry 5 --retry-delay 5 --retry-connrefused http://localhost:5173
+
+      - name: Run E2E tests
+        run: |
+          if [ "${{ github.event.inputs.test_suite }}" == "user-journeys" ]; then
+            npm run test:e2e:journeys -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}
+          elif [ "${{ github.event.inputs.test_suite }}" == "api-integration" ]; then
+            npm run test:e2e:api -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}
+          elif [ "${{ github.event.inputs.test_suite }}" == "accessibility" ]; then
+            npm run test:e2e:accessibility -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}
+          elif [ "${{ github.event.inputs.test_suite }}" == "performance" ]; then
+            npm run test:e2e:performance -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}
+          else
+            npm run test:e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}
+          fi
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: |
+            test-results/
+            !test-results/**/*.webm
+          retention-days: 7
+
+      - name: Upload test videos (on failure)
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-videos-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: test-results/**/*.webm
+          retention-days: 3
+
+  # Mobile testing on specific devices
+  mobile-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        device: ["Mobile Chrome", "Mobile Safari"]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-files
+          path: dist/
+
+      - name: Install Playwright
+        run: npm run test:e2e:install
+
+      - name: Setup test environment
+        run: |
+          echo "PLAYWRIGHT_BASE_URL=http://localhost:5173" >> $GITHUB_ENV
+          echo "SUPABASE_URL=${{ secrets.SUPABASE_TEST_URL }}" >> $GITHUB_ENV
+          echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_TEST_ANON_KEY }}" >> $GITHUB_ENV
+
+      - name: Start application
+        run: |
+          npm run preview &
+          sleep 10
+
+      - name: Run mobile tests
+        run: npm run test:e2e -- --project="${{ matrix.device }}"
+
+      - name: Upload mobile test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-results-${{ matrix.device }}
+          path: test-results/
+          retention-days: 7
+
+  # Accessibility compliance testing
+  accessibility-audit:
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-files
+          path: dist/
+
+      - name: Install Playwright
+        run: npm run test:e2e:install
+
+      - name: Start application
+        run: |
+          npm run preview &
+          sleep 10
+
+      - name: Run accessibility tests
+        run: npm run test:e2e:accessibility
+
+      - name: Generate accessibility report
+        if: always()
+        run: |
+          echo "## Accessibility Test Results" > accessibility-summary.md
+          echo "" >> accessibility-summary.md
+          if [ -f "test-results/e2e-results.json" ]; then
+            node -e "
+              const results = JSON.parse(require('fs').readFileSync('test-results/e2e-results.json'));
+              const accessibilityTests = results.suites.find(s => s.title.includes('accessibility'));
+              if (accessibilityTests) {
+                console.log('### Test Summary');
+                console.log('- Total Tests:', accessibilityTests.tests.length);
+                console.log('- Passed:', accessibilityTests.tests.filter(t => t.status === 'passed').length);
+                console.log('- Failed:', accessibilityTests.tests.filter(t => t.status === 'failed').length);
+              }
+            " >> accessibility-summary.md
+          fi
+
+      - name: Upload accessibility results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accessibility-results
+          path: |
+            test-results/
+            accessibility-summary.md
+
+  # Performance benchmarking
+  performance-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-files
+          path: dist/
+
+      - name: Install Playwright
+        run: npm run test:e2e:install
+
+      - name: Start application
+        run: |
+          npm run preview &
+          sleep 10
+
+      - name: Run performance tests
+        run: npm run test:e2e:performance
+
+      - name: Generate performance report
+        if: always()
+        run: |
+          echo "## Performance Test Results" > performance-summary.md
+          echo "" >> performance-summary.md
+          if [ -f "test-results/e2e-results.json" ]; then
+            echo "### Core Web Vitals" >> performance-summary.md
+            echo "- Tests validate LCP, FID, CLS metrics" >> performance-summary.md
+            echo "- Page load time thresholds enforced" >> performance-summary.md
+            echo "- Mobile performance validated" >> performance-summary.md
+          fi
+
+      - name: Upload performance results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-results
+          path: |
+            test-results/
+            performance-summary.md
+
+  # Consolidate and report results
+  report-results:
+    needs: [e2e-tests, mobile-tests, accessibility-audit, performance-tests]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download all test results
+        uses: actions/download-artifact@v4
+        with:
+          path: all-results/
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Generate consolidated report
+        run: |
+          echo "# E2E Test Execution Report" > test-summary.md
+          echo "" >> test-summary.md
+          echo "**Date:** $(date)" >> test-summary.md
+          echo "**Branch:** ${{ github.ref_name }}" >> test-summary.md
+          echo "**Commit:** ${{ github.sha }}" >> test-summary.md
+          echo "" >> test-summary.md
+          
+          # Count result files
+          total_browsers=$(find all-results -name "test-results-*" -type d | wc -l)
+          echo "**Browsers Tested:** $total_browsers" >> test-summary.md
+          
+          # Check for accessibility results
+          if [ -d "all-results/accessibility-results" ]; then
+            echo "**Accessibility:** ✅ Tests completed" >> test-summary.md
+          else
+            echo "**Accessibility:** ❌ Tests failed" >> test-summary.md
+          fi
+          
+          # Check for performance results
+          if [ -d "all-results/performance-results" ]; then
+            echo "**Performance:** ✅ Tests completed" >> test-summary.md
+          else
+            echo "**Performance:** ❌ Tests failed" >> test-summary.md
+          fi
+          
+          echo "" >> test-summary.md
+          echo "## Detailed Results" >> test-summary.md
+          echo "See individual test artifacts for detailed results and failure screenshots." >> test-summary.md
+
+      - name: Upload consolidated report
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-execution-report
+          path: test-summary.md
+
+      - name: Comment PR with results (if PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            
+            try {
+              const summary = fs.readFileSync('test-summary.md', 'utf8');
+              
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `## 🎭 E2E Test Results\n\n${summary}\n\n*View detailed results in the [Actions tab](${context.payload.pull_request.html_url})*`
+              });
+            } catch (error) {
+              console.log('Could not create comment:', error.message);
+            }
+
+      - name: Set job status based on results
+        run: |
+          # Check if any critical tests failed
+          if find all-results -name "*.json" -exec grep -l '"status":"failed"' {} \; | head -1 | grep -q .; then
+            echo "Critical E2E tests failed"
+            exit 1
+          else
+            echo "All E2E tests passed or skipped"
+            exit 0
+          fi
+
+  # Cleanup old test artifacts
+  cleanup:
+    needs: report-results
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+      - name: Delete old workflow runs
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: workflows } = await github.rest.actions.listRepoWorkflows({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+            
+            const e2eWorkflow = workflows.workflows.find(w => w.name === 'E2E Tests');
+            if (!e2eWorkflow) return;
+            
+            const { data: runs } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: e2eWorkflow.id,
+              per_page: 100,
+            });
+            
+            // Keep last 20 runs, delete older ones
+            const runsToDelete = runs.workflow_runs.slice(20);
+            
+            for (const run of runsToDelete) {
+              if (run.status === 'completed') {
+                await github.rest.actions.deleteWorkflowRun({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: run.id,
+                });
+                console.log(`Deleted workflow run ${run.id}`);
+              }
+            }

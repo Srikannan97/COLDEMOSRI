@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
+import { config } from './config/test-config.mjs';
 
-const supabaseUrl = 'https://jfjxamnnmsleiozzuccj.supabase.co';
-const serviceRoleKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NDAxNTI1MSwiZXhwIjoyMDY5NTkxMjUxfQ.a00jgw3TFpCw1-vH4mmMxAM_Nfi01_iAENMg3YElG7w';
-const anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQwMTUyNTEsImV4cCI6MjA2OTU5MTI1MX0.0hUoytXUMmknot5CDu-9EymlndBraAfBU-bLgGuEsb4';
+const supabaseUrl = config.supabase.url;
+const serviceRoleKey = config.supabase.serviceRoleKey;
+const anonKey = config.supabase.anonKey;
 
 async function finalSecurityAudit() {
   const supabase = createClient(supabaseUrl, serviceRoleKey);

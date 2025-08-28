@@ -4,7 +4,7 @@
 ======================================================================
 
 🎯 OVERALL PERFORMANCE:
-   Total Execution Time: 18.92 seconds
+   Total Execution Time: 8.05 seconds
    Total Tests: 0
    Tests Passed: 0 (NaN%)
    Tests Failed: 0
@@ -12,21 +12,27 @@
 
 📋 INDIVIDUAL SUITE PERFORMANCE:
 
-   INTEGRATION-TESTS:
-     ⏱️  Execution Time: 10.28s
+   WEBSOCKET-TESTS:
+     ⏱️  Execution Time: 2.91s
      📊 Tests: 0 (0 passed, 0 failed)
      🚀 Speed: 0.0 tests/second
-     💾 Memory: 2.7MB heap used
+     💾 Memory: -21.1MB heap used
 
-   SECURITY-TESTS:
-     ⏱️  Execution Time: 8.64s
+   INTEGRATION-TESTS:
+     ⏱️  Execution Time: 2.56s
      📊 Tests: 0 (0 passed, 0 failed)
      🚀 Speed: 0.0 tests/second
-     💾 Memory: 1.6MB heap used
+     💾 Memory: 0.1MB heap used
+
+   WORKING-TESTS:
+     ⏱️  Execution Time: 2.59s
+     📊 Tests: 0 (0 passed, 0 failed)
+     🚀 Speed: 0.0 tests/second
+     💾 Memory: 0.1MB heap used
 
 🔍 PERFORMANCE INSIGHTS:
-   🏆 Fastest Suite: integration-tests (0.0 tests/sec)
-   🐌 Slowest Suite: integration-tests (0.0 tests/sec)
+   🏆 Fastest Suite: websocket-tests (0.0 tests/sec)
+   🐌 Slowest Suite: websocket-tests (0.0 tests/sec)
    📈 Overall Grade: D (Poor - Optimization Required)
 
 💡 OPTIMIZATION RECOMMENDATIONS:
