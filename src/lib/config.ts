@@ -10,18 +10,9 @@
 
 // Environment variable helper that works in both browser and Node.js (Jest) environments
 const getEnvVar = (key: string): string | undefined => {
-  // For testing environments, use real Supabase credentials for integration testing
+  // For testing environments, use environment variables or process.env
   if (typeof process !== 'undefined' && (process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID)) {
-    const testFallbacks: Record<string, string> = {
-      'VITE_SUPABASE_URL': 'https://jfjxamnnmsleiozzuccj.supabase.co',
-      'VITE_SUPABASE_ANON_KEY': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQwMTUyNTEsImV4cCI6MjA2OTU5MTI1MX0.0hUoytXUMmknot5CDu-9EymlndBraAfBU-bLgGuEsb4',
-      'VITE_APP_NAME': 'HeartConnect Test',
-      'VITE_APP_URL': 'https://localhost:3000',
-      'VITE_MARKETING_PORTAL_URL': 'https://localhost:3000',
-      'VITE_EMAIL_SERVICE_URL': 'https://localhost:3000/email'
-    };
-    
-    return testFallbacks[key] || process.env[key];
+    return process.env[key];
   }
   
   // Check process.env for Node.js environments
@@ -46,8 +37,8 @@ const getEnvVar = (key: string): string | undefined => {
 
 export const publicConfig = {
   supabase: {
-    url: getEnvVar('VITE_SUPABASE_URL') || 'https://jfjxamnnmsleiozzuccj.supabase.co',
-    anonKey: getEnvVar('VITE_SUPABASE_ANON_KEY') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQwMTUyNTEsImV4cCI6MjA2OTU5MTI1MX0.0hUoytXUMmknot5CDu-9EymlndBraAfBU-bLgGuEsb4',
+    url: getEnvVar('VITE_SUPABASE_URL'),
+    anonKey: getEnvVar('VITE_SUPABASE_ANON_KEY'),
   },
   app: {
     name: getEnvVar('VITE_APP_NAME') || 'HeartConnect Therapy Portal',
