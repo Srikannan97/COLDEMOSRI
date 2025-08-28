@@ -1,15 +1,9 @@
 [build]
-  builder = "nixpacks"
-  buildCommand = "npm ci && npm run build"
+builder = "nixpacks"
 
 [deploy]
-  startCommand = "npm run start:prod"
-  restartPolicyType = "on_failure"
-  restartPolicyMaxRetries = 3
-  healthcheckPath = "/"
-  healthcheckTimeout = 30
-  region = "us-west1"
-
-[env]
-  NODE_ENV = "production"
-  NODE_OPTIONS = "--max-old-space-size=512"
+startCommand = "npm run start"
+healthcheckPath = "/"
+healthcheckTimeout = 100
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
