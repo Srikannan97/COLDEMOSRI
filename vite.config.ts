@@ -32,9 +32,23 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true, // Allow external connections
+    allowedHosts: [
+      'localhost',
+      'healthcheck.railway.app',
+      'connect.poojabharat.com',
+      '.railway.app',
+      '.up.railway.app'
+    ],
   },
   preview: {
     port: 4173,
     host: true, // Allow external connections in preview mode
+    allowedHosts: [
+      'localhost',
+      'healthcheck.railway.app',
+      'connect.poojabharat.com',
+      '.railway.app',
+      '.up.railway.app'
+    ],
   },
 });
