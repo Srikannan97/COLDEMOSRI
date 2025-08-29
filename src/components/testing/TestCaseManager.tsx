@@ -1,12 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Copy, Play, FileText, Save, X, Upload } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  Plus, Edit, Trash2, Copy, Play, FileText, Save, X, Upload, 
+  BarChart3, Users, Clock, CheckCircle, AlertCircle, Filter,
+  Settings, Database, TrendingUp, Activity, Bug, TestTube
+} from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 
-interface TestStep {
-  step: number;
-  action: string;
-  expected: string;
+// Import all the comprehensive components
+import TestCaseList from './TestCaseList';
+import TestCaseEditor from './TestCaseEditor';
+import TestExecutionRunner from './TestExecutionRunner';
+import TestResultsViewer from './TestResultsViewer';
+import TicketIntegration from './TicketIntegration';
+import { ManualTestCase, TestExecutionSession, TestExecution, SupportTicket } from '../../types/testing-system';
+
+// Navigation types
+type NavigationView = 'overview' | 'test-cases' | 'executions' | 'results' | 'tickets' | 'analytics';
+
+interface NavigationItem {
+  id: NavigationView;
+  label: string;
+  icon: React.ComponentType<any>;
+  description: string;
+}
+
+interface DashboardStats {
+  totalTestCases: number;
+  activeTestCases: number;
+  executionsToday: number;
+  passRate: number;
+  openTickets: number;
+  avgExecutionTime: number;
 }
 
 interface TestCategory {
@@ -16,65 +41,108 @@ interface TestCategory {
   color: string;
 }
 
-interface TestCase {
-  id?: string;
-  title: string;
-  description: string;
-  category_id: string;
-  prerequisites: string;
-  test_steps: TestStep[];
-  expected_result: string;
-  test_data: any;
-  priority: 'low' | 'medium' | 'high' | 'critical';
-  complexity: 'simple' | 'medium' | 'complex';
-  test_type: 'functional' | 'ui' | 'integration' | 'performance' | 'security' | 'usability' | 'compatibility';
-  browser_requirements: string[];
-  device_requirements: string[];
-  estimated_duration: number;
-  is_active: boolean;
-}
-
 export const TestCaseManager: React.FC = () => {
   const { user } = useAuth();
-  const [testCases, setTestCases] = useState<TestCase[]>([]);
-  const [categories, setCategories] = useState<TestCategory[]>([]);
-  const [showEditor, setShowEditor] = useState(false);
-  const [editingTestCase, setEditingTestCase] = useState<TestCase | null>(null);
+  
+  // Navigation and UI state
+  const [currentView, setCurrentView] = useState<NavigationView>('overview');
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  const [formData, setFormData] = useState<TestCase>({
-    title: '',
-    description: '',
-    category_id: '',
-    prerequisites: '',
-    test_steps: [{ step: 1, action: '', expected: '' }],
-    expected_result: '',
-    test_data: {},
-    priority: 'medium',
-    complexity: 'medium',
-    test_type: 'functional',
-    browser_requirements: ['chrome', 'firefox', 'safari'],
-    device_requirements: ['desktop', 'tablet', 'mobile'],
-    estimated_duration: 5,
-    is_active: true
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats>({
+    totalTestCases: 0,
+    activeTestCases: 0,
+    executionsToday: 0,
+    passRate: 0,
+    openTickets: 0,
+    avgExecutionTime: 0
   });
+  
+  // Data state
+  const [testCases, setTestCases] = useState<ManualTestCase[]>([]);
+  const [categories, setCategories] = useState<TestCategory[]>([]);
+  const [executions, setExecutions] = useState<TestExecution[]>([]);
+  const [sessions, setSessions] = useState<TestExecutionSession[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  
+  // Component state
+  const [selectedTestCase, setSelectedTestCase] = useState<ManualTestCase | null>(null);
+  const [activeSession, setActiveSession] = useState<TestExecutionSession | null>(null);
+  const [showTestCaseEditor, setShowTestCaseEditor] = useState(false);
+  const [showExecutionRunner, setShowExecutionRunner] = useState(false);
+  const [showTicketIntegration, setShowTicketIntegration] = useState(false);
+  
+  // Real-time subscriptions
+  const [realTimeSubscriptions, setRealTimeSubscriptions] = useState<any[]>([]);
 
-  const [filters, setFilters] = useState({
-    category: '',
-    priority: '',
-    type: '',
-    search: ''
-  });
+  // Navigation items
+  const navigationItems: NavigationItem[] = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      icon: BarChart3,
+      description: 'Dashboard overview and key metrics'
+    },
+    {
+      id: 'test-cases',
+      label: 'Test Cases',
+      icon: TestTube,
+      description: 'Manage manual test cases'
+    },
+    {
+      id: 'executions',
+      label: 'Executions',
+      icon: Play,
+      description: 'Execute and monitor test runs'
+    },
+    {
+      id: 'results',
+      label: 'Results',
+      icon: TrendingUp,
+      description: 'View test results and analytics'
+    },
+    {
+      id: 'tickets',
+      label: 'Tickets',
+      icon: Bug,
+      description: 'Support tickets and bug reports'
+    },
+    {
+      id: 'analytics',
+      label: 'Analytics',
+      icon: Activity,
+      description: 'Advanced analytics and insights'
+    }
+  ];
 
   useEffect(() => {
     loadData();
+    setupRealTimeSubscriptions();
+    return () => {
+      // Cleanup subscriptions
+      realTimeSubscriptions.forEach(subscription => {
+        if (subscription && typeof subscription.unsubscribe === 'function') {
+          subscription.unsubscribe();
+        }
+      });
+    };
   }, []);
+
+  // Real-time data updates
+  useEffect(() => {
+    if (testCases.length > 0) {
+      calculateDashboardStats();
+    }
+  }, [testCases, executions, tickets]);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      await Promise.all([loadTestCases(), loadCategories()]);
+      await Promise.all([
+        loadTestCases(),
+        loadCategories(),
+        loadExecutions(),
+        loadSessions(),
+        loadTickets()
+      ]);
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
@@ -82,13 +150,48 @@ export const TestCaseManager: React.FC = () => {
     }
   };
 
+  const setupRealTimeSubscriptions = useCallback(() => {
+    const subscriptions = [];
+    
+    // Subscribe to test case changes
+    const testCaseSubscription = supabase
+      .channel('manual_test_cases')
+      .on('postgres_changes', 
+        { event: '*', schema: 'public', table: 'manual_test_cases' },
+        () => loadTestCases()
+      )
+      .subscribe();
+    
+    // Subscribe to execution changes
+    const executionSubscription = supabase
+      .channel('test_executions')
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'test_executions' },
+        () => loadExecutions()
+      )
+      .subscribe();
+    
+    // Subscribe to ticket changes
+    const ticketSubscription = supabase
+      .channel('support_tickets')
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'support_tickets' },
+        () => loadTickets()
+      )
+      .subscribe();
+    
+    subscriptions.push(testCaseSubscription, executionSubscription, ticketSubscription);
+    setRealTimeSubscriptions(subscriptions);
+  }, []);
+
   const loadTestCases = async () => {
     try {
       const { data, error } = await supabase
         .from('manual_test_cases')
         .select(`
           *,
-          category:test_categories(id, name, color)
+          category:test_categories(id, name, color),
+          executions:test_executions(id, status, executed_at)
         `)
         .order('created_at', { ascending: false });
 
@@ -96,6 +199,59 @@ export const TestCaseManager: React.FC = () => {
       setTestCases(data || []);
     } catch (error) {
       console.error('Error loading test cases:', error);
+    }
+  };
+
+  const loadExecutions = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('test_executions')
+        .select(`
+          *,
+          test_case:manual_test_cases(id, title, category_id),
+          session:test_execution_sessions(id, name, status)
+        `)
+        .order('executed_at', { ascending: false })
+        .limit(100);
+
+      if (error) throw error;
+      setExecutions(data || []);
+    } catch (error) {
+      console.error('Error loading executions:', error);
+    }
+  };
+
+  const loadSessions = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('test_execution_sessions')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+      setSessions(data || []);
+    } catch (error) {
+      console.error('Error loading sessions:', error);
+    }
+  };
+
+  const loadTickets = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('support_tickets')
+        .select(`
+          *,
+          category:support_categories(id, name, color),
+          test_execution:test_executions(id, test_case_id)
+        `)
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (error) throw error;
+      setTickets(data || []);
+    } catch (error) {
+      console.error('Error loading tickets:', error);
     }
   };
 
@@ -113,725 +269,485 @@ export const TestCaseManager: React.FC = () => {
     }
   };
 
-  const openEditor = (testCase?: TestCase) => {
-    if (testCase) {
-      setEditingTestCase(testCase);
-      setFormData({ ...testCase });
-    } else {
-      setEditingTestCase(null);
-      setFormData({
-        title: '',
-        description: '',
-        category_id: '',
-        prerequisites: '',
-        test_steps: [{ step: 1, action: '', expected: '' }],
-        expected_result: '',
-        test_data: {},
-        priority: 'medium',
-        complexity: 'medium',
-        test_type: 'functional',
-        browser_requirements: ['chrome', 'firefox', 'safari'],
-        device_requirements: ['desktop', 'tablet', 'mobile'],
-        estimated_duration: 5,
-        is_active: true
-      });
-    }
-    setShowEditor(true);
+  const calculateDashboardStats = useCallback(() => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    const executionsToday = executions.filter(exec => 
+      new Date(exec.executed_at) >= today
+    ).length;
+    
+    const passedExecutions = executions.filter(exec => exec.status === 'passed').length;
+    const passRate = executions.length > 0 ? (passedExecutions / executions.length) * 100 : 0;
+    
+    const openTickets = tickets.filter(ticket => 
+      ['open', 'in_progress'].includes(ticket.status)
+    ).length;
+    
+    const avgExecutionTime = executions.length > 0 
+      ? executions.reduce((sum, exec) => sum + (exec.execution_time || 0), 0) / executions.length
+      : 0;
+    
+    setDashboardStats({
+      totalTestCases: testCases.length,
+      activeTestCases: testCases.filter(tc => tc.is_active).length,
+      executionsToday,
+      passRate: Math.round(passRate),
+      openTickets,
+      avgExecutionTime: Math.round(avgExecutionTime)
+    });
+  }, [testCases, executions, tickets]);
+
+  // Component handlers
+  const handleTestCaseSelect = (testCase: ManualTestCase) => {
+    setSelectedTestCase(testCase);
   };
 
-  const closeEditor = () => {
-    setShowEditor(false);
-    setEditingTestCase(null);
+  const handleTestCaseEdit = (testCase: ManualTestCase) => {
+    setSelectedTestCase(testCase);
+    setShowTestCaseEditor(true);
   };
 
-  const addTestStep = () => {
-    setFormData(prev => ({
-      ...prev,
-      test_steps: [
-        ...prev.test_steps,
-        { step: prev.test_steps.length + 1, action: '', expected: '' }
-      ]
-    }));
+  const handleTestCaseCreate = () => {
+    setSelectedTestCase(null);
+    setShowTestCaseEditor(true);
   };
 
-  const updateTestStep = (index: number, field: keyof TestStep, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      test_steps: prev.test_steps.map((step, i) => 
-        i === index ? { ...step, [field]: value } : step
-      )
-    }));
-  };
-
-  const removeTestStep = (index: number) => {
-    if (formData.test_steps.length > 1) {
-      setFormData(prev => ({
-        ...prev,
-        test_steps: prev.test_steps
-          .filter((_, i) => i !== index)
-          .map((step, i) => ({ ...step, step: i + 1 }))
-      }));
-    }
-  };
-
-  const saveTestCase = async () => {
-    if (!user) return;
-
-    setSaving(true);
+  const handleTestCaseSave = async (testCase: Partial<ManualTestCase>) => {
     try {
-      const testCaseData = {
-        ...formData,
-        created_by: user.id,
-        updated_at: new Date().toISOString()
-      };
-
-      if (editingTestCase) {
+      if (selectedTestCase?.id) {
+        // Update existing test case
         const { error } = await supabase
           .from('manual_test_cases')
-          .update(testCaseData)
-          .eq('id', editingTestCase.id);
-
+          .update({ ...testCase, updated_at: new Date().toISOString() })
+          .eq('id', selectedTestCase.id);
         if (error) throw error;
       } else {
+        // Create new test case
         const { error } = await supabase
           .from('manual_test_cases')
-          .insert([testCaseData]);
-
+          .insert([{ ...testCase, created_by: user?.id }]);
         if (error) throw error;
       }
-
+      
       await loadTestCases();
-      closeEditor();
-      alert('Test case saved successfully!');
+      setShowTestCaseEditor(false);
+      setSelectedTestCase(null);
     } catch (error) {
       console.error('Error saving test case:', error);
-      alert('Error saving test case. Please try again.');
-    } finally {
-      setSaving(false);
+      throw error;
     }
   };
 
-  const deleteTestCase = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this test case?')) return;
+  const handleExecuteTestCase = (testCase: ManualTestCase, session?: TestExecutionSession) => {
+    setSelectedTestCase(testCase);
+    setActiveSession(session || null);
+    setShowExecutionRunner(true);
+  };
 
+  const handleExecutionComplete = async (execution: Partial<TestExecution>) => {
     try {
       const { error } = await supabase
-        .from('manual_test_cases')
-        .delete()
-        .eq('id', id);
-
+        .from('test_executions')
+        .insert([{ ...execution, executed_by: user?.id }]);
       if (error) throw error;
-
-      await loadTestCases();
-      alert('Test case deleted successfully!');
-    } catch (error) {
-      console.error('Error deleting test case:', error);
-      alert('Error deleting test case. Please try again.');
-    }
-  };
-
-  const duplicateTestCase = async (testCase: TestCase) => {
-    const duplicatedCase = {
-      ...testCase,
-      title: `${testCase.title} (Copy)`,
-      id: undefined
-    };
-    openEditor(duplicatedCase);
-  };
-
-  const importTestCases = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    try {
-      const text = await file.text();
-      const importedCases = JSON.parse(text);
       
-      if (!Array.isArray(importedCases)) {
-        alert('Invalid file format. Expected an array of test cases.');
-        return;
-      }
-
-      // Validate and clean imported data
-      const validCases = importedCases.filter(testCase => 
-        testCase.title && testCase.description && testCase.test_steps
-      ).map(testCase => ({
-        ...testCase,
-        id: undefined, // Remove ID to create new records
-        created_by: user?.id,
-        created_at: new Date().toISOString()
-      }));
-
-      if (validCases.length === 0) {
-        alert('No valid test cases found in the file.');
-        return;
-      }
-
-      const { error } = await supabase
-        .from('manual_test_cases')
-        .insert(validCases);
-
-      if (error) throw error;
-
-      await loadTestCases();
-      alert(`Imported ${validCases.length} test cases successfully!`);
+      await loadExecutions();
+      setShowExecutionRunner(false);
+      setSelectedTestCase(null);
+      setActiveSession(null);
     } catch (error) {
-      console.error('Error importing test cases:', error);
-      alert('Error importing test cases. Please check the file format.');
+      console.error('Error saving execution:', error);
     }
   };
 
-  const exportTestCases = () => {
-    const dataStr = JSON.stringify(testCases, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `test-cases-export-${new Date().toISOString().split('T')[0]}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const handleCreateTicket = (testCase?: ManualTestCase, execution?: TestExecution) => {
+    setSelectedTestCase(testCase || null);
+    setShowTicketIntegration(true);
   };
 
-  const filteredTestCases = testCases.filter(testCase => {
-    const matchesCategory = !filters.category || testCase.category_id === filters.category;
-    const matchesPriority = !filters.priority || testCase.priority === filters.priority;
-    const matchesType = !filters.type || testCase.test_type === filters.type;
-    const matchesSearch = !filters.search || 
-      testCase.title.toLowerCase().includes(filters.search.toLowerCase()) ||
-      testCase.description.toLowerCase().includes(filters.search.toLowerCase());
-
-    return matchesCategory && matchesPriority && matchesType && matchesSearch;
-  });
-
-  const getPriorityColor = (priority: string) => {
-    const colors = {
-      critical: 'text-red-700 bg-red-200',
-      high: 'text-orange-700 bg-orange-200',
-      medium: 'text-yellow-700 bg-yellow-200',
-      low: 'text-green-700 bg-green-200'
-    };
-    return colors[priority] || 'text-gray-700 bg-gray-200';
+  const handleTicketSave = async (ticket: Partial<SupportTicket>) => {
+    try {
+      const { error } = await supabase
+        .from('support_tickets')
+        .insert([{ ...ticket, created_by: user?.id }]);
+      if (error) throw error;
+      
+      await loadTickets();
+      setShowTicketIntegration(false);
+    } catch (error) {
+      console.error('Error creating ticket:', error);
+      throw error;
+    }
   };
 
-  const getComplexityColor = (complexity: string) => {
-    const colors = {
-      complex: 'text-red-600 bg-red-100',
-      medium: 'text-yellow-600 bg-yellow-100',
-      simple: 'text-green-600 bg-green-100'
-    };
-    return colors[complexity] || 'text-gray-600 bg-gray-100';
+  // Dashboard overview component
+  const renderOverview = () => (
+    <div className="space-y-6">
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Total Test Cases</p>
+              <p className="text-2xl font-bold text-gray-900">{dashboardStats.totalTestCases}</p>
+            </div>
+            <TestTube className="h-8 w-8 text-blue-600" />
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Active Cases</p>
+              <p className="text-2xl font-bold text-gray-900">{dashboardStats.activeTestCases}</p>
+            </div>
+            <CheckCircle className="h-8 w-8 text-green-600" />
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Executions Today</p>
+              <p className="text-2xl font-bold text-gray-900">{dashboardStats.executionsToday}</p>
+            </div>
+            <Play className="h-8 w-8 text-purple-600" />
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Pass Rate</p>
+              <p className="text-2xl font-bold text-gray-900">{dashboardStats.passRate}%</p>
+            </div>
+            <TrendingUp className="h-8 w-8 text-green-600" />
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Open Tickets</p>
+              <p className="text-2xl font-bold text-gray-900">{dashboardStats.openTickets}</p>
+            </div>
+            <Bug className="h-8 w-8 text-red-600" />
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Avg Time</p>
+              <p className="text-2xl font-bold text-gray-900">{dashboardStats.avgExecutionTime}m</p>
+            </div>
+            <Clock className="h-8 w-8 text-yellow-600" />
+          </div>
+        </div>
+      </div>
+      
+      {/* Quick Actions */}
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <h3 className="text-lg font-medium text-gray-900 mb-4">Quick Actions</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button
+            onClick={handleTestCaseCreate}
+            className="flex items-center gap-3 p-4 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 transition-colors"
+          >
+            <Plus className="h-5 w-5" />
+            <span className="font-medium">New Test Case</span>
+          </button>
+          
+          <button
+            onClick={() => setCurrentView('executions')}
+            className="flex items-center gap-3 p-4 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors"
+          >
+            <Play className="h-5 w-5" />
+            <span className="font-medium">Run Tests</span>
+          </button>
+          
+          <button
+            onClick={() => setCurrentView('results')}
+            className="flex items-center gap-3 p-4 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors"
+          >
+            <BarChart3 className="h-5 w-5" />
+            <span className="font-medium">View Results</span>
+          </button>
+          
+          <button
+            onClick={() => handleCreateTicket()}
+            className="flex items-center gap-3 p-4 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors"
+          >
+            <Bug className="h-5 w-5" />
+            <span className="font-medium">Report Bug</span>
+          </button>
+        </div>
+      </div>
+      
+      {/* Recent Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Recent Executions</h3>
+          <div className="space-y-3">
+            {executions.slice(0, 5).map((execution) => (
+              <div key={execution.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div>
+                  <p className="font-medium text-gray-900">{execution.test_case?.title}</p>
+                  <p className="text-sm text-gray-600">{new Date(execution.executed_at).toLocaleString()}</p>
+                </div>
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                  execution.status === 'passed' ? 'bg-green-100 text-green-700' :
+                  execution.status === 'failed' ? 'bg-red-100 text-red-700' :
+                  'bg-yellow-100 text-yellow-700'
+                }`}>
+                  {execution.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Open Tickets</h3>
+          <div className="space-y-3">
+            {tickets.filter(t => ['open', 'in_progress'].includes(t.status)).slice(0, 5).map((ticket) => (
+              <div key={ticket.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div>
+                  <p className="font-medium text-gray-900">{ticket.title}</p>
+                  <p className="text-sm text-gray-600">{ticket.priority} priority</p>
+                </div>
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                  ticket.status === 'open' ? 'bg-blue-100 text-blue-700' :
+                  'bg-yellow-100 text-yellow-700'
+                }`}>
+                  {ticket.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Render current view
+  const renderCurrentView = () => {
+    switch (currentView) {
+      case 'overview':
+        return renderOverview();
+      case 'test-cases':
+        return (
+          <TestCaseList
+            testCases={testCases}
+            categories={categories}
+            onSelectTestCase={handleTestCaseSelect}
+            onEditTestCase={handleTestCaseEdit}
+            onExecuteTestCase={handleExecuteTestCase}
+            onCreateTestCase={handleTestCaseCreate}
+            onCreateTicket={handleCreateTicket}
+          />
+        );
+      case 'executions':
+        return (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Test Executions</h2>
+              <button
+                onClick={() => setCurrentView('test-cases')}
+                className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700"
+              >
+                <Play className="h-4 w-4" />
+                Execute Tests
+              </button>
+            </div>
+            {/* Execution list would go here */}
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 text-center">
+              <Play className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600 mb-2">No active test executions</p>
+              <p className="text-gray-500 text-sm">Select test cases to execute from the Test Cases tab</p>
+            </div>
+          </div>
+        );
+      case 'results':
+        return (
+          <TestResultsViewer
+            executions={executions}
+            testCases={testCases}
+            onCreateTicket={handleCreateTicket}
+          />
+        );
+      case 'tickets':
+        return (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Support Tickets</h2>
+              <button
+                onClick={() => handleCreateTicket()}
+                className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700"
+              >
+                <Bug className="h-4 w-4" />
+                New Ticket
+              </button>
+            </div>
+            
+            <div className="grid gap-4">
+              {tickets.map((ticket) => (
+                <div key={ticket.id} className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="font-medium text-gray-900">{ticket.title}</h3>
+                      <p className="text-sm text-gray-600 mt-1">{ticket.description}</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          ticket.priority === 'critical' ? 'bg-red-100 text-red-700' :
+                          ticket.priority === 'high' ? 'bg-orange-100 text-orange-700' :
+                          ticket.priority === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-green-100 text-green-700'
+                        }`}>
+                          {ticket.priority} priority
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          {new Date(ticket.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      ticket.status === 'open' ? 'bg-blue-100 text-blue-700' :
+                      ticket.status === 'in_progress' ? 'bg-yellow-100 text-yellow-700' :
+                      ticket.status === 'resolved' ? 'bg-green-100 text-green-700' :
+                      'bg-gray-100 text-gray-700'
+                    }`}>
+                      {ticket.status.replace('_', ' ')}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      case 'analytics':
+        return (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-gray-900">Analytics & Insights</h2>
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 text-center">
+              <BarChart3 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600 mb-2">Advanced Analytics Coming Soon</p>
+              <p className="text-gray-500 text-sm">Detailed insights and reporting features will be available here</p>
+            </div>
+          </div>
+        );
+      default:
+        return renderOverview();
+    }
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+        <span className="ml-3 text-gray-600">Loading test management system...</span>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Test Case Manager</h1>
-            <p className="text-gray-600">Create and manage manual test cases</p>
-          </div>
-          <div className="flex gap-3">
-            <label className="flex items-center gap-2 bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
-              <Upload size={16} />
-              Import
-              <input
-                type="file"
-                accept=".json"
-                onChange={importTestCases}
-                className="hidden"
-              />
-            </label>
-            <button
-              onClick={exportTestCases}
-              className="flex items-center gap-2 bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200"
-            >
-              <FileText size={16} />
-              Export
-            </button>
-            <button
-              onClick={() => openEditor()}
-              className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700"
-            >
-              <Plus size={16} />
-              New Test Case
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
-            <input
-              type="text"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-              placeholder="Search test cases..."
-              value={filters.search}
-              onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-            <select
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-              value={filters.category}
-              onChange={(e) => setFilters(prev => ({ ...prev, category: e.target.value }))}
-            >
-              <option value="">All Categories</option>
-              {categories.map(category => (
-                <option key={category.id} value={category.id}>{category.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Priority</label>
-            <select
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-              value={filters.priority}
-              onChange={(e) => setFilters(prev => ({ ...prev, priority: e.target.value }))}
-            >
-              <option value="">All Priorities</option>
-              <option value="critical">Critical</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-            <select
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-              value={filters.type}
-              onChange={(e) => setFilters(prev => ({ ...prev, type: e.target.value }))}
-            >
-              <option value="">All Types</option>
-              <option value="functional">Functional</option>
-              <option value="ui">UI/UX</option>
-              <option value="integration">Integration</option>
-              <option value="performance">Performance</option>
-              <option value="security">Security</option>
-              <option value="usability">Usability</option>
-              <option value="compatibility">Compatibility</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Test Cases Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        {filteredTestCases.map((testCase) => {
-          const category = categories.find(c => c.id === testCase.category_id);
-          
-          return (
-            <div key={testCase.id} className="bg-white rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-              <div className="p-6">
-                {/* Header */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: category?.color || '#6B7280' }}
-                      ></span>
-                      <span className="text-sm font-medium text-gray-600">
-                        {category?.name || 'No Category'}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2 leading-tight">
-                      {testCase.title}
-                    </h3>
-                  </div>
-                  
-                  <div className="flex items-center gap-1">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(testCase.priority)}`}>
-                      {testCase.priority}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Description */}
-                <p className="text-gray-600 text-sm mb-4 line-clamp-3">
-                  {testCase.description}
-                </p>
-
-                {/* Metadata */}
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-500">Type:</span>
-                    <span className="font-medium capitalize">{testCase.test_type}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-500">Complexity:</span>
-                    <span className={`px-2 py-1 rounded-full font-medium ${getComplexityColor(testCase.complexity)}`}>
-                      {testCase.complexity}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-500">Duration:</span>
-                    <span className="font-medium">{testCase.estimated_duration}m</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-500">Steps:</span>
-                    <span className="font-medium">{testCase.test_steps?.length || 0}</span>
-                  </div>
-                </div>
-
-                {/* Requirements */}
-                <div className="mb-4">
-                  <div className="text-xs text-gray-500 mb-1">Requirements:</div>
-                  <div className="flex flex-wrap gap-1">
-                    {testCase.browser_requirements?.slice(0, 3).map(browser => (
-                      <span key={browser} className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">
-                        {browser}
-                      </span>
-                    ))}
-                    {testCase.device_requirements?.slice(0, 2).map(device => (
-                      <span key={device} className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">
-                        {device}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => openEditor(testCase)}
-                    className="flex items-center justify-center gap-2 bg-gray-100 text-gray-600 px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-200 transition-colors"
-                  >
-                    <Edit size={14} />
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => duplicateTestCase(testCase)}
-                    className="flex items-center justify-center gap-2 bg-gray-100 text-gray-600 px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-200 transition-colors"
-                  >
-                    <Copy size={14} />
-                    Copy
-                  </button>
-                  <button
-                    onClick={() => testCase.id && deleteTestCase(testCase.id)}
-                    className="flex items-center justify-center gap-2 bg-red-100 text-red-600 px-3 py-2 rounded-md text-sm font-medium hover:bg-red-200 transition-colors"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="bg-white shadow-sm border-b border-gray-200">
+          <div className="px-6 py-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">Test Management System</h1>
+                <p className="text-gray-600 mt-1">Comprehensive manual testing and quality assurance platform</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="text-sm text-gray-500">
+                  Last updated: {new Date().toLocaleTimeString()}
                 </div>
               </div>
             </div>
-          );
-        })}
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <div className="bg-white shadow-sm border-b border-gray-200">
+          <div className="px-6">
+            <nav className="flex space-x-8">
+              {navigationItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentView === item.id;
+                
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setCurrentView(item.id)}
+                    className={`flex items-center gap-2 px-3 py-4 border-b-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'border-purple-500 text-purple-600'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="p-6">
+          {renderCurrentView()}
+        </div>
       </div>
 
-      {filteredTestCases.length === 0 && (
-        <div className="text-center py-12">
-          <FileText size={48} className="text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500 text-lg mb-2">No test cases found</p>
-          <p className="text-gray-400">Create your first test case to get started.</p>
-        </div>
+      {/* Modals */}
+      {showTestCaseEditor && (
+        <TestCaseEditor
+          testCase={selectedTestCase}
+          categories={categories}
+          isOpen={showTestCaseEditor}
+          onClose={() => {
+            setShowTestCaseEditor(false);
+            setSelectedTestCase(null);
+          }}
+          onSave={handleTestCaseSave}
+          mode={selectedTestCase ? 'edit' : 'create'}
+        />
       )}
 
-      {/* Test Case Editor Modal */}
-      {showEditor && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-gray-200 p-6">
-              <div className="flex justify-between items-center">
-                <h2 className="text-xl font-semibold">
-                  {editingTestCase ? 'Edit Test Case' : 'Create New Test Case'}
-                </h2>
-                <button
-                  onClick={closeEditor}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X size={24} />
-                </button>
-              </div>
-            </div>
+      {showExecutionRunner && selectedTestCase && (
+        <TestExecutionRunner
+          testCase={selectedTestCase}
+          session={activeSession}
+          isOpen={showExecutionRunner}
+          onClose={() => {
+            setShowExecutionRunner(false);
+            setSelectedTestCase(null);
+            setActiveSession(null);
+          }}
+          onExecutionComplete={handleExecutionComplete}
+          onCreateTicket={(execution) => {
+            setShowExecutionRunner(false);
+            handleCreateTicket(selectedTestCase, execution);
+          }}
+        />
+      )}
 
-            <div className="p-6 space-y-6">
-              {/* Basic Information */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
-                  <input
-                    type="text"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                    placeholder="Test case title"
-                    value={formData.title}
-                    onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
-                  <select
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                    value={formData.category_id}
-                    onChange={(e) => setFormData(prev => ({ ...prev, category_id: e.target.value }))}
-                  >
-                    <option value="">Select category</option>
-                    {categories.map(category => (
-                      <option key={category.id} value={category.id}>{category.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                  <select
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                    value={formData.test_type}
-                    onChange={(e) => setFormData(prev => ({ ...prev, test_type: e.target.value as any }))}
-                  >
-                    <option value="functional">Functional</option>
-                    <option value="ui">UI/UX</option>
-                    <option value="integration">Integration</option>
-                    <option value="performance">Performance</option>
-                    <option value="security">Security</option>
-                    <option value="usability">Usability</option>
-                    <option value="compatibility">Compatibility</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Priority</label>
-                  <select
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                    value={formData.priority}
-                    onChange={(e) => setFormData(prev => ({ ...prev, priority: e.target.value as any }))}
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Complexity</label>
-                  <select
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                    value={formData.complexity}
-                    onChange={(e) => setFormData(prev => ({ ...prev, complexity: e.target.value as any }))}
-                  >
-                    <option value="simple">Simple</option>
-                    <option value="medium">Medium</option>
-                    <option value="complex">Complex</option>
-                  </select>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Description *</label>
-                  <textarea
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                    rows={3}
-                    placeholder="Detailed description of what this test case validates"
-                    value={formData.description}
-                    onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  />
-                </div>
-              </div>
-
-              {/* Prerequisites */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Prerequisites</label>
-                <textarea
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                  rows={2}
-                  placeholder="Any setup or preconditions required before executing this test"
-                  value={formData.prerequisites}
-                  onChange={(e) => setFormData(prev => ({ ...prev, prerequisites: e.target.value }))}
-                />
-              </div>
-
-              {/* Test Steps */}
-              <div>
-                <div className="flex justify-between items-center mb-3">
-                  <label className="block text-sm font-medium text-gray-700">Test Steps *</label>
-                  <button
-                    type="button"
-                    onClick={addTestStep}
-                    className="flex items-center gap-2 bg-purple-600 text-white px-3 py-2 rounded-md text-sm hover:bg-purple-700"
-                  >
-                    <Plus size={14} />
-                    Add Step
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {formData.test_steps.map((step, index) => (
-                    <div key={index} className="border border-gray-200 rounded-lg p-4">
-                      <div className="flex justify-between items-center mb-3">
-                        <h4 className="font-medium text-sm">Step {step.step}</h4>
-                        {formData.test_steps.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeTestStep(index)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <X size={16} />
-                          </button>
-                        )}
-                      </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Action</label>
-                          <textarea
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500 text-sm"
-                            rows={2}
-                            placeholder="What action to perform"
-                            value={step.action}
-                            onChange={(e) => updateTestStep(index, 'action', e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Expected Result</label>
-                          <textarea
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500 text-sm"
-                            rows={2}
-                            placeholder="What should happen"
-                            value={step.expected}
-                            onChange={(e) => updateTestStep(index, 'expected', e.target.value)}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Expected Final Result */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Expected Final Result *</label>
-                <textarea
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                  rows={3}
-                  placeholder="Overall expected outcome after completing all test steps"
-                  value={formData.expected_result}
-                  onChange={(e) => setFormData(prev => ({ ...prev, expected_result: e.target.value }))}
-                />
-              </div>
-
-              {/* Requirements and Duration */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Estimated Duration (minutes)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="480"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                    value={formData.estimated_duration}
-                    onChange={(e) => setFormData(prev => ({ ...prev, estimated_duration: parseInt(e.target.value) || 5 }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Browser Requirements</label>
-                  <div className="space-y-2">
-                    {['chrome', 'firefox', 'safari', 'edge'].map(browser => (
-                      <label key={browser} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={formData.browser_requirements.includes(browser)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setFormData(prev => ({
-                                ...prev,
-                                browser_requirements: [...prev.browser_requirements, browser]
-                              }));
-                            } else {
-                              setFormData(prev => ({
-                                ...prev,
-                                browser_requirements: prev.browser_requirements.filter(b => b !== browser)
-                              }));
-                            }
-                          }}
-                          className="rounded border-gray-300 text-purple-600 focus:ring-purple-500"
-                        />
-                        <span className="text-sm capitalize">{browser}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Device Requirements</label>
-                  <div className="space-y-2">
-                    {['desktop', 'tablet', 'mobile'].map(device => (
-                      <label key={device} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={formData.device_requirements.includes(device)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setFormData(prev => ({
-                                ...prev,
-                                device_requirements: [...prev.device_requirements, device]
-                              }));
-                            } else {
-                              setFormData(prev => ({
-                                ...prev,
-                                device_requirements: prev.device_requirements.filter(d => d !== device)
-                              }));
-                            }
-                          }}
-                          className="rounded border-gray-300 text-purple-600 focus:ring-purple-500"
-                        />
-                        <span className="text-sm capitalize">{device}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6">
-              <div className="flex justify-end gap-3">
-                <button
-                  onClick={closeEditor}
-                  className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
-                  disabled={saving}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={saveTestCase}
-                  disabled={saving || !formData.title || !formData.description || !formData.category_id || !formData.expected_result}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                >
-                  {saving ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save size={16} />
-                      Save Test Case
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {showTicketIntegration && (
+        <TicketIntegration
+          testCase={selectedTestCase}
+          isOpen={showTicketIntegration}
+          onClose={() => {
+            setShowTicketIntegration(false);
+            setSelectedTestCase(null);
+          }}
+          onTicketCreate={handleTicketSave}
+          mode="create"
+        />
       )}
     </div>
   );
