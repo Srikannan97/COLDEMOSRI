@@ -27,7 +27,7 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
               <img 
                 src="/PBlogoBlack.png" 
                 alt="PoojaBharat" 
-                className="h-8 sm:h-10 w-auto"
+                className="h-6 sm:h-8 w-auto"
               />
             </div>
             <div className="h-6 w-px bg-gray-300 hidden sm:block"></div>
@@ -38,7 +38,7 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-8">
+          <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
             {navItems.map((item) => (
               <a
                 key={item.label}
@@ -50,9 +50,9 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
             ))}
             <button
               onClick={() => window.location.href = '/coaches'}
-              className="text-gray-600 hover:text-baltic-600 transition-colors duration-200 font-medium"
+              className="text-gray-600 hover:text-baltic-600 transition-colors duration-200 font-medium whitespace-nowrap"
             >
-              For Coaches
+              Coaches
             </button>
           </nav>
 

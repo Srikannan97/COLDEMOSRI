@@ -234,7 +234,7 @@ const DailyAppreciationGuide: React.FC = () => {
           <div className="bg-gradient-to-r from-teal-50 to-rose-50 dark:from-teal-900/20 dark:to-rose-900/20 border border-teal-200 dark:border-teal-800 rounded-xl p-6">
             <p className="text-lg text-gray-700 dark:text-gray-300 leading-relaxed">
               Build a sustainable gratitude practice that strengthens your relationship bonds. Choose from 30 different 
-              appreciation techniques organized by category, create your personalized plan, and track your progress 
+              appreciation techniques organised by category, create your personalised plan, and track your progress 
               through a transformative 30-day journey.
             </p>
           </div>
@@ -247,7 +247,7 @@ const DailyAppreciationGuide: React.FC = () => {
               Step 1: Choose Your Appreciation Techniques
             </h2>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
-              Select 5-10 techniques that resonate with you. You'll use these to create your personalized 30-day practice plan.
+              Select 5-10 techniques that resonate with you. You'll use these to create your personalised 30-day practice plan.
             </p>
 
             <div className="space-y-8">

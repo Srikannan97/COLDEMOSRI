@@ -411,14 +411,14 @@ const FreeAssessmentSection = () => {
     {
       icon: BarChart3,
       title: "Instant Analysis",
-      description: "Research-based insights and personalized recommendations",
+      description: "Research-based insights and personalised recommendations",
       detail: "Receive detailed compatibility scores, risk assessment, and growth opportunities immediately upon completion"
     },
     {
       icon: UsersIcon,
       title: "Expert Coach Review",
       description: "Professional relationship coaches review your results",
-      detail: "Get personalized guidance from certified coaches with 10+ years of experience helping couples transform their relationships"
+      detail: "Get personalised guidance from certified coaches with 10+ years of experience helping couples transform their relationships"
     },
     {
       icon: Clock,

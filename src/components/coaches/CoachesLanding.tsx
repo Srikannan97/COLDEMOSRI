@@ -16,7 +16,7 @@ const CoachesLanding: React.FC = () => {
                 <img 
                   src="/PBlogoBlack.png" 
                   alt="PoojaBharat" 
-                  className="h-10 w-auto"
+                  className="h-6 sm:h-8 w-auto"
                 />
               </div>
               <div className="h-6 w-px bg-gray-300"></div>

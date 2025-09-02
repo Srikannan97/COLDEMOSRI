@@ -177,7 +177,7 @@ export const CouplesLanding: React.FC = () => {
                 <div className="flex-1">
                   <h3 className="text-xl font-semibold mb-2">Get Your Relationship Report</h3>
                   <p className="text-gray-600">
-                    Receive detailed insights about your strengths, growth areas, and personalized recommendations.
+                    Receive detailed insights about your strengths, growth areas, and personalised recommendations.
                   </p>
                 </div>
               </div>
@@ -224,7 +224,7 @@ export const CouplesLanding: React.FC = () => {
               <Brain className="w-10 h-10 text-baltic-600 mb-4" />
               <h3 className="text-xl font-semibold mb-3">Research-Based Relationship Coach</h3>
               <p className="text-gray-600 mb-4">
-                24/7 support with personalized guidance based on your unique dynamics.
+                24/7 support with personalised guidance based on your unique dynamics.
               </p>
               <ul className="space-y-2 text-sm">
                 <li className="flex items-center">

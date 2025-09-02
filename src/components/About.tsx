@@ -24,7 +24,7 @@ const About = () => {
                 spiritual insights to give you the most complete understanding of your relationship dynamics.
               </p>
               <p className="text-lg text-gray-600 leading-relaxed">
-                Whether you're in a relationship or single, our expert coaches provide personalized insights 
+                Whether you're in a relationship or single, our expert coaches provide personalised insights 
                 that help you build deeper connections, improve communication, and create the love you deserve. 
                 Best of all, it's completely free with no hidden costs or commitments.
               </p>

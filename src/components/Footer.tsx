@@ -17,7 +17,7 @@ const Footer = () => {
                 <img 
                   src="/PBlogoWhite.png" 
                   alt="PoojaBharat" 
-                  className="h-8 w-auto"
+                  className="h-6 w-auto"
                 />
               </div>
               <div className="h-6 w-px bg-gray-600"></div>

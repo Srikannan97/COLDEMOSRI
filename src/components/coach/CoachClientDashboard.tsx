@@ -93,12 +93,12 @@ const CoachClientDashboard: React.FC = () => {
                   <img 
                     src="/PBlogoBlack.png" 
                     alt="PoojaBharat" 
-                    className="h-8 w-auto dark:hidden"
+                    className="h-6 w-auto dark:hidden"
                   />
                   <img 
                     src="/PBlogoWhite.png" 
                     alt="PoojaBharat" 
-                    className="h-8 w-auto hidden dark:block"
+                    className="h-6 w-auto hidden dark:block"
                   />
                 </div>
                 <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>

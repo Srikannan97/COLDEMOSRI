@@ -132,7 +132,7 @@ const Contact = () => {
               <h4 className="font-semibold text-gray-900 mb-2">FREE Assessment + 15-Minute Consultation</h4>
               <p className="text-gray-600 text-sm">
                 Take the free assessment, then schedule a complimentary consultation to discuss your results 
-                and personalized recommendations with our expert coaches.
+                and personalised recommendations with our expert coaches.
               </p>
             </div>
           </div>

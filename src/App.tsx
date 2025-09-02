@@ -40,8 +40,8 @@ import NumerologyInsightsGuide from './components/resources/NumerologyInsightsGu
 import HandwritingAnalysisGuide from './components/resources/HandwritingAnalysisGuide';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import IndividualProfile from './components/profile/IndividualProfile';
-import TestingSupport from './components/testing/TestingSupport';
 import { SupportTicketSystem } from './components/support/SupportTicketSystem';
+import { TestingSupport } from './components/testing/TestingSupport';
 import { 
   IndividualLanding, 
   MatchmakingLanding, 
@@ -154,9 +154,11 @@ function App() {
               <Route path="/resources/numerology-insights" element={<NumerologyInsightsGuide />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
-              {/* Testing and Support Routes - Allow unauthenticated access for testing */}
-              <Route path="/test" element={<TestingSupport />} />
+              {/* Support Routes - Allow unauthenticated access for support */}
               <Route path="/issue" element={<SupportTicketSystem />} />
+
+              {/* Testing & Support Center - Role-based access controlled within component */}
+              <Route path="/test" element={<TestingSupport />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />

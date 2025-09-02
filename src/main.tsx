@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
-// Import logger and test integration in development
+// Development environment logging integration (optional)
 if (import.meta.env.DEV) {
-  import('./test-logger-integration.js');
+  // Development mode logging can be added here if needed
+  console.log('HeartConnect Development Mode Active');
 }
 
 createRoot(document.getElementById('root')!).render(

@@ -196,7 +196,7 @@ export const IndividualLanding: React.FC = () => {
                 <div className="flex-1">
                   <h3 className="text-xl font-semibold mb-2 text-gray-900">Receive Your Analysis</h3>
                   <p className="text-gray-600">
-                    Get your detailed personality report with research-based insights and personalized recommendations.
+                    Get your detailed personality report with research-based insights and personalised recommendations.
                   </p>
                 </div>
               </div>
