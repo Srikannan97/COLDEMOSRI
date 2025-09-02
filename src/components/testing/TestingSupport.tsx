@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { 
   TestTube, MessageCircle, BarChart3, Settings, Users, 
-  ClipboardList, Play, Brain, AlertTriangle, HelpCircle 
+  ClipboardList, Play, Brain, AlertTriangle, HelpCircle,
+  Activity, Shield, Accessibility, TrendingUp, FileText
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { ManualTestDashboard } from './ManualTestDashboard';
 import { TestCaseManager } from './TestCaseManager';
 import { SupportTicketSystem } from '../support/SupportTicketSystem';
 import { IssueManagementDashboard } from '../admin/IssueManagementDashboard';
+import TestManagementDashboard from './TestManagementDashboard';
+import { TestingErrorBoundary } from './TestingErrorBoundary';
 
-type TabKey = 'dashboard' | 'test-cases' | 'test-execution' | 'support' | 'admin' | 'help';
+type TabKey = 'comprehensive' | 'dashboard' | 'test-cases' | 'test-execution' | 'support' | 'admin' | 'help';
 
 interface TabConfig {
   key: TabKey;
@@ -20,6 +23,13 @@ interface TabConfig {
 }
 
 const tabs: TabConfig[] = [
+  {
+    key: 'comprehensive',
+    label: 'Test Management',
+    icon: Activity,
+    description: 'Comprehensive test execution reports and analytics',
+    roles: ['admin', 'tester', 'developer']
+  },
   {
     key: 'dashboard',
     label: 'Overview',
@@ -63,7 +73,7 @@ const tabs: TabConfig[] = [
 
 export const TestingSupport: React.FC = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
+  const [activeTab, setActiveTab] = useState<TabKey>('comprehensive');
   
   // Mock user role check - replace with actual role checking logic
   const getUserRoles = (): string[] => {
@@ -88,6 +98,8 @@ export const TestingSupport: React.FC = () => {
 
   const renderTabContent = () => {
     switch (activeTab) {
+      case 'comprehensive':
+        return <TestManagementDashboard />;
       case 'dashboard':
         return <DashboardOverview />;
       case 'test-cases':
@@ -101,12 +113,13 @@ export const TestingSupport: React.FC = () => {
       case 'help':
         return <HelpGuide />;
       default:
-        return <DashboardOverview />;
+        return <TestManagementDashboard />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <TestingErrorBoundary componentName="TestingSupport">
+      <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-6 py-4">
@@ -160,6 +173,7 @@ export const TestingSupport: React.FC = () => {
         {renderTabContent()}
       </div>
     </div>
+    </TestingErrorBoundary>
   );
 };
 

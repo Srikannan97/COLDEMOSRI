@@ -28,6 +28,11 @@ export class ErrorBoundary extends Component<Props, State> {
   static getDerivedStateFromError(error: Error): State {
     const errorId = `error_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     
+    // Development logging
+    if (import.meta.env?.DEV) {
+      console.error('🚨 ErrorBoundary: Caught error:', error);
+    }
+    
     logger.error('error', 'React Error Boundary triggered', {
       errorId,
       errorMessage: error.message,

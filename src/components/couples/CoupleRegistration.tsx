@@ -166,8 +166,8 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       
       if (error.message?.includes('personal_predictions') || error.message?.includes('relationship_predictions')) {
         errorMessage = 'Database tables are being configured. Please contact support or try again in a few minutes.';
-      } else if (error.message?.includes('duplicate key') || error.message?.includes('already exists')) {
-        errorMessage = 'This email is already registered. Please sign in instead.';
+      } else if (error.message?.includes('duplicate key') || error.message?.includes('already exists') || error.message?.includes('User already registered')) {
+        errorMessage = 'This email is already registered. Please sign in instead or use a different email address.';
       } else if (error.message?.includes('Invalid email') || error.message?.includes('valid email')) {
         errorMessage = 'Please enter a valid email address.';
       } else if (error.message?.includes('Network') || error.message?.includes('fetch')) {
@@ -275,8 +275,8 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       
       if (error.message?.includes('personal_predictions') || error.message?.includes('relationship_predictions')) {
         errorMessage = 'Database tables are being configured. Please contact support or try again in a few minutes.';
-      } else if (error.message?.includes('duplicate key') || error.message?.includes('already exists')) {
-        errorMessage = 'This email is already registered. Please sign in instead.';
+      } else if (error.message?.includes('duplicate key') || error.message?.includes('already exists') || error.message?.includes('User already registered')) {
+        errorMessage = 'This email is already registered. Please sign in instead or use a different email address.';
       } else if (error.message?.includes('Invalid email') || error.message?.includes('valid email')) {
         errorMessage = 'Please enter a valid email address.';
       } else if (error.message?.includes('Invalid pair code') || error.message?.includes('couple not found')) {

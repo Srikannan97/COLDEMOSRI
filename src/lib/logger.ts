@@ -19,7 +19,8 @@ type LogCategory =
   | 'error' 
   | 'user-action'
   | 'render'
-  | 'lifecycle';
+  | 'lifecycle'
+  | 'couple';
 
 interface LogEntry {
   timestamp: string;
@@ -102,7 +103,8 @@ class DevelopmentLogger {
       error: '#DC2626',     // Red
       'user-action': '#059669', // Emerald
       render: '#7C3AED',    // Violet
-      lifecycle: '#0D9488'  // Teal
+      lifecycle: '#0D9488', // Teal
+      couple: '#F472B6'     // Pink
     };
 
     const levelEmojis = {
