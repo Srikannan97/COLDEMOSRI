@@ -130,13 +130,9 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       logger.info('couple', 'Creating new user account', { email: formData.email });
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email: formData.email,
-        password: formData.password,
-        options: {
-          data: {
-            firstName: formData.fullName.split(' ')[0] || '',
-            lastName: formData.fullName.split(' ').slice(1).join(' ') || ''
-          }
-        }
+        password: formData.password
+        // Removed user metadata to avoid database trigger conflicts
+        // User profile will be created later via API call
       });
 
       if (signUpError) {
@@ -289,13 +285,9 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       logger.info('couple', 'Creating new user account for joining', { email: formData.email });
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email: formData.email,
-        password: formData.password,
-        options: {
-          data: {
-            firstName: formData.fullName.split(' ')[0] || '',
-            lastName: formData.fullName.split(' ').slice(1).join(' ') || ''
-          }
-        }
+        password: formData.password
+        // Removed user metadata to avoid database trigger conflicts
+        // User profile will be created later via API call
       });
 
       if (signUpError) {
