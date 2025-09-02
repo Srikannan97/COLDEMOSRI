@@ -104,7 +104,7 @@ const getAssessmentCompleteTemplate = (data: SystemNotification['data']) => crea
         Both you and ${data.partnerName} have completed your relationship assessment.
       </p>
       <p style="color: #374151; line-height: 1.6; margin-bottom: 16px;">
-        Our AI system is now analyzing your responses to create your personalized relationship analysis and coaching plan.
+        Our AI system is now analysing your responses to create your personalised relationship analysis and coaching plan.
       </p>
       <div style="text-align: center; margin: 24px 0;">
         <a href="https://connect.poojabharat.com/couples/dashboard" style="background: #2CD5C4; color: #00263E; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block;">
@@ -121,7 +121,7 @@ const getCoachingPlanTemplate = (data: SystemNotification['data']) => createBase
     <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; margin-bottom: 20px;">
       <h2 style="color: #00263E; margin: 0 0 20px 0; font-size: 18px; font-weight: 600;">Your Coaching Plan Awaits, ${data.name}!</h2>
       <p style="color: #374151; line-height: 1.6; margin-bottom: 16px;">
-        Based on your comprehensive assessment, we've created a personalized coaching plan designed specifically for you and ${data.partnerName}.
+        Based on your comprehensive assessment, we've created a personalised coaching plan designed specifically for you and ${data.partnerName}.
       </p>
       ${data.coachName ? `
         <p style="color: #374151; line-height: 1.6; margin-bottom: 16px;">
