@@ -485,7 +485,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                     value={formData.firstName}
                     onChange={handleChange}
                     disabled={isLoading}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                     placeholder="First name"
                     aria-label="Enter your first name"
                   />
@@ -502,7 +502,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                     value={formData.lastName}
                     onChange={handleChange}
                     disabled={isLoading}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                     placeholder="Last name"
                     aria-label="Enter your last name"
                   />
@@ -521,7 +521,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   value={formData.email}
                   onChange={handleChange}
                   disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                   placeholder="your@email.com"
                   aria-label="Enter your email address"
                 />
@@ -539,7 +539,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   value={formData.password}
                   onChange={handleChange}
                   disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                   placeholder="Create a strong password"
                   aria-label="Create a password (minimum 6 characters)"
                   minLength={6}
@@ -558,7 +558,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                   placeholder="Confirm your password"
                   aria-label="Confirm your password"
                   minLength={6}
@@ -649,7 +649,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   value={formData.firstName}
                   onChange={handleChange}
                   disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                   placeholder="First name"
                   aria-label="Enter your first name"
                 />
@@ -666,7 +666,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   value={formData.lastName}
                   onChange={handleChange}
                   disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                   placeholder="Last name"
                   aria-label="Enter your last name"
                 />
@@ -685,7 +685,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                 value={formData.email}
                 onChange={handleChange}
                 disabled={isLoading}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                 placeholder="your@email.com"
                 aria-label="Enter your email address"
               />
@@ -703,7 +703,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                 value={formData.password}
                 onChange={handleChange}
                 disabled={isLoading}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                 placeholder="Create a strong password"
                 aria-label="Create a password (minimum 6 characters)"
                 minLength={6}
@@ -722,7 +722,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 disabled={isLoading}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
                 placeholder="Confirm your password"
                 aria-label="Confirm your password"
                 minLength={6}

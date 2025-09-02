@@ -98,7 +98,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
                   required={!isLogin}
                   value={formData.name}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200 text-gray-900"
                   placeholder="Enter your full name"
                 />
               </div>
@@ -115,7 +115,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
                 required
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200 text-gray-900"
                 placeholder="Enter your email"
               />
             </div>
@@ -132,7 +132,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
                   required
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200 pr-12"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200 pr-12 text-gray-900"
                   placeholder="Enter your password"
                 />
                 <button
@@ -161,7 +161,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin }) => {
                   required={!isLogin}
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors duration-200 text-gray-900"
                   placeholder="Confirm your password"
                 />
               </div>

@@ -191,7 +191,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   required
                   value={formData.fullName}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-gray-900"
                   placeholder="Your full name"
                 />
               </div>
@@ -206,7 +206,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-gray-900"
                   placeholder="your@email.com"
                 />
               </div>
@@ -221,7 +221,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   required
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-gray-900"
                   placeholder="Create a strong password"
                 />
               </div>
@@ -236,7 +236,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                   required
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-gray-900"
                   placeholder="Confirm your password"
                 />
               </div>
@@ -310,7 +310,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                 required
                 value={formData.fullName}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-gray-900"
                 placeholder="Your full name"
               />
             </div>
@@ -325,7 +325,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                 required
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-gray-900"
                 placeholder="your@email.com"
               />
             </div>
@@ -340,7 +340,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
                 required
                 value={formData.password}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-gray-900"
                 placeholder="Create a strong password"
               />
             </div>

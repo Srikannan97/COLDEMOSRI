@@ -220,7 +220,7 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
         <select
           value={preferences?.notificationFrequency || 'moderate'}
           onChange={(e) => updatePreference('notificationFrequency', e.target.value)}
-          className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg 
+          className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
                    dark:bg-gray-700 dark:text-white"
         >
           <option value="minimal">Minimal - Only essential updates</option>
@@ -246,7 +246,7 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
             <select
               value={adaptations?.theme || 'auto'}
               onChange={(e) => updateAdaptation('theme', e.target.value)}
-              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg 
+              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
                        dark:bg-gray-700 dark:text-white"
             >
               <option value="light">Light</option>
@@ -262,7 +262,7 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
             <select
               value={adaptations?.complexity || 'standard'}
               onChange={(e) => updateAdaptation('complexity', e.target.value)}
-              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg 
+              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
                        dark:bg-gray-700 dark:text-white"
             >
               <option value="simple">Simple - Essential features only</option>
@@ -278,7 +278,7 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
             <select
               value={adaptations?.fontSize || 'medium'}
               onChange={(e) => updateAdaptation('fontSize', e.target.value)}
-              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg 
+              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
                        dark:bg-gray-700 dark:text-white"
             >
               <option value="small">Small</option>
@@ -301,7 +301,7 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
         <select
           value={preferences?.privacyLevel || 'moderate'}
           onChange={(e) => updatePreference('privacyLevel', e.target.value)}
-          className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg 
+          className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
                    dark:bg-gray-700 dark:text-white"
         >
           <option value="open">Open - Share insights with partner and coach</option>
