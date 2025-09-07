@@ -30,7 +30,7 @@ export class SpiritualKnowledgeBase {
     career: [
       {
         type: 'gemstone',
-        description: 'Wear Yellow Sapphire (Pukhraj) for Jupiter's blessings',
+        description: 'Wear Yellow Sapphire (Pukhraj) for Jupiter\'s blessings',
         instructions: 'Wear on Thursday morning in gold ring on index finger',
         duration: 'Continuous wearing recommended'
       },

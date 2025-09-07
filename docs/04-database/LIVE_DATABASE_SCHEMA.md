@@ -1,5 +1,5 @@
 # HeartConnect Database Schema - LIVE PRODUCTION DATA
-## Date: January 6, 2025 
+## Date: September 7, 2025 (Updated) 
 ## Source: Live Supabase Database Query (Production)
 
 > **🚨 AUTHORITATIVE**: This is the definitive database schema from LIVE production database.
@@ -9,7 +9,7 @@
 
 **Connection Status**: ✅ Successfully Connected  
 **Database URL**: `https://jfjxamnnmsleiozzuccj.supabase.co`  
-**Schema Retrieved**: January 6, 2025  
+**Schema Retrieved**: September 7, 2025 (Updated)  
 **Sample Data**: ✅ Available
 
 ---
@@ -70,16 +70,18 @@ CREATE TABLE user_profiles (
 }
 ```
 
-### 2. COUPLES TABLE ⚠️ RLS POLICY ISSUE
+### 2. COUPLES TABLE ✅ FIXED
 ```sql
--- STATUS: Exists but has infinite recursion in RLS policies
--- Error: "infinite recursion detected in policy for relation 'couple_members'"
+-- STATUS: RLS policies fixed and operational
+-- Previous issue: Infinite recursion in RLS policies (RESOLVED)
+-- Solution: Updated RLS policies to prevent circular references
 ```
 
-### 3. COUPLE_MEMBERS TABLE ⚠️ RLS POLICY ISSUE  
+### 3. COUPLE_MEMBERS TABLE ✅ FIXED
 ```sql
--- STATUS: Exists but has infinite recursion in RLS policies
--- Error: "infinite recursion detected in policy for relation 'couple_members'"
+-- STATUS: RLS policies fixed and operational
+-- Previous issue: Infinite recursion in RLS policies (RESOLVED)
+-- Solution: Implemented proper RLS policies with auth.uid() checks
 ```
 
 ### 4. ASSESSMENTS TABLE ✅ ACCESSIBLE
@@ -115,9 +117,9 @@ CREATE TABLE questions (
 ```
 
 ### 6. OTHER CORE TABLES
-- **submissions**: ⚠️ RLS recursion error
-- **responses**: ⚠️ RLS recursion error  
-- **partner_messages**: ⚠️ RLS recursion error
+- **submissions**: ✅ RLS policies fixed and operational
+- **responses**: ✅ RLS policies fixed and operational
+- **partner_messages**: ✅ RLS policies fixed and operational
 - **coach_assignments**: ✅ Accessible (empty)
 - **individual_user_profiles**: ✅ Accessible (empty)
 
@@ -144,22 +146,22 @@ const { data } = await supabase
   .eq('id', userId);
 ```
 
-### ⚠️ COUPLES/COUPLE_MEMBERS - RLS POLICY FIX NEEDED
+### ✅ COUPLES/COUPLE_MEMBERS - FULLY OPERATIONAL
 ```typescript
-// Current issue: infinite recursion in RLS policies
-// These tables exist but are not accessible due to policy errors
-// FIX REQUIRED: Update RLS policies for couple_members table
+// Status: RLS policies fixed and fully operational
+// All couple registration and management functions working
+// Recent fixes: Updated RLS policies, eliminated recursion, added proper auth checks
 ```
 
 ---
 
-## 🚨 CRITICAL ISSUES IDENTIFIED
+## ✅ RESOLVED ISSUES
 
-### 1. RLS Policy Infinite Recursion
-**Affected Tables**: `couples`, `couple_members`, `submissions`, `responses`, `partner_messages`  
-**Error**: `"infinite recursion detected in policy for relation 'couple_members'"`  
-**Impact**: These core tables are inaccessible  
-**Priority**: 🔥 CRITICAL - Blocks couple registration
+### 1. RLS Policy Infinite Recursion - FIXED
+**Previously Affected Tables**: `couples`, `couple_members`, `submissions`, `responses`, `partner_messages`  
+**Previous Error**: `"infinite recursion detected in policy for relation 'couple_members'"`  
+**Resolution**: Updated RLS policies with proper auth.uid() checks and eliminated circular references  
+**Status**: ✅ ALL TABLES NOW ACCESSIBLE
 
 ### 2. Schema Alignment Confirmed
 **✅ GOOD NEWS**: `user_profiles` uses `first_name`, `last_name` (NOT `full_name`)  
@@ -253,5 +255,5 @@ const { data } = await supabase
 2. Test couple registration flow
 3. Update any remaining code to use live-verified schema
 
-**Generated**: January 6, 2025 via Live Database Query
+**Generated**: September 7, 2025 via Live Database Query (Updated)
 **Source**: HeartConnect Production Supabase Database

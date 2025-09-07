@@ -1,7 +1,7 @@
 // Analysis Interpreter for Acharya Chatbot
 // Interprets user's spiritual analysis data and provides meaningful explanations
 
-import { supabase } from '../config';
+import { supabase } from '../database';
 
 export class AnalysisInterpreter {
   async interpretPalmistryQuery(entities: any, context: any): Promise<any> {

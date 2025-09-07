@@ -33,6 +33,7 @@ import CompatibilityResultsGallery from '../matchmaking/CompatibilityResultsGall
 import PersonalFutureInsightsWidget from '../predictions/PersonalFutureInsightsWidget';
 import PredictionPrivacyControls from '../predictions/PredictionPrivacyControls';
 import PredictionTimelineVisualization from '../predictions/PredictionTimelineVisualization';
+import AcharyaChatWidget from '../chatbot/AcharyaChatWidget';
 import type { 
   IndividualUserProfile,
   IndividualMatchmakingPreferences,
@@ -531,6 +532,12 @@ const IndividualUserDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+      
+      {/* Acharya Spiritual Advisor Chat Widget */}
+      <AcharyaChatWidget 
+        position="bottom-right"
+        theme="traditional"
+      />
     </div>
   );
 };

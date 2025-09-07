@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import * as database from '../../lib/database';
-import { Users, AlertTriangle, TrendingUp, Calendar, LogOut, Moon, Sun, Heart, Settings } from 'lucide-react';
+import { Users, AlertTriangle, TrendingUp, Calendar, LogOut, Moon, Sun, Heart, Settings, MessageCircle } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import CoachAssignmentManager from './CoachAssignmentManager';
+import AcharyaConversationMonitor from './AcharyaConversationMonitor';
 
 interface CoupleOverview {
   id: string;
@@ -23,7 +24,7 @@ const CoachDashboard: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const [couples, setCouples] = useState<CoupleOverview[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'assignments'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'assignments' | 'acharya-conversations'>('dashboard');
   const [userProfile, setUserProfile] = useState<any>(null);
   const [stats, setStats] = useState({
     totalCouples: 0,
@@ -202,6 +203,17 @@ const CoachDashboard: React.FC = () => {
                 <TrendingUp className="h-5 w-5 inline mr-2" />
                 Dashboard
               </button>
+              <button
+                onClick={() => setActiveTab('acharya-conversations')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'acharya-conversations'
+                    ? 'border-orange-500 text-orange-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <MessageCircle className="h-5 w-5 inline mr-2" />
+                Acharya Conversations
+              </button>
               {userProfile?.role === 'admin' && (
                 <button
                   onClick={() => setActiveTab('assignments')}
@@ -378,6 +390,13 @@ const CoachDashboard: React.FC = () => {
           </div>
         </div>
           </>
+        )}
+
+        {activeTab === 'acharya-conversations' && (
+          <AcharyaConversationMonitor 
+            showAllConversations={userProfile?.role === 'admin'}
+            clientIds={couples.map(couple => [couple.partnerA, couple.partnerB]).flat()}
+          />
         )}
 
         {activeTab === 'assignments' && userProfile?.role === 'admin' && (

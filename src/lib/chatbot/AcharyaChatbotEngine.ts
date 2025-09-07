@@ -1,7 +1,7 @@
 // Acharya Ravikishan Sharma - AI Spiritual Advisor Chatbot Engine
 // HeartConnect Phase 6: Intelligent Spiritual Guidance System
 
-import { supabase } from '../config';
+import { supabase } from '../database';
 import { SpiritualKnowledgeBase } from './SpiritualKnowledgeBase';
 import { ConversationManager } from './ConversationManager';
 import { AnalysisInterpreter } from './AnalysisInterpreter';
@@ -153,7 +153,7 @@ export class AcharyaChatbotEngine {
 
   private async extractEntities(message: string): Promise<any> {
     const entities = {
-      numbers: message.match(/d+/g) || [],
+      numbers: message.match(/\d+/g) || [],
       dates: this.extractDates(message),
       names: this.extractNames(message),
       astrological_signs: this.extractAstrologicalSigns(message),
@@ -166,9 +166,9 @@ export class AcharyaChatbotEngine {
   private extractDates(message: string): string[] {
     // Simple date extraction - could be enhanced with NLP library
     const datePatterns = [
-      /d{1,2}/d{1,2}/d{4}/g,
-      /d{1,2}-d{1,2}-d{4}/g,
-      /(january|february|march|april|may|june|july|august|september|october|november|december)s+d{1,2},?s+d{4}/gi
+      /\d{1,2}\/\d{1,2}\/\d{4}/g,
+      /\d{1,2}-\d{1,2}-\d{4}/g,
+      /(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},?\s+\d{4}/gi
     ];
     
     const dates: string[] = [];
