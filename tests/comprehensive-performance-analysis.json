@@ -1,0 +1,615 @@
+{
+  "timestamp": "2025-09-06T05:16:11.503Z",
+  "executiveSummary": {
+    "overallScore": 15,
+    "keyMetrics": {
+      "pageLoadTime": 4434,
+      "domContentLoaded": 2427,
+      "bundleSize": "10386KB",
+      "memoryUsage": 51.02
+    },
+    "criticalIssuesCount": 3,
+    "totalBottlenecks": 8,
+    "performanceGrade": "F - Poor"
+  },
+  "detailedFindings": {
+    "bottlenecksByType": {
+      "frontend": [
+        {
+          "type": "frontend",
+          "severity": "high",
+          "issue": "Slow DOM Content Loaded",
+          "value": "2529.800000190735ms",
+          "threshold": "2000ms",
+          "impact": "Users experience delayed interactivity",
+          "recommendations": [
+            "Minimize render-blocking resources",
+            "Optimize critical CSS delivery",
+            "Reduce JavaScript execution time",
+            "Implement resource hints (preload, prefetch)"
+          ]
+        },
+        {
+          "type": "frontend",
+          "severity": "medium",
+          "issue": "Slow DOM Processing",
+          "value": "2503.3999996185303ms",
+          "threshold": "500ms",
+          "impact": "Delayed content rendering and user interaction",
+          "recommendations": [
+            "Reduce DOM complexity",
+            "Optimize JavaScript execution",
+            "Use efficient CSS selectors",
+            "Minimize layout thrashing"
+          ]
+        },
+        {
+          "type": "frontend",
+          "severity": "high",
+          "issue": "Slow First Contentful Paint",
+          "value": "2840ms",
+          "threshold": "1800ms",
+          "impact": "Users see blank page for too long",
+          "recommendations": [
+            "Optimize above-the-fold content",
+            "Minimize render-blocking resources",
+            "Use efficient image formats",
+            "Implement critical CSS inlining"
+          ]
+        }
+      ],
+      "resource": [
+        {
+          "type": "resource",
+          "severity": "medium",
+          "issue": "Large Resource Size",
+          "value": "907KB",
+          "resource": "chunk-WRD5HZVH.js?v=4f4a5d37",
+          "threshold": "500KB",
+          "impact": "Increased loading time and bandwidth usage",
+          "recommendations": [
+            "Implement code splitting",
+            "Use compression (gzip/brotli)",
+            "Optimize and minify resources",
+            "Consider lazy loading"
+          ]
+        },
+        {
+          "type": "resource",
+          "severity": "medium",
+          "issue": "Excessive Resource Count",
+          "value": "250 resources",
+          "threshold": "100 resources",
+          "impact": "Increased HTTP overhead and connection management",
+          "recommendations": [
+            "Bundle related resources",
+            "Use HTTP/2 server push",
+            "Implement resource concatenation",
+            "Remove unused dependencies"
+          ]
+        }
+      ],
+      "memory": [
+        {
+          "type": "memory",
+          "severity": "medium",
+          "issue": "High Memory Usage",
+          "value": "51.02MB",
+          "threshold": "50MB",
+          "impact": "Potential memory leaks and performance degradation",
+          "recommendations": [
+            "Profile and fix memory leaks",
+            "Optimize data structures",
+            "Remove unused variables and event listeners",
+            "Use efficient algorithms and caching strategies"
+          ]
+        },
+        {
+          "type": "memory",
+          "severity": "high",
+          "issue": "High Memory Allocation Ratio",
+          "value": "84%",
+          "threshold": "80%",
+          "impact": "Risk of garbage collection pressure",
+          "recommendations": [
+            "Implement object pooling",
+            "Reduce memory allocations",
+            "Optimize garbage collection patterns",
+            "Use weak references where appropriate"
+          ]
+        }
+      ],
+      "bundle": [
+        {
+          "type": "bundle",
+          "severity": "medium",
+          "issue": "Large JavaScript Bundle",
+          "value": "1888KB",
+          "threshold": "1MB",
+          "impact": "Increased download time and parsing cost",
+          "recommendations": [
+            "Implement code splitting",
+            "Remove unused code (tree shaking)",
+            "Use dynamic imports for non-critical features",
+            "Minimize and compress JavaScript bundles"
+          ]
+        }
+      ]
+    },
+    "bottlenecksBySeverity": {
+      "high": 3,
+      "medium": 5,
+      "low": 0
+    },
+    "topIssues": [
+      {
+        "type": "frontend",
+        "severity": "high",
+        "issue": "Slow DOM Content Loaded",
+        "value": "2529.800000190735ms",
+        "threshold": "2000ms",
+        "impact": "Users experience delayed interactivity",
+        "recommendations": [
+          "Minimize render-blocking resources",
+          "Optimize critical CSS delivery",
+          "Reduce JavaScript execution time",
+          "Implement resource hints (preload, prefetch)"
+        ]
+      },
+      {
+        "type": "frontend",
+        "severity": "medium",
+        "issue": "Slow DOM Processing",
+        "value": "2503.3999996185303ms",
+        "threshold": "500ms",
+        "impact": "Delayed content rendering and user interaction",
+        "recommendations": [
+          "Reduce DOM complexity",
+          "Optimize JavaScript execution",
+          "Use efficient CSS selectors",
+          "Minimize layout thrashing"
+        ]
+      },
+      {
+        "type": "frontend",
+        "severity": "high",
+        "issue": "Slow First Contentful Paint",
+        "value": "2840ms",
+        "threshold": "1800ms",
+        "impact": "Users see blank page for too long",
+        "recommendations": [
+          "Optimize above-the-fold content",
+          "Minimize render-blocking resources",
+          "Use efficient image formats",
+          "Implement critical CSS inlining"
+        ]
+      },
+      {
+        "type": "resource",
+        "severity": "medium",
+        "issue": "Large Resource Size",
+        "value": "907KB",
+        "resource": "chunk-WRD5HZVH.js?v=4f4a5d37",
+        "threshold": "500KB",
+        "impact": "Increased loading time and bandwidth usage",
+        "recommendations": [
+          "Implement code splitting",
+          "Use compression (gzip/brotli)",
+          "Optimize and minify resources",
+          "Consider lazy loading"
+        ]
+      },
+      {
+        "type": "resource",
+        "severity": "medium",
+        "issue": "Excessive Resource Count",
+        "value": "250 resources",
+        "threshold": "100 resources",
+        "impact": "Increased HTTP overhead and connection management",
+        "recommendations": [
+          "Bundle related resources",
+          "Use HTTP/2 server push",
+          "Implement resource concatenation",
+          "Remove unused dependencies"
+        ]
+      }
+    ],
+    "performanceImpact": {
+      "userExperience": 8,
+      "loadTime": 6,
+      "resourceUsage": 5,
+      "overall": 19
+    }
+  },
+  "criticalIssues": [
+    {
+      "type": "frontend",
+      "severity": "high",
+      "issue": "Slow DOM Content Loaded",
+      "value": "2529.800000190735ms",
+      "threshold": "2000ms",
+      "impact": "Users experience delayed interactivity",
+      "recommendations": [
+        "Minimize render-blocking resources",
+        "Optimize critical CSS delivery",
+        "Reduce JavaScript execution time",
+        "Implement resource hints (preload, prefetch)"
+      ]
+    },
+    {
+      "type": "frontend",
+      "severity": "high",
+      "issue": "Slow First Contentful Paint",
+      "value": "2840ms",
+      "threshold": "1800ms",
+      "impact": "Users see blank page for too long",
+      "recommendations": [
+        "Optimize above-the-fold content",
+        "Minimize render-blocking resources",
+        "Use efficient image formats",
+        "Implement critical CSS inlining"
+      ]
+    },
+    {
+      "type": "memory",
+      "severity": "high",
+      "issue": "High Memory Allocation Ratio",
+      "value": "84%",
+      "threshold": "80%",
+      "impact": "Risk of garbage collection pressure",
+      "recommendations": [
+        "Implement object pooling",
+        "Reduce memory allocations",
+        "Optimize garbage collection patterns",
+        "Use weak references where appropriate"
+      ]
+    }
+  ],
+  "optimizationPlan": {
+    "immediate": {
+      "priority": "Critical (0-2 weeks)",
+      "issues": 3,
+      "estimatedEffort": "High",
+      "expectedImprovement": "20-40% performance gain",
+      "actions": [
+        "Minimize render-blocking resources",
+        "Optimize critical CSS delivery",
+        "Reduce JavaScript execution time",
+        "Implement resource hints (preload, prefetch)"
+      ]
+    },
+    "shortTerm": {
+      "priority": "High (2-6 weeks)",
+      "issues": 5,
+      "estimatedEffort": "Medium",
+      "expectedImprovement": "10-20% performance gain",
+      "actions": [
+        "Implement code splitting for large JavaScript bundles",
+        "Optimize CSS delivery and eliminate unused styles",
+        "Add proper caching headers for static assets",
+        "Implement lazy loading for non-critical resources"
+      ]
+    },
+    "longTerm": {
+      "priority": "Medium (6-12 weeks)",
+      "issues": 0,
+      "estimatedEffort": "Low",
+      "expectedImprovement": "5-10% performance gain",
+      "actions": [
+        "Set up continuous performance monitoring",
+        "Implement performance budgets in CI/CD",
+        "Regular performance audits and optimizations",
+        "User experience monitoring and feedback collection"
+      ]
+    }
+  },
+  "recommendations": {
+    "technical": [
+      {
+        "category": "Bundle Optimization",
+        "actions": [
+          "Implement Webpack bundle analyzer to identify large dependencies",
+          "Set up code splitting with React.lazy() and Suspense",
+          "Enable tree shaking to eliminate dead code",
+          "Migrate to modern bundling tools (Vite is already in use)"
+        ],
+        "priority": "High",
+        "effort": "Medium"
+      },
+      {
+        "category": "Resource Loading",
+        "actions": [
+          "Add resource hints (preload, prefetch, dns-prefetch)",
+          "Implement service worker for caching strategies",
+          "Optimize image delivery with modern formats (WebP, AVIF)",
+          "Set up CDN for static asset delivery"
+        ],
+        "priority": "High",
+        "effort": "Medium"
+      },
+      {
+        "category": "Runtime Performance",
+        "actions": [
+          "Profile and fix memory leaks in React components",
+          "Optimize re-renders with React.memo and useMemo",
+          "Implement virtual scrolling for large lists",
+          "Reduce JavaScript execution time on main thread"
+        ],
+        "priority": "Critical",
+        "effort": "High"
+      }
+    ],
+    "monitoring": [
+      {
+        "category": "Performance Monitoring",
+        "actions": [
+          "Set up Real User Monitoring (RUM) with Core Web Vitals",
+          "Implement performance budgets in CI/CD pipeline",
+          "Add automated performance regression testing",
+          "Set up alerts for performance degradation"
+        ],
+        "priority": "Medium",
+        "effort": "Medium"
+      }
+    ],
+    "infrastructure": [
+      {
+        "category": "Server & Hosting",
+        "actions": [
+          "Enable HTTP/2 and HTTP/3 for better multiplexing",
+          "Implement server-side caching strategies",
+          "Optimize database queries and indexing",
+          "Consider edge computing for global performance"
+        ],
+        "priority": "Medium",
+        "effort": "High"
+      }
+    ]
+  },
+  "nextSteps": [
+    "1. Address critical performance issues (DOM loading, memory usage)",
+    "2. Implement comprehensive monitoring and alerting system",
+    "3. Set up performance budgets and CI/CD integration",
+    "4. Create performance optimization sprint plan",
+    "5. Establish regular performance review cycles"
+  ],
+  "quickTestResults": {
+    "timestamp": "2025-09-06T05:11:22.188Z",
+    "url": "http://localhost:5174",
+    "metrics": {
+      "pageLoadTime": 4434,
+      "TTFB": 9,
+      "domContentLoaded": 2427,
+      "loadComplete": 2431,
+      "bundleAnalysis": {
+        "totalSize": 10635636,
+        "jsSize": 1933342,
+        "cssSize": 156485,
+        "imageSize": 0,
+        "fontSize": 0,
+        "resourceCount": 250
+      },
+      "memoryUsage": {
+        "usedJSHeapSize": 51.02,
+        "totalJSHeapSize": 61.04,
+        "jsHeapSizeLimit": 3585.82
+      }
+    },
+    "recommendations": [
+      "⚠️ Page load time is > 3s. Consider optimizing bundle size and implementing code splitting.",
+      "⚠️ Total bundle size is > 1MB. Consider code splitting and lazy loading.",
+      "⚠️ JavaScript bundle is > 500KB. Use tree shaking and remove unused code.",
+      "⚠️ High memory usage detected. Check for memory leaks and optimize data structures."
+    ]
+  },
+  "bottleneckResults": {
+    "timestamp": "2025-09-06T05:13:26.662Z",
+    "url": "http://localhost:5174",
+    "bottlenecks": [
+      {
+        "type": "frontend",
+        "severity": "high",
+        "issue": "Slow DOM Content Loaded",
+        "value": "2529.800000190735ms",
+        "threshold": "2000ms",
+        "impact": "Users experience delayed interactivity",
+        "recommendations": [
+          "Minimize render-blocking resources",
+          "Optimize critical CSS delivery",
+          "Reduce JavaScript execution time",
+          "Implement resource hints (preload, prefetch)"
+        ]
+      },
+      {
+        "type": "frontend",
+        "severity": "medium",
+        "issue": "Slow DOM Processing",
+        "value": "2503.3999996185303ms",
+        "threshold": "500ms",
+        "impact": "Delayed content rendering and user interaction",
+        "recommendations": [
+          "Reduce DOM complexity",
+          "Optimize JavaScript execution",
+          "Use efficient CSS selectors",
+          "Minimize layout thrashing"
+        ]
+      },
+      {
+        "type": "frontend",
+        "severity": "high",
+        "issue": "Slow First Contentful Paint",
+        "value": "2840ms",
+        "threshold": "1800ms",
+        "impact": "Users see blank page for too long",
+        "recommendations": [
+          "Optimize above-the-fold content",
+          "Minimize render-blocking resources",
+          "Use efficient image formats",
+          "Implement critical CSS inlining"
+        ]
+      },
+      {
+        "type": "resource",
+        "severity": "medium",
+        "issue": "Large Resource Size",
+        "value": "907KB",
+        "resource": "chunk-WRD5HZVH.js?v=4f4a5d37",
+        "threshold": "500KB",
+        "impact": "Increased loading time and bandwidth usage",
+        "recommendations": [
+          "Implement code splitting",
+          "Use compression (gzip/brotli)",
+          "Optimize and minify resources",
+          "Consider lazy loading"
+        ]
+      },
+      {
+        "type": "resource",
+        "severity": "medium",
+        "issue": "Excessive Resource Count",
+        "value": "250 resources",
+        "threshold": "100 resources",
+        "impact": "Increased HTTP overhead and connection management",
+        "recommendations": [
+          "Bundle related resources",
+          "Use HTTP/2 server push",
+          "Implement resource concatenation",
+          "Remove unused dependencies"
+        ]
+      },
+      {
+        "type": "memory",
+        "severity": "medium",
+        "issue": "High Memory Usage",
+        "value": "51.02MB",
+        "threshold": "50MB",
+        "impact": "Potential memory leaks and performance degradation",
+        "recommendations": [
+          "Profile and fix memory leaks",
+          "Optimize data structures",
+          "Remove unused variables and event listeners",
+          "Use efficient algorithms and caching strategies"
+        ]
+      },
+      {
+        "type": "memory",
+        "severity": "high",
+        "issue": "High Memory Allocation Ratio",
+        "value": "84%",
+        "threshold": "80%",
+        "impact": "Risk of garbage collection pressure",
+        "recommendations": [
+          "Implement object pooling",
+          "Reduce memory allocations",
+          "Optimize garbage collection patterns",
+          "Use weak references where appropriate"
+        ]
+      },
+      {
+        "type": "bundle",
+        "severity": "medium",
+        "issue": "Large JavaScript Bundle",
+        "value": "1888KB",
+        "threshold": "1MB",
+        "impact": "Increased download time and parsing cost",
+        "recommendations": [
+          "Implement code splitting",
+          "Remove unused code (tree shaking)",
+          "Use dynamic imports for non-critical features",
+          "Minimize and compress JavaScript bundles"
+        ]
+      }
+    ],
+    "optimizations": [
+      {
+        "priority": "Critical (Immediate)",
+        "issues": 3,
+        "actions": [
+          "Minimize render-blocking resources",
+          "Optimize critical CSS delivery",
+          "Reduce JavaScript execution time",
+          "Implement resource hints (preload, prefetch)",
+          "Optimize above-the-fold content",
+          "Use efficient image formats",
+          "Implement critical CSS inlining",
+          "Implement object pooling",
+          "Reduce memory allocations",
+          "Optimize garbage collection patterns",
+          "Use weak references where appropriate"
+        ],
+        "expectedImprovement": "20-40% performance gain"
+      },
+      {
+        "priority": "High (Within 1 week)",
+        "issues": 5,
+        "actions": [
+          "Reduce DOM complexity",
+          "Optimize JavaScript execution",
+          "Use efficient CSS selectors",
+          "Minimize layout thrashing",
+          "Implement code splitting",
+          "Use compression (gzip/brotli)",
+          "Optimize and minify resources",
+          "Consider lazy loading",
+          "Bundle related resources",
+          "Use HTTP/2 server push",
+          "Implement resource concatenation",
+          "Remove unused dependencies",
+          "Profile and fix memory leaks",
+          "Optimize data structures",
+          "Remove unused variables and event listeners",
+          "Use efficient algorithms and caching strategies",
+          "Remove unused code (tree shaking)",
+          "Use dynamic imports for non-critical features",
+          "Minimize and compress JavaScript bundles"
+        ],
+        "expectedImprovement": "10-20% performance gain"
+      }
+    ],
+    "criticalIssues": [
+      {
+        "type": "frontend",
+        "severity": "high",
+        "issue": "Slow DOM Content Loaded",
+        "value": "2529.800000190735ms",
+        "threshold": "2000ms",
+        "impact": "Users experience delayed interactivity",
+        "recommendations": [
+          "Minimize render-blocking resources",
+          "Optimize critical CSS delivery",
+          "Reduce JavaScript execution time",
+          "Implement resource hints (preload, prefetch)"
+        ]
+      },
+      {
+        "type": "frontend",
+        "severity": "high",
+        "issue": "Slow First Contentful Paint",
+        "value": "2840ms",
+        "threshold": "1800ms",
+        "impact": "Users see blank page for too long",
+        "recommendations": [
+          "Optimize above-the-fold content",
+          "Minimize render-blocking resources",
+          "Use efficient image formats",
+          "Implement critical CSS inlining"
+        ]
+      },
+      {
+        "type": "memory",
+        "severity": "high",
+        "issue": "High Memory Allocation Ratio",
+        "value": "84%",
+        "threshold": "80%",
+        "impact": "Risk of garbage collection pressure",
+        "recommendations": [
+          "Implement object pooling",
+          "Reduce memory allocations",
+          "Optimize garbage collection patterns",
+          "Use weak references where appropriate"
+        ]
+      }
+    ],
+    "performanceScore": 15
+  }
+}

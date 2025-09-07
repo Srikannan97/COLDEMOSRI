@@ -19,20 +19,20 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   
   /* Retry on CI only */
-  retries: process.env.CI ? 2 : 1,
+  retries: process.env.CI ? 3 : 2,
   
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : 2,
+  workers: process.env.CI ? 2 : 4,
   
-  /* Global timeout settings */
-  timeout: 60000,
+  /* Global timeout settings - increased for comprehensive UI tests */
+  timeout: 120000,
   expect: {
-    timeout: 10000
+    timeout: 15000
   },
   
   /* Global setup and teardown */
-  globalSetup: './tests/global-setup.ts',
-  globalTeardown: './tests/global-teardown.ts',
+  globalSetup: './tests/e2e/global-setup.ts',
+  globalTeardown: './tests/e2e/global-teardown.ts',
   
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: [
@@ -57,30 +57,32 @@ export default defineConfig({
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
     
-    /* Take screenshot on failure */
+    /* Take screenshot on failure and success for visual regression */
     screenshot: 'only-on-failure',
     
-    /* Record video for failed tests */
+    /* Record video for failed tests and critical user journeys */
     video: 'retain-on-failure',
     
-    /* Navigation timeout */
-    navigationTimeout: 30000,
+    /* Extended timeouts for comprehensive UI interactions */
+    navigationTimeout: 45000,
+    actionTimeout: 15000,
     
-    /* Action timeout */
-    actionTimeout: 10000,
+    /* Viewport settings - responsive design testing */
+    viewport: { width: 1440, height: 900 },
     
-    /* Viewport settings */
-    viewport: { width: 1280, height: 720 },
-    
-    /* Ignore HTTPS errors */
+    /* Browser context options */
     ignoreHTTPSErrors: true,
+    acceptDownloads: true,
     
-    /* Context options for browser */
-    contextOptions: {
-      // Grant permissions for camera, microphone (for WebRTC tests)
-      permissions: ['camera', 'microphone', 'notifications'],
-      // Enable location for astrology features  
-      geolocation: { longitude: -122.4194, latitude: 37.7749 },
+    /* Extended permissions for HeartConnect features */
+    permissions: ['camera', 'microphone', 'notifications', 'geolocation', 'clipboard-read', 'clipboard-write'],
+    
+    /* Geolocation for astrology features */
+    geolocation: { longitude: 77.2090, latitude: 28.6139 }, // New Delhi for Indian astrology
+    
+    /* Extra HTTP headers for API testing */
+    extraHTTPHeaders: {
+      'Accept-Language': 'en-US,en;q=0.9'
     }
   },
 
@@ -99,56 +101,103 @@ export default defineConfig({
       testMatch: /.*\.cleanup\.ts/
     },
     
-    // Desktop browsers
+    // Desktop browsers - Full user journey testing
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      dependencies: ['setup']
+      dependencies: ['setup'],
+      testDir: './tests/e2e',
+      testMatch: /.*\.e2e\.ts/
     },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      dependencies: ['setup']
+      dependencies: ['setup'],
+      testDir: './tests/e2e',
+      testMatch: /.*\.e2e\.ts/
     },
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      dependencies: ['setup']
+      dependencies: ['setup'],
+      testDir: './tests/e2e',
+      testMatch: /.*\.e2e\.ts/
     },
     
-    // Mobile devices
+    // Mobile devices - Touch interactions and responsive UI
     {
       name: 'mobile-chrome',
-      use: { ...devices['Pixel 5'] },
-      dependencies: ['setup']
+      use: { 
+        ...devices['Pixel 5'],
+        hasTouch: true,
+        isMobile: true
+      },
+      dependencies: ['setup'],
+      testDir: './tests/e2e/mobile',
+      testMatch: /.*\.mobile\.e2e\.ts/
     },
     {
       name: 'mobile-safari',
-      use: { ...devices['iPhone 12'] },
-      dependencies: ['setup']
+      use: { 
+        ...devices['iPhone 12'],
+        hasTouch: true,
+        isMobile: true
+      },
+      dependencies: ['setup'],
+      testDir: './tests/e2e/mobile',
+      testMatch: /.*\.mobile\.e2e\.ts/
     },
     
-    // Tablet devices
+    // Tablet devices - Hybrid touch/mouse interactions
     {
       name: 'tablet',
-      use: { ...devices['iPad Pro'] },
-      dependencies: ['setup']
+      use: { 
+        ...devices['iPad Pro'],
+        hasTouch: true
+      },
+      dependencies: ['setup'],
+      testDir: './tests/e2e/tablet',
+      testMatch: /.*\.tablet\.e2e\.ts/
     },
     
-    // Accessibility testing
+    // Accessibility testing - WCAG 2.1 compliance
     {
       name: 'accessibility',
-      use: { ...devices['Desktop Chrome'] },
+      use: { 
+        ...devices['Desktop Chrome'],
+        reducedMotion: 'reduce' // Test with reduced motion preferences
+      },
       dependencies: ['setup'],
-      testDir: './tests/accessibility'
+      testDir: './tests/e2e/accessibility',
+      testMatch: /.*\.a11y\.e2e\.ts/
     },
     
-    // Performance testing
+    // Screen reader simulation
+    {
+      name: 'screen-reader',
+      use: { 
+        ...devices['Desktop Chrome'],
+        reducedMotion: 'reduce',
+        forcedColors: 'active' // High contrast mode
+      },
+      dependencies: ['setup'],
+      testDir: './tests/e2e/accessibility',
+      testMatch: /.*\.screen-reader\.e2e\.ts/
+    },
+    
+    // Performance testing - Real world conditions
     {
       name: 'performance',
-      use: { ...devices['Desktop Chrome'] },
+      use: { 
+        ...devices['Desktop Chrome'],
+        // Simulate slower network conditions
+        offline: false,
+        // Enable performance metrics collection
+        trace: 'on'
+      },
       dependencies: ['setup'],
-      testDir: './tests/performance'
+      testDir: './tests/e2e/performance',
+      testMatch: /.*\.perf\.e2e\.ts/
     },
     
     // Security testing
@@ -166,41 +215,85 @@ export default defineConfig({
       testDir: './tests/api'
     },
     
-    // Visual regression testing
+    // Visual regression testing - UI consistency
     {
-      name: 'visual',
-      use: { ...devices['Desktop Chrome'] },
+      name: 'visual-regression',
+      use: { 
+        ...devices['Desktop Chrome'],
+        // Disable animations for consistent screenshots
+        viewport: { width: 1440, height: 900 },
+        // Enable visual comparison
+        screenshot: 'only-on-failure'
+      },
       dependencies: ['setup'],
-      testDir: './tests/visual'
+      testDir: './tests/e2e/visual',
+      testMatch: /.*\.visual\.e2e\.ts/
+    },
+    
+    // Error scenario testing - Network failures and edge cases
+    {
+      name: 'error-scenarios',
+      use: { 
+        ...devices['Desktop Chrome'],
+        // Test with intermittent network issues
+        offline: false
+      },
+      dependencies: ['setup'],
+      testDir: './tests/e2e/error-scenarios',
+      testMatch: /.*\.error\.e2e\.ts/
+    },
+    
+    // Real data integration testing
+    {
+      name: 'integration',
+      use: { 
+        ...devices['Desktop Chrome'],
+        // Use staging/test database
+        baseURL: process.env.STAGING_BASE_URL || 'http://localhost:5173'
+      },
+      dependencies: ['setup'],
+      testDir: './tests/e2e/integration',
+      testMatch: /.*\.integration\.e2e\.ts/
     }
   ],
 
-  /* Global setup and teardown */
-  globalSetup: path.resolve(__dirname, './tests/global-setup.ts'),
-  globalTeardown: path.resolve(__dirname, './tests/global-teardown.ts'),
-  
   /* Output directories */
   outputDir: 'test-results/artifacts',
   
-  /* Test timeout */
-  timeout: 60000,
-  
-  /* Expect timeout */
+  /* Expect timeout and visual testing settings */
   expect: {
-    timeout: 10000,
-    // Visual comparison settings
-    threshold: 0.2,
+    timeout: 15000,
+    // Visual comparison settings for screenshot testing
+    threshold: 0.1, // More sensitive to visual changes
     toHaveScreenshot: {
       mode: 'css',
-      animations: 'disabled'
+      animations: 'disabled',
+      clip: { x: 0, y: 0, width: 1440, height: 900 }
+    },
+    // Performance expectations
+    toPass: {
+      timeout: 30000,
+      intervals: [1_000, 2_000, 10_000]
     }
   },
   
-  /* Web Server (if needed) */
+  /* Web Server Configuration */
   webServer: process.env.CI ? undefined : {
     command: 'npm run dev',
     port: 5173,
     reuseExistingServer: !process.env.CI,
-    timeout: 120000
+    timeout: 180000, // Extended startup time
+    env: {
+      NODE_ENV: 'test',
+      VITE_APP_ENV: 'test'
+    }
+  },
+  
+  /* Test metadata for reporting */
+  metadata: {
+    'Test Suite': 'HeartConnect E2E UI Tests',
+    'Environment': process.env.NODE_ENV || 'development',
+    'Build': process.env.BUILD_NUMBER || 'local',
+    'Branch': process.env.GIT_BRANCH || 'main'
   }
 });

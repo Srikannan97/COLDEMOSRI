@@ -70,8 +70,8 @@ export const useComponentLogger = (options: ComponentLoggerOptions): ComponentLo
     };
   }, [componentName, logLifecycle]);
 
-  // Auto-render logging
-  useEffect(() => {
+  // Auto-render logging - Track renders without causing infinite loops
+  const trackRender = useCallback(() => {
     renderCountRef.current++;
     
     if (logRenders) {
@@ -80,7 +80,10 @@ export const useComponentLogger = (options: ComponentLoggerOptions): ComponentLo
         timestamp: new Date().toISOString()
       });
     }
-  });
+  }, [componentName, logRenders]);
+  
+  // Call trackRender on every render but don't trigger re-renders
+  trackRender();
 
   // Manual logging methods
   const logMount = useCallback((props?: any) => {

@@ -1,44 +1,73 @@
-# Database Documentation
+# HeartConnect Database Documentation
 
-## 🗄️ Overview
-This section contains complete database documentation including schema, migrations, and performance optimization.
+## 📋 Current Documentation
 
-## 📁 Contents
+### 🎯 Primary Reference (ALWAYS USE THIS)
+- **[LIVE_DATABASE_SCHEMA.md](LIVE_DATABASE_SCHEMA.md)** - ⭐ **AUTHORITATIVE SCHEMA**
+  - Live production database schema (January 6, 2025)
+  - Real column names and structure verified
+  - RLS policy status and issues identified
+  - **USE THIS FOR ALL DEVELOPMENT**
 
-### Core Documentation
-- **[current-schema.md](current-schema.md)** - Complete database schema with 70+ tables
-- **[migration-cleanup.md](migration-cleanup.md)** - Database migration management
+### 📊 Supporting Documentation  
+- **[DATABASE_INTEGRITY_AND_STRESS_TEST_REPORT.md](DATABASE_INTEGRITY_AND_STRESS_TEST_REPORT.md)** - Performance testing results
+- **[migration-cleanup.md](migration-cleanup.md)** - Migration management guide
 
-## 📊 Database Architecture
+### 📁 Archive
+- **[archive/](archive/)** - Outdated documentation (kept for reference only)
+  - `AUTHORITATIVE_DATABASE_SCHEMA.md` (outdated)
+  - `ACTUAL_DATABASE_SCHEMA_FROM_BACKUP.md` (outdated) 
+  - `current-schema.md` (outdated)
+  - `MIGRATION_CLEANUP_ANALYSIS.md` (outdated)
+  - `UPDATE_DATABASE_CONFIG.md` (outdated)
 
-### Schema Overview
-The HeartConnect database comprises **70+ tables** across 8 major system categories:
+---
 
-1. **Core User Management (8 tables)** - User profiles, authentication, privacy
-2. **Assessment & Analysis (12 tables)** - Psychological assessments, AI analysis
-3. **Spiritual Analysis (6 tables)** - Palmistry, astrology, numerology
-4. **Communication (8 tables)** - Messaging, file sharing, sessions
-5. **Coaching (8 tables)** - Professional coaching management
-6. **Matchmaking (15 tables)** - Individual matchmaking system
-7. **Storage (6 buckets)** - File management with security
-8. **Analytics (8 tables)** - Performance metrics and monitoring
+## 🚨 CRITICAL DATABASE ISSUES (Current)
 
-### Key Features
-- **Row Level Security (RLS)** - All tables with comprehensive policies
-- **Real-time Subscriptions** - WebSocket integration for live updates
-- **JSONB Fields** - Flexible data storage for complex objects
-- **Optimized Indexes** - Performance-tuned for common queries
-- **Audit Logging** - Complete transaction history
+### 1. RLS Policy Infinite Recursion
+**Status**: 🔥 CRITICAL  
+**Affected Tables**: `couples`, `couple_members`, `submissions`, `responses`, `partner_messages`  
+**Error**: `"infinite recursion detected in policy for relation 'couple_members'"`  
+**Impact**: Couple registration is blocked  
 
-### Performance
-- **Query Optimization** - Sub-500ms response times
-- **Connection Pooling** - Efficient resource management
-- **Caching Strategy** - Redis integration for hot data
-- **Backup & Recovery** - Automated daily backups
+### 2. Verified Schema Alignment  
+**Status**: ✅ RESOLVED  
+**Confirmation**: All database.ts code now correctly uses `first_name`, `last_name` (not `full_name`)
 
-## 🔒 Security Implementation
-- **Encryption at Rest** - AES-256 for all sensitive data
-- **Encryption in Transit** - TLS 1.3 for all connections
-- **Access Control** - Role-based permissions
-- **Privacy Compliance** - GDPR/CCPA data protection
-- **Audit Trails** - Complete access logging
+---
+
+## 🔧 For Developers
+
+### Before Making Any Database Changes:
+1. ✅ Read [LIVE_DATABASE_SCHEMA.md](LIVE_DATABASE_SCHEMA.md) first
+2. ✅ Verify column names against live schema  
+3. ✅ Check table accessibility status
+4. ✅ Test changes against live database
+
+### Database Connection Testing:
+```bash
+# Test Supabase connection
+node test-supabase-connection.cjs
+
+# Get live schema information  
+node scripts/get-database-schema.js
+```
+
+---
+
+## 📈 Documentation Status
+
+| File | Status | Last Updated | Purpose |
+|------|---------|-------------|---------|
+| `LIVE_DATABASE_SCHEMA.md` | 🟢 Current | Jan 6, 2025 | Primary reference |
+| `DATABASE_INTEGRITY_AND_STRESS_TEST_REPORT.md` | 🟢 Current | Sep 1, 2024 | Testing results |
+| `migration-cleanup.md` | 🟡 Review | Sep 1, 2024 | Migration guide |
+| `README.md` | 🟢 Current | Jan 6, 2025 | This file |
+
+**Archive Status**: 📁 5 files moved to archive (outdated/duplicate)
+
+---
+
+**Last Updated**: January 6, 2025  
+**Next Review**: After RLS policy fixes

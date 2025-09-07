@@ -1,25 +1,49 @@
 export interface AppUser {
   user_id: string;
-  full_name?: string;
+  first_name?: string;
+  last_name?: string;
   role?: 'partner' | 'coach' | 'admin';
   created_at: string;
   updated_at: string;
 }
 
+export interface UserProfile {
+  id: string;
+  email: string;
+  role: string;
+  company_name?: string;
+  created_at: string;
+  updated_at: string;
+  settings: any;
+  tier: string;
+  tier_limits: any;
+  tier_updated_at: string;
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  logo_url?: string;
+  branding_settings: any;
+}
+
 export interface Couple {
   id: string;
-  pair_code: string;
+  pair_code?: string;
   created_by?: string;
   created_at: string;
   updated_at: string;
+  assigned_coach_id?: string;
+  status: string;
+  activated_at?: string;
+  metadata: any;
 }
 
 export interface CoupleMembers {
   id: string;
   couple_id: string;
   user_id: string;
-  label: 'A' | 'B';
+  label: 'A' | 'B' | 'Partner' | 'Spouse' | 'primary' | 'secondary';
   created_at: string;
+  joined_at?: string;
 }
 
 export interface Assessment {
@@ -1145,23 +1169,6 @@ export interface RelationshipGoals {
   family_plans?: 'no_children' | 'want_children' | 'have_children' | 'undecided';
 }
 
-/**
- * Individual user profile for matchmaking system
- */
-export interface IndividualUserProfile {
-  id: string;
-  user_id: string;
-  matchmaking_status: MatchmakingStatus;
-  profile_completeness_score: number;
-  analysis_completion_status: Record<string, boolean>;
-  spiritual_insights_preferences: SpiritualInsightsPreferences;
-  relationship_goals: RelationshipGoals;
-  personal_information: PersonalInformation;
-  relationship_history_summary: RelationshipHistorySummary;
-  relationship_readiness_indicators: RelationshipReadinessIndicators;
-  created_at: string;
-  updated_at: string;
-}
 
 /**
  * Demographic preferences structure

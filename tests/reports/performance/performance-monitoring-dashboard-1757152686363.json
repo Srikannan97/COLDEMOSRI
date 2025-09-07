@@ -1,0 +1,1400 @@
+{
+  "reportId": "performance-monitoring-dashboard-1757152686363",
+  "generatedAt": 1757152686363,
+  "testSuite": "performance-monitoring-dashboard",
+  "summary": {
+    "totalTests": 38,
+    "successfulTests": 37,
+    "failedTests": 1,
+    "averageDuration": 469.0199825279034,
+    "totalDuration": 6097.259772862743,
+    "performanceScore": 0
+  },
+  "metrics": [
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 913.5861425554621,
+      "success": true,
+      "metadata": {
+        "interval": 1,
+        "systemLoad": 69.7841417794429,
+        "memoryUsage": 106193440,
+        "activeConnections": 212,
+        "errorRate": 8.119292480554943
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 57667.473342
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 569.8107836485565,
+      "success": true,
+      "metadata": {
+        "interval": 2,
+        "systemLoad": 60.1950885777786,
+        "memoryUsage": 106334752,
+        "activeConnections": 254,
+        "errorRate": 2.6432117134128696
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 58668.440939
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 582.8266962976633,
+      "success": true,
+      "metadata": {
+        "interval": 3,
+        "systemLoad": 94.27702998567253,
+        "memoryUsage": 106349104,
+        "activeConnections": 356,
+        "errorRate": 6.082619391091639
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 59668.899285
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 219.29059664008275,
+      "success": true,
+      "metadata": {
+        "interval": 4,
+        "systemLoad": 29.624522943973595,
+        "memoryUsage": 106363576,
+        "activeConnections": 345,
+        "errorRate": 0.17287831866868109
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 60670.383622
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 659.1197343282649,
+      "success": true,
+      "metadata": {
+        "interval": 5,
+        "systemLoad": 41.13132332688274,
+        "memoryUsage": 106378432,
+        "activeConnections": 289,
+        "errorRate": 7.159375718453536
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 61670.253827
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 437.2207346356504,
+      "success": true,
+      "metadata": {
+        "interval": 6,
+        "systemLoad": 13.771231569194487,
+        "memoryUsage": 106392512,
+        "activeConnections": 362,
+        "errorRate": 2.313230669469688
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 62671.752639
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 973.676314080111,
+      "success": true,
+      "metadata": {
+        "interval": 7,
+        "systemLoad": 30.825264666943617,
+        "memoryUsage": 106408080,
+        "activeConnections": 517,
+        "errorRate": 9.085227592476588
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 63672.72031
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 315.0103766148643,
+      "success": true,
+      "metadata": {
+        "interval": 8,
+        "systemLoad": 10.743341552948982,
+        "memoryUsage": 106423880,
+        "activeConnections": 347,
+        "errorRate": 4.118312498749857
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 64674.457766
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 505.6065841999688,
+      "success": true,
+      "metadata": {
+        "interval": 9,
+        "systemLoad": 53.199754665853845,
+        "memoryUsage": 106440088,
+        "activeConnections": 447,
+        "errorRate": 0.4870978733794784
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 65675.960038
+    },
+    {
+      "testName": "realtime_metrics_collection",
+      "duration": 920.7376338621082,
+      "success": true,
+      "metadata": {
+        "interval": 10,
+        "systemLoad": 86.75925141692981,
+        "memoryUsage": 106443248,
+        "activeConnections": 248,
+        "errorRate": 4.377072804610213
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "dashboard"
+      ],
+      "timestamp": 66676.958972
+    },
+    {
+      "testName": "realtime_monitoring_analysis",
+      "success": true,
+      "metadata": {
+        "monitoringDuration": 10000,
+        "intervalsCollected": 10,
+        "metricsCollected": 10,
+        "aggregatedMetrics": {
+          "responseTime": {
+            "current": 920.7376338621082,
+            "average": 609.6885596862732,
+            "min": 219.29059664008275,
+            "max": 973.676314080111
+          },
+          "memoryUsage": {
+            "current": 106443248,
+            "trend": "stable"
+          },
+          "systemLoad": {
+            "current": 86.75925141692981,
+            "average": 49.03109504856211
+          }
+        },
+        "alertsGenerated": 10,
+        "avgResponseTime": 609.6885596862732,
+        "avgMemoryUsage": 106372711.2
+      },
+      "tags": [
+        "realtime",
+        "monitoring",
+        "analysis"
+      ],
+      "timestamp": 66720.677823
+    },
+    {
+      "testName": "alert_scenario_high_response_time",
+      "success": true,
+      "metadata": {
+        "scenario": "high_response_time",
+        "metrics": {
+          "responseTime": 2500,
+          "memoryUsage": 52428800,
+          "errorRate": 2,
+          "activeConnections": 100
+        },
+        "alertsGenerated": 1,
+        "alertTypes": [
+          "response_time"
+        ],
+        "expectedAlerts": [
+          "response_time"
+        ]
+      },
+      "tags": [
+        "alerts",
+        "monitoring",
+        "thresholds"
+      ],
+      "timestamp": 66721.968968
+    },
+    {
+      "testName": "alert_scenario_memory_spike",
+      "success": true,
+      "metadata": {
+        "scenario": "memory_spike",
+        "metrics": {
+          "responseTime": 500,
+          "memoryUsage": 157286400,
+          "errorRate": 1,
+          "activeConnections": 200
+        },
+        "alertsGenerated": 1,
+        "alertTypes": [
+          "memory_usage"
+        ],
+        "expectedAlerts": [
+          "memory_usage"
+        ]
+      },
+      "tags": [
+        "alerts",
+        "monitoring",
+        "thresholds"
+      ],
+      "timestamp": 66721.989213
+    },
+    {
+      "testName": "alert_scenario_error_rate_spike",
+      "success": true,
+      "metadata": {
+        "scenario": "error_rate_spike",
+        "metrics": {
+          "responseTime": 300,
+          "memoryUsage": 83886080,
+          "errorRate": 12,
+          "activeConnections": 300
+        },
+        "alertsGenerated": 1,
+        "alertTypes": [
+          "error_rate"
+        ],
+        "expectedAlerts": [
+          "error_rate"
+        ]
+      },
+      "tags": [
+        "alerts",
+        "monitoring",
+        "thresholds"
+      ],
+      "timestamp": 66722.009753
+    },
+    {
+      "testName": "alert_scenario_multiple_issues",
+      "success": true,
+      "metadata": {
+        "scenario": "multiple_issues",
+        "metrics": {
+          "responseTime": 3000,
+          "memoryUsage": 209715200,
+          "errorRate": 8,
+          "activeConnections": 1200
+        },
+        "alertsGenerated": 4,
+        "alertTypes": [
+          "response_time",
+          "memory_usage",
+          "error_rate",
+          "connections"
+        ],
+        "expectedAlerts": [
+          "response_time",
+          "memory_usage",
+          "error_rate",
+          "connections"
+        ]
+      },
+      "tags": [
+        "alerts",
+        "monitoring",
+        "thresholds"
+      ],
+      "timestamp": 66722.095107
+    },
+    {
+      "testName": "alert_generation_testing",
+      "success": true,
+      "metadata": {
+        "scenariosTested": 4,
+        "results": [
+          {
+            "scenario": "high_response_time",
+            "metrics": {
+              "responseTime": 2500,
+              "memoryUsage": 52428800,
+              "errorRate": 2,
+              "activeConnections": 100
+            },
+            "alertsGenerated": [
+              {
+                "type": "response_time",
+                "severity": "critical",
+                "message": "Response time 2500ms exceeds threshold 1000ms",
+                "value": 2500,
+                "threshold": 1000
+              }
+            ],
+            "expectedAlerts": [
+              "response_time"
+            ],
+            "allExpectedAlertsTriggered": true
+          },
+          {
+            "scenario": "memory_spike",
+            "metrics": {
+              "responseTime": 500,
+              "memoryUsage": 157286400,
+              "errorRate": 1,
+              "activeConnections": 200
+            },
+            "alertsGenerated": [
+              {
+                "type": "memory_usage",
+                "severity": "warning",
+                "message": "Memory usage 150MB exceeds threshold 100MB",
+                "value": 157286400,
+                "threshold": 104857600
+              }
+            ],
+            "expectedAlerts": [
+              "memory_usage"
+            ],
+            "allExpectedAlertsTriggered": true
+          },
+          {
+            "scenario": "error_rate_spike",
+            "metrics": {
+              "responseTime": 300,
+              "memoryUsage": 83886080,
+              "errorRate": 12,
+              "activeConnections": 300
+            },
+            "alertsGenerated": [
+              {
+                "type": "error_rate",
+                "severity": "critical",
+                "message": "Error rate 12.0% exceeds threshold 5%",
+                "value": 12,
+                "threshold": 5
+              }
+            ],
+            "expectedAlerts": [
+              "error_rate"
+            ],
+            "allExpectedAlertsTriggered": true
+          },
+          {
+            "scenario": "multiple_issues",
+            "metrics": {
+              "responseTime": 3000,
+              "memoryUsage": 209715200,
+              "errorRate": 8,
+              "activeConnections": 1200
+            },
+            "alertsGenerated": [
+              {
+                "type": "response_time",
+                "severity": "critical",
+                "message": "Response time 3000ms exceeds threshold 1000ms",
+                "value": 3000,
+                "threshold": 1000
+              },
+              {
+                "type": "memory_usage",
+                "severity": "warning",
+                "message": "Memory usage 200MB exceeds threshold 100MB",
+                "value": 209715200,
+                "threshold": 104857600
+              },
+              {
+                "type": "error_rate",
+                "severity": "warning",
+                "message": "Error rate 8.0% exceeds threshold 5%",
+                "value": 8,
+                "threshold": 5
+              },
+              {
+                "type": "connections",
+                "severity": "warning",
+                "message": "Active connections 1200 exceeds threshold 1000",
+                "value": 1200,
+                "threshold": 1000
+              }
+            ],
+            "expectedAlerts": [
+              "response_time",
+              "memory_usage",
+              "error_rate",
+              "connections"
+            ],
+            "allExpectedAlertsTriggered": true
+          }
+        ],
+        "totalAlertsGenerated": 7,
+        "accurateAlerts": 4
+      },
+      "tags": [
+        "alerts",
+        "monitoring",
+        "validation"
+      ],
+      "timestamp": 66722.129932
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 1,
+        "kpiValues": {
+          "response_time": 797.2388981596346,
+          "throughput": 949.0483635432963,
+          "error_rate": 1.0283690130750451,
+          "availability": 99.7254643849355
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "poor"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 75
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 66724.470311
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 2,
+        "kpiValues": {
+          "response_time": 725.4215691056364,
+          "throughput": 810.9586708841216,
+          "error_rate": 1.9338716200168506,
+          "availability": 99.5594452579731
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "poor"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 75
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 67225.534983
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 3,
+        "kpiValues": {
+          "response_time": 967.2041164356962,
+          "throughput": 949.1178312352226,
+          "error_rate": 1.4035854873031646,
+          "availability": 99.72054032147307
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "poor"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 75
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 67726.726818
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 4,
+        "kpiValues": {
+          "response_time": 1020.7194469449787,
+          "throughput": 976.1349631373594,
+          "error_rate": 1.2619967978169337,
+          "availability": 99.71835391199836
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "warning"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 68.75
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 68227.979981
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 5,
+        "kpiValues": {
+          "response_time": 864.6029930229408,
+          "throughput": 909.3187627549672,
+          "error_rate": 1.476476264796871,
+          "availability": 99.63872776880162
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "poor"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 75
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 68729.335243
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 6,
+        "kpiValues": {
+          "response_time": 664.6695670842352,
+          "throughput": 990.2167458173983,
+          "error_rate": 0.06324983116137295,
+          "availability": 99.87119226522316
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "poor"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "good"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 81.25
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 69230.516587
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 7,
+        "kpiValues": {
+          "response_time": 344.3510741535519,
+          "throughput": 945.0185263430091,
+          "error_rate": 1.2941608348403144,
+          "availability": 99.80760558789812
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "good"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 81.25
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 69731.70508
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 8,
+        "kpiValues": {
+          "response_time": 833.6875506193239,
+          "throughput": 1033.6389366993255,
+          "error_rate": 1.2130562402516412,
+          "availability": 99.97281175778191
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "poor"
+          },
+          {
+            "name": "throughput",
+            "status": "good"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "good"
+          }
+        ],
+        "overallHealth": 87.5
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 70232.894655
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 9,
+        "kpiValues": {
+          "response_time": 988.747187411464,
+          "throughput": 747.2969462711383,
+          "error_rate": 1.6017154856519547,
+          "availability": 99.99235792492092
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "poor"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "good"
+          }
+        ],
+        "overallHealth": 81.25
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 70734.068985
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 10,
+        "kpiValues": {
+          "response_time": 369.9663309160835,
+          "throughput": 1032.506435630929,
+          "error_rate": 1.742013974604832,
+          "availability": 99.65087395014567
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "good"
+          },
+          {
+            "name": "throughput",
+            "status": "good"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 87.5
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 71235.254209
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 11,
+        "kpiValues": {
+          "response_time": 821.9558903763759,
+          "throughput": 978.8063363711126,
+          "error_rate": 1.9027985161550478,
+          "availability": 99.88434411033604
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "poor"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "poor"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 75
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 71736.427978
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 12,
+        "kpiValues": {
+          "response_time": 1348.629786462489,
+          "throughput": 1117.915898709097,
+          "error_rate": 0.9919301814231005,
+          "availability": 99.69272005614383
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "warning"
+          },
+          {
+            "name": "throughput",
+            "status": "good"
+          },
+          {
+            "name": "error_rate",
+            "status": "good"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 81.25
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 72237.589263
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 13,
+        "kpiValues": {
+          "response_time": 1371.7956046877484,
+          "throughput": 1007.5245310390137,
+          "error_rate": 4.964868236361246,
+          "availability": 99.90330998253013
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "warning"
+          },
+          {
+            "name": "throughput",
+            "status": "good"
+          },
+          {
+            "name": "error_rate",
+            "status": "warning"
+          },
+          {
+            "name": "availability",
+            "status": "good"
+          }
+        ],
+        "overallHealth": 75
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 72737.855692
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 14,
+        "kpiValues": {
+          "response_time": 1011.4315610158039,
+          "throughput": 831.1448673153108,
+          "error_rate": 3.222944393689965,
+          "availability": 99.79035414015023
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "warning"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "warning"
+          },
+          {
+            "name": "availability",
+            "status": "poor"
+          }
+        ],
+        "overallHealth": 62.5
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 73238.659302
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": false,
+      "metadata": {
+        "sample": 15,
+        "kpiValues": {
+          "response_time": 2017.2037590324207,
+          "throughput": 677.0386881676402,
+          "error_rate": 0.3400707306098685,
+          "availability": 99.9154630161424
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "critical"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "good"
+          },
+          {
+            "name": "availability",
+            "status": "good"
+          }
+        ],
+        "overallHealth": 68.75
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 73739.710525
+    },
+    {
+      "testName": "kpi_tracking",
+      "success": true,
+      "metadata": {
+        "sample": 16,
+        "kpiValues": {
+          "response_time": 1484.1030564817534,
+          "throughput": 851.1099872188903,
+          "error_rate": 3.883075954243245,
+          "availability": 98.66037517800473
+        },
+        "kpiStatus": [
+          {
+            "name": "response_time",
+            "status": "warning"
+          },
+          {
+            "name": "throughput",
+            "status": "poor"
+          },
+          {
+            "name": "error_rate",
+            "status": "warning"
+          },
+          {
+            "name": "availability",
+            "status": "warning"
+          }
+        ],
+        "overallHealth": 56.25
+      },
+      "tags": [
+        "kpi",
+        "monitoring",
+        "tracking"
+      ],
+      "timestamp": 74240.90003
+    },
+    {
+      "testName": "kpi_analysis",
+      "success": true,
+      "metadata": {
+        "trackingDuration": 8000,
+        "samplesCollected": 16,
+        "kpiAnalysis": {
+          "response_time": {
+            "current": 1484.1030564817534,
+            "average": 976.9830244943836,
+            "min": 344.3510741535519,
+            "max": 2017.2037590324207,
+            "trend": "increasing",
+            "trendStrength": 51.399032149624006,
+            "targetDeviations": [
+              59.44777963192691,
+              45.08431382112729,
+              93.44082328713922,
+              104.14388938899575,
+              72.92059860458818,
+              32.933913416847034,
+              31.12978516928962,
+              66.73751012386478,
+              97.7494374822928,
+              26.0067338167833,
+              64.39117807527518,
+              169.7259572924978,
+              174.35912093754968,
+              102.28631220316078,
+              303.4407518064842,
+              196.82061129635068
+            ],
+            "timeAboveWarning": 37.5
+          },
+          "throughput": {
+            "current": 851.1099872188903,
+            "average": 925.4247806961145,
+            "min": 677.0386881676402,
+            "max": 1117.915898709097,
+            "trend": "stable",
+            "trendStrength": 4.232314501572822,
+            "targetDeviations": [
+              5.095163645670368,
+              18.90413291158784,
+              5.088216876477737,
+              2.3865036862640636,
+              9.068123724503277,
+              0.9783254182601696,
+              5.4981473656990945,
+              3.3638936699325543,
+              25.270305372886178,
+              3.250643563092899,
+              2.1193663628887407,
+              11.791589870909707,
+              0.7524531039013709,
+              16.885513268468923,
+              32.296131183235985,
+              14.88900127811097
+            ],
+            "timeAboveWarning": 0
+          },
+          "error_rate": {
+            "current": 3.883075954243245,
+            "average": 1.7702614726250907,
+            "min": 0.06324983116137295,
+            "max": 4.964868236361246,
+            "trend": "increasing",
+            "trendStrength": 92.76349733600105,
+            "targetDeviations": [
+              2.8369013075045135,
+              93.38716200168507,
+              40.35854873031646,
+              26.199679781693376,
+              47.6476264796871,
+              93.67501688386271,
+              29.41608348403144,
+              21.305624025164114,
+              60.171548565195465,
+              74.2013974604832,
+              90.27985161550478,
+              0.8069818576899479,
+              396.4868236361246,
+              222.2944393689965,
+              65.99292693901316,
+              288.3075954243245
+            ],
+            "timeAboveWarning": 18.75
+          },
+          "availability": {
+            "current": 98.66037517800473,
+            "average": 99.71899622590367,
+            "min": 98.66037517800473,
+            "max": 99.99235792492092,
+            "trend": "stable",
+            "trendStrength": 0.06570596567191708,
+            "targetDeviations": [
+              0.17471032538988931,
+              0.3408956376645747,
+              0.17963931784478387,
+              0.1818279159175597,
+              0.2615337649633535,
+              0.028836571348196033,
+              0.09248689900088292,
+              0.07288464242433061,
+              0.09245037529621454,
+              0.2493754252796193,
+              0.015671561225186106,
+              0.20748743128746625,
+              0.0033132958259523286,
+              0.10975561546524282,
+              0.01547849463702801,
+              1.240865687682961
+            ],
+            "timeAboveWarning": 6.25
+          }
+        },
+        "criticalPeriods": 1,
+        "averageHealth": 75.390625
+      },
+      "tags": [
+        "kpi",
+        "analysis",
+        "trends"
+      ],
+      "timestamp": 74742.899777
+    },
+    {
+      "testName": "dashboard_generation",
+      "success": true,
+      "metadata": {
+        "dashboardGenerated": true,
+        "htmlPath": "/Users/bharatsethi/projects/heartconnect/HeartConnect/tests/reports/performance/dashboard/dashboard-1757152686356.html",
+        "jsonPath": "/Users/bharatsethi/projects/heartconnect/HeartConnect/tests/reports/performance/dashboard/dashboard-data-1757152686356.json",
+        "metricsIncluded": 4,
+        "dashboardSize": 3283,
+        "dataSize": 1733,
+        "generationTime": 24.908287000012933
+      },
+      "tags": [
+        "dashboard",
+        "generation",
+        "reporting"
+      ],
+      "timestamp": 74786.682029
+    },
+    {
+      "testName": "report_generation_summary",
+      "duration": 0.18748300000152085,
+      "success": true,
+      "metadata": {
+        "reportType": "summary",
+        "reportPath": "/Users/bharatsethi/projects/heartconnect/HeartConnect/tests/reports/performance/summary-report-1757152686359.json",
+        "reportSize": 2139,
+        "sectionsGenerated": 8
+      },
+      "tags": [
+        "reports",
+        "generation",
+        "summary"
+      ],
+      "timestamp": 74789.597543
+    },
+    {
+      "testName": "report_generation_detailed",
+      "duration": 0.10517400001117494,
+      "success": true,
+      "metadata": {
+        "reportType": "detailed",
+        "reportPath": "/Users/bharatsethi/projects/heartconnect/HeartConnect/tests/reports/performance/detailed-report-1757152686360.json",
+        "reportSize": 2072,
+        "sectionsGenerated": 7
+      },
+      "tags": [
+        "reports",
+        "generation",
+        "detailed"
+      ],
+      "timestamp": 74790.299783
+    },
+    {
+      "testName": "report_generation_executive",
+      "duration": 0.08151899999938905,
+      "success": true,
+      "metadata": {
+        "reportType": "executive",
+        "reportPath": "/Users/bharatsethi/projects/heartconnect/HeartConnect/tests/reports/performance/executive-report-1757152686360.json",
+        "reportSize": 2112,
+        "sectionsGenerated": 7
+      },
+      "tags": [
+        "reports",
+        "generation",
+        "executive"
+      ],
+      "timestamp": 74790.991463
+    },
+    {
+      "testName": "performance_report_generation",
+      "success": true,
+      "metadata": {
+        "reportTypesGenerated": 3,
+        "results": [
+          {
+            "type": "summary",
+            "generationTime": 0.18748300000152085,
+            "reportPath": "/Users/bharatsethi/projects/heartconnect/HeartConnect/tests/reports/performance/summary-report-1757152686359.json",
+            "reportSize": 2139,
+            "sectionsIncluded": 8
+          },
+          {
+            "type": "detailed",
+            "generationTime": 0.10517400001117494,
+            "reportPath": "/Users/bharatsethi/projects/heartconnect/HeartConnect/tests/reports/performance/detailed-report-1757152686360.json",
+            "reportSize": 2072,
+            "sectionsIncluded": 7
+          },
+          {
+            "type": "executive",
+            "generationTime": 0.08151899999938905,
+            "reportPath": "/Users/bharatsethi/projects/heartconnect/HeartConnect/tests/reports/performance/executive-report-1757152686360.json",
+            "reportSize": 2112,
+            "sectionsIncluded": 7
+          }
+        ],
+        "totalGenerationTime": 0.37417600001208484,
+        "averageReportSize": 2107.6666666666665
+      },
+      "tags": [
+        "reports",
+        "generation",
+        "comprehensive"
+      ],
+      "timestamp": 74791.077336
+    }
+  ],
+  "analysis": {
+    "trends": [],
+    "bottlenecks": [
+      {
+        "testName": "realtime_monitoring_analysis",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "alert_scenario_high_response_time",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "alert_scenario_memory_spike",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "alert_scenario_error_rate_spike",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "alert_scenario_multiple_issues",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "alert_generation_testing",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "kpi_tracking",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "kpi_analysis",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "dashboard_generation",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      },
+      {
+        "testName": "performance_report_generation",
+        "metric": "success_rate",
+        "severity": "critical",
+        "impact": "Success rate is only 0.0%",
+        "suggestion": "Investigate and fix reliability issues causing test failures"
+      }
+    ],
+    "regressions": [],
+    "improvements": [
+      {
+        "testName": "realtime_metrics_collection",
+        "metric": "duration",
+        "previousValue": 913.5861425554621,
+        "currentValue": 630.4503286785405,
+        "improvementPercent": 30.99169314071912
+      }
+    ]
+  },
+  "recommendations": [
+    "Address 10 performance bottlenecks, starting with critical severity issues",
+    "URGENT: Fix 10 critical performance issues immediately",
+    "Great job! 1 tests show performance improvements"
+  ]
+}

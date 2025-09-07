@@ -156,13 +156,79 @@ export const createCouple = async (authUser: any, userData: any) => {
   const startTime = performance.now();
   
   try {
-    // Use server-side operation for couple creation with profiles
+    // First try to create couple using server-side operation
     console.log('[database.createCouple] Calling therapy operation: create_couple_with_profiles');
     const result = await callTherapyOperation('create_couple_with_profiles', {
       userData: userData
     });
     
     console.log('[database.createCouple] Server response:', result);
+    
+    // If server response doesn't have expected couple structure, create it directly
+    if (!result?.couple?.id || !result?.pairCode) {
+      console.log('[database.createCouple] Server response missing couple data, creating couple directly');
+      
+      // Generate a pair code
+      const pairCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      
+      // Create couple record directly (using correct schema)
+      const { data: coupleData, error: coupleError } = await supabase
+        .from('couples')
+        .insert({
+          pair_code: pairCode,
+          created_by: authUser.id,
+          status: 'pending',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          metadata: {}
+        })
+        .select()
+        .single();
+
+      if (coupleError) {
+        console.error('[database.createCouple] Direct couple creation error:', coupleError);
+        throw coupleError;
+      }
+
+      console.log('[database.createCouple] Direct couple creation successful:', coupleData);
+
+      // Create the couple member relationship
+      const { data: memberData, error: memberError } = await supabase
+        .from('couple_members')
+        .insert({
+          couple_id: coupleData.id,
+          user_id: authUser.id,
+          label: 'A',
+          created_at: new Date().toISOString()
+        })
+        .select()
+        .single();
+
+      if (memberError) {
+        console.error('[database.createCouple] Couple member creation error:', memberError);
+        // Don't throw error here, couple creation was successful
+        logger.warn('database', 'Couple member creation failed but couple exists', {
+          coupleId: coupleData.id,
+          error: memberError
+        });
+      } else {
+        console.log('[database.createCouple] Couple member creation successful:', memberData);
+      }
+      
+      const duration = performance.now() - startTime;
+      logger.performance('createCouple', duration);
+      logger.info('database', 'Couple creation successful (direct)', {
+        coupleId: coupleData.id,
+        pairCode: pairCode,
+        duration: `${duration.toFixed(2)}ms`
+      });
+      
+      return {
+        couple: coupleData,
+        pairCode: pairCode,
+        profile: result?.profile
+      };
+    }
     
     const duration = performance.now() - startTime;
     logger.performance('createCouple', duration);
@@ -171,14 +237,6 @@ export const createCouple = async (authUser: any, userData: any) => {
       pairCode: result?.pairCode ? 'generated' : 'missing',
       duration: `${duration.toFixed(2)}ms`
     });
-    
-    if (!result?.couple?.id || !result?.pairCode) {
-      console.error('[database.createCouple] Missing expected fields in response:', {
-        hasCoupleId: !!result?.couple?.id,
-        hasPairCode: !!result?.pairCode,
-        result
-      });
-    }
     
     return result;
   } catch (error) {

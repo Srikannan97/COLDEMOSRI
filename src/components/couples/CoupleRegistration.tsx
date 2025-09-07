@@ -141,7 +141,14 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
       // Verify response contains expected data
       if (!result?.pairCode || !result?.couple?.id) {
         logger.logError('Invalid server response structure', 'COUPLE_CREATION_INVALID_RESPONSE');
-        throw new Error('Invalid server response. Please try again.');
+        // Check if user was at least created successfully
+        if (result?.profile && result?.message?.includes('already exists')) {
+          logger.logInteraction('USER_EXISTS_ATTEMPTING_RECOVERY', { hasProfile: !!result.profile });
+          // User exists but couple creation failed - try to recover
+          throw new Error('User account exists but couple registration failed. Please try signing in instead or contact support.');
+        } else {
+          throw new Error('Couple registration incomplete. Your account was created but there was an issue setting up your couple profile. Please contact support.');
+        }
       }
 
       // Show the generated pair code

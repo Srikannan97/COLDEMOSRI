@@ -27,7 +27,7 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
               <img 
                 src="/PBlogoBlack.png" 
                 alt="PoojaBharat" 
-                className="h-6 sm:h-8 w-auto"
+                className="h-4 sm:h-6 w-auto"
               />
             </div>
             <div className="h-6 w-px bg-gray-300 hidden sm:block"></div>
