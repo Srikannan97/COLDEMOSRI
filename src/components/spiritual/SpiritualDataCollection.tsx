@@ -30,6 +30,7 @@ import { supabase } from '../../lib/database';
 import { logger } from '../../lib/logger';
 import { VoiceAnalysisCapture } from './VoiceAnalysisCapture';
 import { VoiceAnalysisDisplay } from './VoiceAnalysisDisplay';
+import AcharyaChatWidget from '../chatbot/AcharyaChatWidget';
 
 const SpiritualDataCollection: React.FC = () => {
   const navigate = useNavigate();
@@ -1797,6 +1798,12 @@ const SpiritualDataCollection: React.FC = () => {
           </div>
         </div>
       </div>
+      
+      {/* Acharya Spiritual Advisor Chat Widget */}
+      <AcharyaChatWidget 
+        position="bottom-right"
+        theme="traditional"
+      />
     </div>
   );
 };

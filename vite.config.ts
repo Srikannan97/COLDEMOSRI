@@ -35,8 +35,8 @@ export default defineConfig({
     allowedHosts: [
       'localhost',
       '192.168.0.51',
-      'healthcheck.railway.app',
       'connect.poojabharat.com',
+      'healthcheck.railway.app',
       '.railway.app',
       '.up.railway.app'
     ],
@@ -46,8 +46,8 @@ export default defineConfig({
     host: true, // Allow external connections in preview mode
     allowedHosts: [
       'localhost',
-      'healthcheck.railway.app',
       'connect.poojabharat.com',
+      'healthcheck.railway.app',
       '.railway.app',
       '.up.railway.app'
     ],

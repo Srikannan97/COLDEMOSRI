@@ -27,7 +27,7 @@ test.describe('React Fix Final Validation', () => {
 
     // Test 1: Basic navigation and rendering
     console.log('📍 Test 1: Basic Application Loading');
-    await page.goto('http://localhost:5174/');
+    await page.goto('http://localhost:5176/');
     await page.waitForTimeout(5000);
     
     // Verify React app loads
@@ -61,7 +61,7 @@ test.describe('React Fix Final Validation', () => {
     for (const route of routes) {
       try {
         console.log(`  Testing route: ${route.path}`);
-        await page.goto(`http://localhost:5174${route.path}`);
+        await page.goto(`http://localhost:5176${route.path}`);
         await page.waitForTimeout(2000);
         
         const formCount = await page.$$eval('form', forms => forms.length);
@@ -90,7 +90,7 @@ test.describe('React Fix Final Validation', () => {
 
     // Test 4: Interactive element test
     console.log('📍 Test 4: Interactive Elements Test');
-    await page.goto('http://localhost:5174/');
+    await page.goto('http://localhost:5176/');
     
     // Look for clickable elements
     const buttons = await page.$$('button, a[href], [role="button"]');

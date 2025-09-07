@@ -31,6 +31,7 @@ import { usePersonalization, useFeatureTracking } from '../hooks/usePersonalizat
 import * as database from '../lib/database';
 import PairCodeSetup from './couples/PairCodeSetup';
 import { Copy, Sparkles } from 'lucide-react';
+import AcharyaChatWidget from './chatbot/AcharyaChatWidget';
 
 const CouplesDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -451,6 +452,12 @@ const CouplesDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+      
+      {/* Acharya Spiritual Advisor Chat Widget */}
+      <AcharyaChatWidget 
+        position="bottom-right"
+        theme="traditional"
+      />
     </div>
   );
 };

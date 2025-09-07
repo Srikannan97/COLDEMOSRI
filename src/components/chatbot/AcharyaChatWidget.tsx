@@ -151,7 +151,7 @@ const AcharyaChatWidget: React.FC<AcharyaChatWidgetProps> = ({
   return (
     <div className={`fixed z-50 ${positionClasses[position]}`}>
       {isOpen ? (
-        <div className="bg-white rounded-2xl shadow-2xl w-96 h-\[600px\] flex flex-col border-2 border-orange-200">
+        <div className="bg-white rounded-2xl shadow-2xl w-96 h-[600px] flex flex-col border-2 border-orange-200">
           {/* Header */}
           <div className={`${currentTheme.primary} rounded-t-2xl p-4 text-white`}>
             <div className="flex items-center justify-between">
@@ -177,7 +177,7 @@ const AcharyaChatWidget: React.FC<AcharyaChatWidgetProps> = ({
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.map((message) => (
               <div key={message.id} className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-\[80%\] ${
+                <div className={`max-w-[80%] ${
                   message.type === 'user'
                     ? 'bg-blue-500 text-white rounded-2xl rounded-br-md'
                     : `${currentTheme.secondary} text-gray-800 rounded-2xl rounded-bl-md border border-orange-100`
