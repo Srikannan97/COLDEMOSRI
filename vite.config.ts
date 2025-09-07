@@ -30,10 +30,11 @@ export default defineConfig({
     sourcemap: false, // Disable sourcemaps in production
   },
   server: {
-    port: 5173,
-    host: true, // Allow external connections
+    port: 5174,
+    host: '0.0.0.0', // Allow external connections from any IP
     allowedHosts: [
       'localhost',
+      '192.168.0.51',
       'healthcheck.railway.app',
       'connect.poojabharat.com',
       '.railway.app',
