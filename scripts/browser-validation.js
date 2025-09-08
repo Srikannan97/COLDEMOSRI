@@ -42,7 +42,7 @@ async function runBrowserValidation() {
   try {
     // Test 1: Application Load
     console.log('1️⃣ Testing application load...');
-    await page.goto('http://localhost:5176');
+    await page.goto('http://192.168.0.51:5174');
     await page.waitForTimeout(5000);
     
     const screenshot1 = `test-results/screenshots/${screenshotCounter++}-app-load.png`;
@@ -62,7 +62,7 @@ async function runBrowserValidation() {
     
     // Test 2: Dashboard Access
     console.log('2️⃣ Testing dashboard access...');
-    await page.goto('http://localhost:5176/dashboard');
+    await page.goto('http://192.168.0.51:5174/dashboard');
     await page.waitForTimeout(3000);
     
     const screenshot2 = `test-results/screenshots/${screenshotCounter++}-dashboard.png`;
@@ -169,7 +169,7 @@ async function runBrowserValidation() {
     
     for (const route of spiritualRoutes) {
       try {
-        await page.goto(`http://localhost:5176${route}`);
+        await page.goto(`http://192.168.0.51:5174${route}`);
         await page.waitForTimeout(3000);
         
         const pageContent = await page.textContent('body');
@@ -202,7 +202,7 @@ async function runBrowserValidation() {
     console.log('5️⃣ Testing coach dashboard...');
     
     try {
-      await page.goto('http://localhost:5176/coach/dashboard');
+      await page.goto('http://192.168.0.51:5174/coach/dashboard');
       await page.waitForTimeout(3000);
       
       const screenshot5 = `test-results/screenshots/${screenshotCounter++}-coach-dashboard.png`;
@@ -245,7 +245,7 @@ async function runBrowserValidation() {
     }
     
     // Final screenshot - complete dashboard
-    await page.goto('http://localhost:5176/dashboard');
+    await page.goto('http://192.168.0.51:5174/dashboard');
     await page.waitForTimeout(2000);
     
     const finalScreenshot = `test-results/screenshots/${screenshotCounter++}-final-complete-view.png`;

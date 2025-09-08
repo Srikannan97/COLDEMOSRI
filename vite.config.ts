@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   optimizeDeps: {
     exclude: ['lucide-react'],
+    include: ['react-is'],
   },
   build: {
     // Production optimizations
@@ -17,12 +18,13 @@ export default defineConfig({
       },
     },
     rollupOptions: {
+      external: [],
       output: {
         manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'react-vendor': ['react', 'react-dom', 'react-router-dom', 'react-is'],
           'supabase': ['@supabase/supabase-js'],
           'ui-vendor': ['@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-tabs'],
-          'chart': ['chart.js', 'react-chartjs-2'],
+          'chart': ['chart.js', 'react-chartjs-2', 'recharts'],
         },
       },
     },
