@@ -121,26 +121,76 @@ export const callTherapyOperation = async (operation: string, data: any, accessT
 
 // User Profile Management
 export const createUserProfile = async (authUser: any, userData: any = {}, accessToken?: string) => {
+  const operationId = logger.dbOperationStart('createUserProfile', 'user_profiles', {
+    userId: authUser?.id,
+    hasUserData: !!userData,
+    hasAccessToken: !!accessToken
+  });
+  
+  logger.startUserFlow('user_profile_creation', authUser?.id, userData);
+  
   // Use server-side operation with retry mechanism for auth token issues
   const maxRetries = 3;
   const retryDelay = 1000; // 1 second
   
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      return await callTherapyOperation('create_user_profile', {
+      logger.trackFlowStep('user_profile_creation', 'attempt_profile_creation', {
+        attempt,
+        maxRetries
+      });
+      
+      const result = await callTherapyOperation('create_user_profile', {
         userData
       }, accessToken);
+      
+      logger.trackFlowStep('user_profile_creation', 'profile_created_successfully');
+      logger.dbOperationEnd(operationId, result);
+      logger.endUserFlow('user_profile_creation', 'success', { attempt });
+      
+      logger.analyticsEvent('user_profile_created', {
+        userId: authUser?.id,
+        attemptsRequired: attempt,
+        hasAccessToken: !!accessToken
+      });
+      
+      return result;
     } catch (error: any) {
+      logger.warn('database', `Profile creation attempt ${attempt}/${maxRetries} failed`, {
+        operationId,
+        attempt,
+        maxRetries,
+        error: error.message,
+        userId: authUser?.id
+      });
+      
       console.log(`Profile creation attempt ${attempt}/${maxRetries}:`, error.message);
       
       // Retry only on authorization errors
       if (error.message?.includes('Unauthorized') && attempt < maxRetries) {
+        logger.trackFlowStep('user_profile_creation', 'retrying_after_auth_error', {
+          attempt,
+          retryDelay
+        });
+        
         console.log(`Retrying in ${retryDelay}ms...`);
         await new Promise(resolve => setTimeout(resolve, retryDelay));
         continue;
       }
       
       // If it's not an auth error or we've exhausted retries, throw the error
+      logger.error('database', 'Profile creation failed after retries', {
+        operationId,
+        error,
+        userId: authUser?.id,
+        attemptsUsed: attempt,
+        stackTrace: error.stack
+      });
+      
+      logger.trackFlowStep('user_profile_creation', 'profile_creation_failed', { error });
+      logger.dbOperationEnd(operationId, null, error);
+      logger.endUserFlow('user_profile_creation', 'error', { error, attemptsUsed: attempt });
+      
       throw error;
     }
   }
@@ -441,25 +491,57 @@ export const completeSubmission = async (submissionId: string) => {
 export const saveConsents = async (coupleId: string, userId: string, consents: Partial<Consents>) => {
   console.log('Saving consents:', { coupleId, userId, consents });
   
-  const { data, error } = await supabase
-    .from('consents')
-    .upsert({
-      couple_id: coupleId,
-      user_id: userId,
-      ...consents
-    }, {
-      onConflict: 'couple_id,user_id'
-    })
-    .select()
-    .single();
+  // Validate consent consistency before saving
+  const spiritualFeatures = ['allow_palmistry', 'allow_astrology', 'allow_numerology', 'allow_handwriting'];
+  const hasSpiritualFeatures = spiritualFeatures.some(feature => consents[feature as keyof Consents] === true);
+  
+  if (hasSpiritualFeatures && consents.share_with_coach === false) {
+    console.warn('Adjusting consents: spiritual features require coach sharing');
+    consents.share_with_coach = true;
+  }
 
-  if (error) {
-    console.error('Failed to save consents:', error);
+  try {
+    const { data, error } = await supabase
+      .from('consents')
+      .upsert({
+        couple_id: coupleId,
+        user_id: userId,
+        ...consents,
+        consent_version: 1,
+        legal_basis: 'consent',
+        granted_at: new Date().toISOString()
+      }, {
+        onConflict: 'couple_id,user_id'
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Failed to save consents:', error);
+      
+      // Handle specific RLS or constraint errors
+      if (error.code === '42501' || error.message?.includes('policy')) {
+        throw new Error('Permission denied: Unable to save consent preferences');
+      }
+      
+      if (error.message?.includes('consent_consistency')) {
+        throw new Error('Consent conflict: Spiritual features require coach sharing to be enabled');
+      }
+      
+      throw error;
+    }
+    
+    console.log('Consents saved successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('Database operation failed:', error);
+    
+    // Fallback to localStorage for debugging
+    localStorage.setItem(`consents_${coupleId}_${userId}`, JSON.stringify(consents));
+    console.log('Saved consents to localStorage as fallback');
+    
     throw error;
   }
-  
-  console.log('Consents saved successfully:', data);
-  return data;
 };
 
 export const getConsents = async (coupleId: string, userId: string) => {
@@ -1470,19 +1552,30 @@ export const uploadPalmistryPhoto = async (
   handType: 'left' | 'right',
   file: File
 ) => {
-  // Generate secure file path using database function
+  // Generate secure file path using fallback method
   const fileExtension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-  const { data: pathData, error: pathError } = await supabase
-    .rpc('generate_palmistry_file_path', {
-      user_id: userId,
-      couple_id: coupleId,
-      hand_type: handType,
-      file_extension: fileExtension
-    });
+  
+  let filePath: string;
+  
+  try {
+    // Try database function first
+    const { data: pathData, error: pathError } = await supabase
+      .rpc('generate_palmistry_file_path', {
+        user_id: userId,
+        couple_id: coupleId,
+        hand_type: handType,
+        file_extension: fileExtension
+      });
 
-  if (pathError) throw pathError;
-
-  const filePath = pathData;
+    if (pathError) throw pathError;
+    filePath = pathData;
+  } catch (error) {
+    // Fallback to client-side generation
+    console.warn('Database function unavailable, using fallback path generation');
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const randomSuffix = Math.random().toString(36).substring(2, 10);
+    filePath = `${coupleId}/${userId}/palmistry/${handType}_palm_${timestamp}_${randomSuffix}.${fileExtension}`;
+  }
 
   // Upload the file
   const uploadResult = await uploadFile('palmistry-photos', filePath, file, {

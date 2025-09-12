@@ -81,6 +81,14 @@
   --pb-focus-ring: 0 0 0 3px color-mix(in oklab, var(--pb-baltic) 40%, transparent);
 }
 
+/* ------------------------------
+   2) Logo Styles
+   ------------------------------ */
+.logo img {
+  max-width: 25%;
+  height: auto;
+}
+
 /* Dark mode (optional, brand respectful) */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -372,7 +380,7 @@ small, .caption {
 .logo { margin: var(--pb-space-3); }
 
 /* Never stretch/warp the logo – CSS prevents non-uniform scaling */
-.logo img { max-width: 100%; height: auto; }
+.logo img { max-width: 25%; height: auto; }
 
 /* ------------------------------
    11) Utilities

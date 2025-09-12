@@ -79,7 +79,7 @@ const LoveLanguagesGuide: React.FC = () => {
       examples: [
         "Doing chores without being asked",
         "Running errands to save your partner time",
-        "Preparing your partner's favorite meal",
+        "Preparing your partner's favourite meal",
         "Taking care of responsibilities when your partner is stressed"
       ],
       whenToUse: [
@@ -126,7 +126,7 @@ const LoveLanguagesGuide: React.FC = () => {
       description: "Thoughtful symbols of love and consideration",
       examples: [
         "Small surprise gifts that show you were thinking of them",
-        "Bringing home their favorite treat or coffee",
+        "Bringing home their favourite treat or coffee",
         "Handmade items or personal, meaningful tokens",
         "Gifts that support their interests or goals"
       ],

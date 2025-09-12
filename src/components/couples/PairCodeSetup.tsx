@@ -29,7 +29,7 @@ const PairCodeSetup: React.FC<PairCodeSetupProps> = ({ pairCode }) => {
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Share this code with your partner</h2>
         <p className="text-gray-600 dark:text-gray-400 mb-6">They can use it during signup to join your account.</p>
         <div className="flex items-center justify-center gap-2 mb-6">
-          <code className="text-2xl font-mono bg-gray-50 dark:bg-gray-900 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 select-all">
+          <code className="text-2xl font-mono text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-900 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 select-all">
             {pairCode}
           </code>
           <button

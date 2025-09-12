@@ -7,6 +7,8 @@ import { ThemeProvider } from './contexts/ThemeContext';
 // import { RealtimePredictionProvider } from './components/realtime/RealtimePredictionProvider';
 // Commented out: Prediction tables not yet implemented
 import AuthGuard from './components/auth/AuthGuard';
+import SmartRouteGuard from './components/routing/SmartRouteGuard';
+import SmartDashboardSelector from './components/routing/SmartDashboardSelector';
 import CouplesLanding from './components/couples/CouplesLanding';
 import CoachesLanding from './components/coaches/CoachesLanding';
 import CoupleRegistration from './components/couples/CoupleRegistration';
@@ -48,6 +50,11 @@ import {
   CouplesLanding as NewCouplesLanding,
   LandingSelector 
 } from './components/landing';
+import { IndividualUserDashboard } from './components/dashboards';
+import ComprehensiveAdminDashboard from './components/admin/ComprehensiveAdminDashboard';
+import { AdminDashboardView } from './components/analytics/admin/AdminDashboardView';
+import { AdminSecurityDashboard } from './components/security/AdminSecurityDashboard';
+import AdminLogin from './components/admin/AdminLogin';
 
 function App() {
   const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
@@ -64,6 +71,9 @@ function App() {
             <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
             <Routes>
+              {/* Smart Dashboard Selection - determines best dashboard based on user journey */}
+              <Route path="/dashboard-selector" element={<SmartDashboardSelector />} />
+              
               {/* Public Routes */}
               <Route path="/" element={<CouplesLanding />} />
               <Route path="/coaches" element={<CoachesLanding />} />
@@ -81,40 +91,47 @@ function App() {
 
               {/* Protected Couple Routes */}
               <Route path="/consents" element={
-                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee']} requiresJourney="couples">
                   <ConsentManagement />
-                </AuthGuard>
+                </SmartRouteGuard>
               } />
               
               <Route path="/spiritual-data" element={
-                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee']}>
                   <SpiritualDataCollection />
-                </AuthGuard>
+                </SmartRouteGuard>
               } />
               
               <Route path="/dashboard" element={
-                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee']} requiresJourney="couples">
                   <CouplesDashboard />
-                </AuthGuard>
+                </SmartRouteGuard>
+              } />
+
+              {/* Individual User Dashboard */}
+              <Route path="/individual/dashboard" element={
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee', 'admin', 'coach', 'tester', 'support', 'developer']}>
+                  <IndividualUserDashboard />
+                </SmartRouteGuard>
               } />
 
               <Route path="/assessment" element={
-                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee', 'admin', 'coach', 'tester', 'support', 'developer']}>
                   <AssessmentModule />
-                </AuthGuard>
+                </SmartRouteGuard>
               } />
               
               <Route path="/enhanced-assessment" element={
-                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee']}>
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee', 'admin', 'coach', 'tester', 'support', 'developer']}>
                   <EnhancedAssessmentModule />
-                </AuthGuard>
+                </SmartRouteGuard>
               } />
 
               {/* Individual Profile Management */}
               <Route path="/profile" element={
-                <AuthGuard allowedRoles={['couple_creator', 'couple_invitee', 'coach', 'admin']}>
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee', 'coach', 'admin']}>
                   <IndividualProfile />
-                </AuthGuard>
+                </SmartRouteGuard>
               } />
 
               {/* Protected Coach Routes */}
@@ -129,6 +146,33 @@ function App() {
                   <CoachClientDashboard />
                 </AuthGuard>
               } />
+
+              {/* Protected Admin Routes */}
+              <Route path="/admin" element={
+                <AuthGuard allowedRoles={['admin']}>
+                  <ComprehensiveAdminDashboard />
+                </AuthGuard>
+              } />
+
+              <Route path="/admin/dashboard" element={
+                <AuthGuard allowedRoles={['admin']}>
+                  <ComprehensiveAdminDashboard />
+                </AuthGuard>
+              } />
+
+              <Route path="/admin/analytics" element={
+                <AuthGuard allowedRoles={['admin']}>
+                  <AdminDashboardView timeRange="30d" />
+                </AuthGuard>
+              } />
+
+              <Route path="/admin/security" element={
+                <AuthGuard allowedRoles={['admin']}>
+                  <AdminSecurityDashboard />
+                </AuthGuard>
+              } />
+
+              <Route path="/admin/login" element={<AdminLogin />} />
 
               {/* Public Resource Routes */}
               <Route path="/resources/communication-patterns" element={<CommunicationPatternsArticle />} />

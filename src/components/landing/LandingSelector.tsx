@@ -23,7 +23,14 @@ export const LandingSelector: React.FC = () => {
 
         <div className="grid md:grid-cols-3 gap-6">
           {/* Individuals Card */}
-          <Link to="/landing/individual" className="block">
+          <Link 
+            to="/landing/individual" 
+            className="block"
+            onClick={() => {
+              sessionStorage.setItem('landingSource', 'individual');
+              sessionStorage.setItem('journeyIntent', 'individual');
+            }}
+          >
             <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-200 h-full border-2 border-transparent hover:border-sky-600 transform hover:-translate-y-1">
               <div className="w-16 h-16 bg-sky-100 rounded-full flex items-center justify-center mx-auto mb-6">
                 <User className="w-8 h-8 text-sky-600" />
@@ -56,7 +63,14 @@ export const LandingSelector: React.FC = () => {
           </Link>
 
           {/* Matchmaking Card */}
-          <Link to="/landing/matchmaking" className="block">
+          <Link 
+            to="/landing/matchmaking" 
+            className="block"
+            onClick={() => {
+              sessionStorage.setItem('landingSource', 'matchmaking');
+              sessionStorage.setItem('journeyIntent', 'matchmaking');
+            }}
+          >
             <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-200 h-full border-2 border-transparent hover:border-coral-500 transform hover:-translate-y-1">
               <div className="w-16 h-16 bg-coral-100 rounded-full flex items-center justify-center mx-auto mb-6">
                 <Heart className="w-8 h-8 text-coral-500" />
@@ -89,7 +103,14 @@ export const LandingSelector: React.FC = () => {
           </Link>
 
           {/* Couples Card */}
-          <Link to="/landing/couples" className="block">
+          <Link 
+            to="/landing/couples" 
+            className="block"
+            onClick={() => {
+              sessionStorage.setItem('landingSource', 'couples');
+              sessionStorage.setItem('journeyIntent', 'couples');
+            }}
+          >
             <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-200 h-full border-2 border-transparent hover:border-baltic-600 transform hover:-translate-y-1">
               <div className="w-16 h-16 bg-baltic-100 rounded-full flex items-center justify-center mx-auto mb-6">
                 <Users className="w-8 h-8 text-baltic-600" />

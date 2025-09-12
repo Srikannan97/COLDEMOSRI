@@ -32,6 +32,8 @@ import * as database from '../lib/database';
 import PairCodeSetup from './couples/PairCodeSetup';
 import { Copy, Sparkles } from 'lucide-react';
 import AcharyaChatWidget from './chatbot/AcharyaChatWidget';
+import SpiritualDataCollection from './spiritual/SpiritualDataCollection';
+import PairCodeManagementCenter from './matchmaking/PairCodeManagementCenter';
 
 const CouplesDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -44,16 +46,22 @@ const CouplesDashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [showPersonalizationSettings, setShowPersonalizationSettings] = useState(false);
+  const [isNewUser, setIsNewUser] = useState(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
   
   // Personalization hooks
   const { recommendations, uiAdaptations } = usePersonalization();
   useFeatureTracking('couples-dashboard');
 
+  // Remove automatic loading - let dashboard load first
+  // Data will be loaded when user navigates to tabs that need it
   useEffect(() => {
-    if (user) {
-      loadCoupleData();
+    if (user?.id) {
+      setIsLoading(false);
+      setDataLoaded(true);
+      setIsNewUser(true); // Show welcome message instead of trying to load couple data
     }
-  }, [user]);
+  }, [user?.id]);
 
   const loadCoupleData = async () => {
     if (!user) return;
@@ -64,68 +72,105 @@ const CouplesDashboard: React.FC = () => {
       setError(null);
       
       console.log('Loading couple data for user:', user.id);
-      // Get couple information for current user
-      const { data: member, error } = await database.supabase
+      
+      // Check if user has a couple relationship - use simple query to avoid foreign key issues
+      const { data: memberData, error: memberError } = await database.supabase
         .from('couple_members')
-        .select(`
-          couple_id,
-          label,
-          couples (
-            id,
-            pair_code,
-            created_at
-          )
-        `)
+        .select('couple_id, label')
         .eq('user_id', user.id)
         .maybeSingle();
 
-      if (error) {
-        if (error.code === '42P17') {
+      if (memberError) {
+        // Handle missing table or RLS policy errors gracefully
+        if (memberError.code === 'PGRST200' || memberError.code === '42P01') {
+          console.warn('Database tables not properly configured, redirecting to setup');
+          setIsNewUser(true);
+          return;
+        }
+        if (memberError.code === '42P17') {
           setError('Database configuration error: Infinite recursion in policies. Please contact support.');
           return;
         }
-        throw error;
+        // For new users without couple data, don't show error
+        if (memberError.code === 'PGRST116') {
+          setIsNewUser(true);
+          return;
+        }
+        throw memberError;
       }
 
-      if (!member) {
-        // User is not part of any couple yet, redirect to registration
-        navigate('/register');
+      if (!memberData) {
+        // New user without couple data - show onboarding
+        setIsNewUser(true);
         return;
       }
-      setCoupleData(member.couples);
-      setPartnerLabel(member.label);
 
-      const coupleId = member.couples.id;
-      const membersList = await database.getCoupleMembers(coupleId);
-      setMembers(membersList);
-      const assessmentsList = await database.getAssessmentsForCouple(coupleId);
+      // Get couple information separately to avoid foreign key issues
+      const { data: coupleInfo, error: coupleError } = await database.supabase
+        .from('couples')
+        .select('id, pair_code, created_at')
+        .eq('id', memberData.couple_id)
+        .single();
 
-      const bothPartners = membersList.length === 2;
-      const bothCompleted =
-        bothPartners &&
-        membersList.every(m =>
-          assessmentsList.some(a => a.user_id === m.user_id && a.status === 'complete')
-        );
-
-      if (bothPartners && !bothCompleted) {
-        setActiveTab('assessment');
+      if (coupleError) {
+        console.warn('Could not load couple info:', coupleError);
+        setIsNewUser(true);
+        return;
       }
+
+      setCoupleData(coupleInfo);
+      setPartnerLabel(memberData.label);
+
+      // Try to load additional data with fallbacks
+      try {
+        const membersList = await database.getCoupleMembers(memberData.couple_id);
+        setMembers(membersList || []);
+        
+        let assessmentsList = [];
+        try {
+          assessmentsList = await database.getAssessmentsForCouple(memberData.couple_id);
+        } catch (assessError) {
+          console.warn('Could not load assessments:', assessError);
+          // Continue without assessment data
+        }
+        
+        const bothPartners = membersList.length === 2;
+        const bothCompleted =
+          bothPartners &&
+          membersList.every(m =>
+            assessmentsList.some(a => a.user_id === m.user_id && a.status === 'complete')
+          );
+
+        if (bothPartners && !bothCompleted) {
+          setActiveTab('assessment');
+        }
+      } catch (dataError) {
+        console.warn('Could not load supplementary data:', dataError);
+        // Continue with basic couple info - set empty members array as fallback
+        setMembers([]);
+      }
+      
     } catch (error) {
       console.error('Failed to load couple data:', error);
       
-      // Handle specific infinite recursion error
+      // Handle specific database errors gracefully
       if (error.code === '42P17' || error.message?.includes('infinite recursion')) {
         setError('Database configuration error: RLS policies need to be fixed. Please contact support.');
+      } else if (error.code === 'PGRST200' || error.message?.includes('relationship')) {
+        // Database schema issue - treat as new user
+        setIsNewUser(true);
       } else {
         setError(error instanceof Error ? error.message : 'Failed to load couple data');
       }
     } finally {
       setIsLoading(false);
+      setDataLoaded(true);
     }
   };
 
   const retryLoadCoupleData = () => {
     setRetryCount(prev => prev + 1);
+    setDataLoaded(false);
     loadCoupleData();
   };
 
@@ -141,13 +186,13 @@ const CouplesDashboard: React.FC = () => {
   const navigation = [
     { id: 'monitoring', label: 'Insights & Analytics', icon: BarChart3, description: 'View your relationship analysis' },
     { id: 'personality', label: 'Personality Insights', icon: Brain, description: 'MBTI, attachment style, and compatibility analysis' },
-    { id: 'personalization', label: 'Personalization', icon: Sparkles, description: 'Customize your HeartConnect experience' },
+    { id: 'personalisation', label: 'Personalisation', icon: Sparkles, description: 'Customise your HeartConnect experience' },
     { id: 'predictions', label: 'Live Predictions', icon: TrendingUp, description: 'Real-time future insights and updates' },
     { id: 'visualizations', label: 'Interactive Charts', icon: ChartBarIcon, description: 'Dynamic visualizations and 3D compatibility' },
     { id: 'action', label: 'Tasks & Messages', icon: Play, description: 'Complete tasks and chat with coaches' },
     { id: 'assessment', label: 'Assessment', icon: Target, description: 'Take comprehensive personality & relationship assessment' },
     { id: 'spiritual', label: 'Spiritual Insights', icon: BookOpen, description: 'Optional palmistry, astrology, numerology' },
-    { id: 'sessions', label: 'Sessions', icon: Calendar, description: 'Schedule and manage therapy sessions' },
+    { id: 'sessions', label: 'Partner & Sessions', icon: Calendar, description: 'Invite partners and manage therapy sessions' },
     { id: 'settings', label: 'Settings', icon: Settings, description: 'Privacy and account preferences' },
   ];
 
@@ -164,13 +209,16 @@ const CouplesDashboard: React.FC = () => {
     );
   }
 
+  // New user onboarding flow
+  // New users should also see the dashboard with guidance, not a separate screen
+
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-6 text-center">
+        <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 text-center">
           <AlertTriangle className="mx-auto h-16 w-16 text-red-500 mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">Unable to Load Dashboard</h3>
-          <p className="text-gray-600 mb-4">{error}</p>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Unable to Load Dashboard</h3>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">{error}</p>
           <button
             onClick={retryLoadCoupleData}
             className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
@@ -181,9 +229,7 @@ const CouplesDashboard: React.FC = () => {
       </div>
     );
   }
-  if (members.length === 1 && coupleData) {
-    return <PairCodeSetup pairCode={coupleData.pair_code} />;
-  }
+  // Show simple interface for new users without complex couple loading
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -191,23 +237,22 @@ const CouplesDashboard: React.FC = () => {
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <div className="logo logo--on-light dark:logo--on-dark">
+            <div className="flex items-center space-x-4">
+              <div className="logo">
                 <img 
                   src="/PBlogoBlack.png" 
                   alt="PoojaBharat" 
-                  className="h-6 w-auto dark:hidden"
+                  className="dark:hidden"
                 />
                 <img 
                   src="/PBlogoWhite.png" 
                   alt="PoojaBharat" 
-                  className="h-6 w-auto hidden dark:block"
+                  className="hidden dark:block"
                 />
               </div>
-              <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
               <div className="flex items-center space-x-2">
-                <Heart className="h-6 w-6 text-teal-600" />
-                <span className="text-lg font-bold text-gray-900 dark:text-white">HeartConnect</span>
+                <Heart className="h-5 w-5 text-teal-600" />
+                <span className="text-lg font-semibold text-gray-900 dark:text-white">HeartConnect</span>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -230,7 +275,7 @@ const CouplesDashboard: React.FC = () => {
               <div className="flex items-center gap-2 text-sm">
                 <User className="h-4 w-4 text-gray-500" />
                 <span className="text-gray-600 dark:text-gray-400">
-                  Partner {partnerLabel} - {user?.profile?.first_name || 'User'}
+                  {user?.profile?.first_name || user?.email?.split('@')[0] || 'User'}
                 </span>
               </div>
               <button
@@ -275,6 +320,26 @@ const CouplesDashboard: React.FC = () => {
 
           {/* Main Content */}
           <div className="lg:col-span-3">
+            {/* Welcome banner for new users */}
+            {isNewUser && (
+              <div className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl p-6 mb-6 border border-purple-200 dark:border-purple-800">
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Heart className="h-6 w-6 text-white" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                    Welcome to HeartConnect! 💕
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
+                    Start your journey by exploring the different analysis types or create a pair code to connect with your partner.
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Browse the menu on the left to get started with personality insights, spiritual analysis, and more!
+                  </p>
+                </div>
+              </div>
+            )}
+            
             {/* Show pair code for sharing when only one partner has joined */}
             {coupleData?.pair_code && members.length === 1 && (
               <div className="bg-gradient-to-r from-teal-50 to-blue-50 dark:from-teal-900/20 dark:to-blue-900/20 rounded-2xl p-6 mb-6 border border-teal-200 dark:border-teal-800">
@@ -357,7 +422,7 @@ const CouplesDashboard: React.FC = () => {
               </div>
             )}
 
-            {activeTab === 'personalization' && (
+            {activeTab === 'personalisation' && (
               <div className="space-y-6">
                 {showPersonalizationSettings ? (
                   <PersonalizationSettings onClose={() => setShowPersonalizationSettings(false)} />
@@ -365,9 +430,9 @@ const CouplesDashboard: React.FC = () => {
                   <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
                     <div className="text-center py-12">
                       <Sparkles className="h-16 w-16 text-rose-600 mx-auto mb-4" />
-                      <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Personalize Your Experience</h3>
+                      <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Personalise Your Experience</h3>
                       <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto">
-                        Customize HeartConnect to match your preferences, learning style, and relationship goals.
+                        Customise HeartConnect to match your preferences, learning style, and relationship goals.
                         Our AI adapts to your unique needs.
                       </p>
                       
@@ -395,7 +460,7 @@ const CouplesDashboard: React.FC = () => {
                         onClick={() => setShowPersonalizationSettings(true)}
                         className="px-8 py-3 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors"
                       >
-                        Customize Settings
+                        Customise Settings
                       </button>
                     </div>
                   </div>
@@ -408,45 +473,160 @@ const CouplesDashboard: React.FC = () => {
             )}
 
             {activeTab === 'assessment' && (
-              <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
-                <div className="text-center py-12">
-                  <Target className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Enhanced Assessment Center</h3>
-                  <p className="text-gray-600 dark:text-gray-400 mb-6">
-                    Complete our comprehensive 126+ question assessment including personality type (MBTI), 
-                    attachment style, love languages, and more to unlock deep relationship insights.
-                  </p>
-                  <div className="flex flex-col items-center gap-4">
-                    <button 
-                      onClick={() => navigate(`/enhanced-assessment?couple=${coupleData?.id}&label=${partnerLabel}`)}
-                      className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200"
-                    >
-                      Start Enhanced Assessment
-                    </button>
-                    <button 
-                      onClick={() => navigate(`/assessment?couple=${coupleData?.id}&label=${partnerLabel}`)}
-                      className="text-teal-600 hover:text-teal-700 underline text-sm"
-                    >
-                      Or take the basic assessment (76 questions)
-                    </button>
+              <div className="space-y-6">
+                {/* Assessment Overview */}
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
+                  <div className="text-center mb-8">
+                    <Target className="h-16 w-16 text-purple-600 mx-auto mb-4" />
+                    <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Assessment Center</h3>
+                    <p className="text-gray-600 dark:text-gray-400">
+                      Complete comprehensive assessments to unlock deep personality and relationship insights.
+                    </p>
+                  </div>
+                  
+                  {/* Assessment Options */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Personality Assessment */}
+                    <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 rounded-xl p-6 border border-purple-200 dark:border-purple-700">
+                      <div className="flex items-center gap-3 mb-4">
+                        <Brain className="h-8 w-8 text-purple-600" />
+                        <h4 className="text-xl font-semibold text-gray-900 dark:text-white">Personality Assessment</h4>
+                      </div>
+                      <p className="text-gray-600 dark:text-gray-400 mb-6">
+                        Discover your MBTI type, attachment style, love languages, and core personality traits.
+                      </p>
+                      <div className="space-y-3">
+                        <button 
+                          onClick={() => navigate(`/enhanced-assessment?type=personality&couple=${coupleData?.id}&label=${partnerLabel}`)}
+                          className="w-full bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200"
+                        >
+                          Enhanced Personality (126 Questions)
+                        </button>
+                        <button 
+                          onClick={() => navigate(`/assessment?type=personality&couple=${coupleData?.id}&label=${partnerLabel}`)}
+                          className="w-full bg-purple-100 hover:bg-purple-200 dark:bg-purple-800 dark:hover:bg-purple-700 text-purple-700 dark:text-purple-200 px-6 py-3 rounded-lg font-semibold transition-colors duration-200"
+                        >
+                          Quick Personality (45 Questions)
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Relationship Assessment */}
+                    <div className="bg-gradient-to-br from-rose-50 to-rose-100 dark:from-rose-900/20 dark:to-rose-800/20 rounded-xl p-6 border border-rose-200 dark:border-rose-700">
+                      <div className="flex items-center gap-3 mb-4">
+                        <Heart className="h-8 w-8 text-rose-600" />
+                        <h4 className="text-xl font-semibold text-gray-900 dark:text-white">Relationship Assessment</h4>
+                      </div>
+                      <p className="text-gray-600 dark:text-gray-400 mb-6">
+                        Analyze compatibility, communication styles, and relationship dynamics with your partner.
+                      </p>
+                      <div className="space-y-3">
+                        <button 
+                          onClick={() => navigate(`/enhanced-assessment?type=relationship&couple=${coupleData?.id}&label=${partnerLabel}`)}
+                          className="w-full bg-rose-600 hover:bg-rose-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200"
+                        >
+                          Enhanced Relationship (126 Questions)
+                        </button>
+                        <button 
+                          onClick={() => navigate(`/assessment?type=relationship&couple=${coupleData?.id}&label=${partnerLabel}`)}
+                          className="w-full bg-rose-100 hover:bg-rose-200 dark:bg-rose-800 dark:hover:bg-rose-700 text-rose-700 dark:text-rose-200 px-6 py-3 rounded-lg font-semibold transition-colors duration-200"
+                        >
+                          Quick Relationship (31 Questions)
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Additional Assessments */}
+                  <div className="mt-8 p-6 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                    <h5 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Additional Assessments</h5>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <button 
+                        onClick={() => navigate('/resources/values-assessment')}
+                        className="bg-white dark:bg-gray-600 hover:bg-gray-50 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-200 px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-500 transition-colors duration-200"
+                      >
+                        Values Assessment
+                      </button>
+                      <button 
+                        onClick={() => navigate('/resources/boundaries-assessment')}
+                        className="bg-white dark:bg-gray-600 hover:bg-gray-50 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-200 px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-500 transition-colors duration-200"
+                      >
+                        Boundaries Assessment
+                      </button>
+                      <button 
+                        onClick={() => setActiveTab('spiritual')}
+                        className="bg-white dark:bg-gray-600 hover:bg-gray-50 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-200 px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-500 transition-colors duration-200"
+                      >
+                        Spiritual Analysis
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {(activeTab === 'spiritual' || activeTab === 'sessions' || activeTab === 'settings') && (
-              <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
-                  {navigation.find(n => n.id === activeTab)?.label}
-                </h2>
-                <div className="text-center py-12">
-                  <div className="h-16 w-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                    {React.createElement(navigation.find(n => n.id === activeTab)?.icon || TrendingUp, {
-                      className: "h-8 w-8 text-gray-400"
-                    })}
+            {activeTab === 'spiritual' && (
+              <div className="space-y-6">
+                <SpiritualDataCollection />
+              </div>
+            )}
+
+            {activeTab === 'sessions' && (
+              <div className="space-y-6">
+                {/* Partner Invitation Section */}
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Users className="h-6 w-6 text-teal-600" />
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Partner Invitation</h3>
                   </div>
-                  <p className="text-gray-600 dark:text-gray-400">This section is coming soon!</p>
+                  <p className="text-gray-600 dark:text-gray-400 mb-4">
+                    Create or join a pair to connect with your partner for compatibility analysis.
+                  </p>
+                  <PairCodeSetup />
                 </div>
+                
+                {/* Partner Management */}
+                <PairCodeManagementCenter />
+                
+                {/* Sessions Management */}
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Calendar className="h-6 w-6 text-blue-600" />
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Therapy Sessions</h3>
+                  </div>
+                  <div className="text-center py-8">
+                    <Calendar className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                      Session scheduling and management will be available soon.
+                    </p>
+                    <p className="text-sm text-gray-500 dark:text-gray-500">
+                      For now, focus on completing your analyses and connecting with partners.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'settings' && (
+              <div className="space-y-6">
+                {showPersonalizationSettings ? (
+                  <PersonalizationSettings onClose={() => setShowPersonalizationSettings(false)} />
+                ) : (
+                  <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Account Settings</h3>
+                        <p className="text-gray-600 dark:text-gray-400">Manage your privacy, personalisation, and account preferences</p>
+                      </div>
+                      <button
+                        onClick={() => setShowPersonalizationSettings(true)}
+                        className="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors"
+                      >
+                        Open Settings
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

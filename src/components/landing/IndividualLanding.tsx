@@ -43,8 +43,14 @@ export const IndividualLanding: React.FC = () => {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link to="/assessment">
-                <button className="group bg-baltic-600 hover:bg-baltic-700 text-white px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+              <Link to="/assessment?source=individual_landing">
+                <button 
+                  onClick={() => {
+                    sessionStorage.setItem('landingSource', 'individual');
+                    sessionStorage.setItem('journeyIntent', 'individual');
+                  }}
+                  className="group bg-baltic-600 hover:bg-baltic-700 text-white px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
+                >
                   Start Your Journey
                   <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform duration-200" />
                 </button>
@@ -313,8 +319,14 @@ export const IndividualLanding: React.FC = () => {
           <p className="text-xl mb-8 text-white/90">
             Join thousands discovering their authentic selves through our comprehensive analysis
           </p>
-          <Link to="/assessment">
-            <button className="bg-white text-baltic-600 hover:bg-gray-100 px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg inline-flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+          <Link to="/assessment?source=individual_landing">
+            <button 
+              onClick={() => {
+                sessionStorage.setItem('landingSource', 'individual');
+                sessionStorage.setItem('journeyIntent', 'individual');
+              }}
+              className="bg-white text-baltic-600 hover:bg-gray-100 px-8 py-4 rounded-lg transition-all duration-200 font-semibold text-lg inline-flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
+            >
               Start Free Assessment
               <ArrowRight className="h-5 w-5" />
             </button>

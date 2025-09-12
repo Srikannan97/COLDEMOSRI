@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  TrendingUp, Crystal, Target, Heart, Briefcase, 
+  TrendingUp, Gem as Crystal, Target, Heart, Briefcase, 
   Activity, Brain, Star, Clock, ChevronRight,
   Zap, Eye, AlertTriangle, Calendar, RefreshCw
 } from 'lucide-react';

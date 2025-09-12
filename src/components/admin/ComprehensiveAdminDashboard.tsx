@@ -44,6 +44,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Badge } from '../ui/badge';
 import { Progress } from '../ui/progress';
 import { Alert, AlertDescription } from '../ui/alert';
+import AdminUserManagement from './AdminUserManagement';
+import AdminCoachAssignment from './AdminCoachAssignment';
 
 // Types and Interfaces
 interface SystemAnalytics {
@@ -523,10 +525,11 @@ export default function ComprehensiveAdminDashboard() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
             <TabsTrigger value="coaches">Coaches</TabsTrigger>
+            <TabsTrigger value="assignments">Assignments</TabsTrigger>
             <TabsTrigger value="content">Content</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="intelligence">Intelligence</TabsTrigger>
@@ -602,7 +605,11 @@ export default function ComprehensiveAdminDashboard() {
                     <Users className="h-5 w-5" />
                     <span>User Management</span>
                   </Button>
-                  <Button variant="outline" className="flex items-center space-x-2 h-auto py-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center space-x-2 h-auto py-4"
+                    onClick={() => setActiveTab('assignments')}
+                  >
                     <Briefcase className="h-5 w-5" />
                     <span>Coach Assignment</span>
                   </Button>
@@ -784,6 +791,11 @@ export default function ComprehensiveAdminDashboard() {
                 </Card>
               </div>
             )}
+          </TabsContent>
+
+          {/* Assignments Tab */}
+          <TabsContent value="assignments" className="space-y-6">
+            <AdminCoachAssignment />
           </TabsContent>
 
           {/* Coaches Tab */}
@@ -1025,102 +1037,7 @@ export default function ComprehensiveAdminDashboard() {
 
           {/* Users Tab */}
           <TabsContent value="users" className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold">User Management</h2>
-              <div className="flex items-center space-x-4">
-                <div className="relative">
-                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search users..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 w-64"
-                  />
-                </div>
-                <Button>Add User</Button>
-              </div>
-            </div>
-
-            {/* User Stats */}
-            {systemAnalytics && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>User Activity</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <div className="text-3xl font-bold text-green-600">
-                          {formatNumber(systemAnalytics.users.active)}
-                        </div>
-                        <div className="text-sm text-muted-foreground">Active Users</div>
-                      </div>
-                      <Progress 
-                        value={(systemAnalytics.users.active / systemAnalytics.users.total) * 100}
-                        className="w-full"
-                      />
-                      <div className="text-xs text-muted-foreground">
-                        {formatPercentage(systemAnalytics.users.active / systemAnalytics.users.total)} of total users
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>New Registrations</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <div className="text-3xl font-bold text-blue-600">
-                          {formatNumber(systemAnalytics.users.new)}
-                        </div>
-                        <div className="text-sm text-muted-foreground">This Period</div>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <TrendingUp className="h-4 w-4 text-green-500" />
-                        <span className="text-sm text-green-600">12% increase</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>User Churn</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <div className="text-3xl font-bold text-red-600">
-                          {formatNumber(systemAnalytics.users.churn)}
-                        </div>
-                        <div className="text-sm text-muted-foreground">Churned Users</div>
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {formatPercentage(systemAnalytics.users.churn / systemAnalytics.users.total)} churn rate
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            {/* User Table Placeholder */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Users</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-12 text-muted-foreground">
-                  <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>User table would be implemented here with</p>
-                  <p>sorting, filtering, and management actions</p>
-                </div>
-              </CardContent>
-            </Card>
+            <AdminUserManagement />
           </TabsContent>
 
           {/* Intelligence Tab */}

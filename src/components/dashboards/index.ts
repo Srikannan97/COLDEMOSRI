@@ -5,14 +5,14 @@
 
 // Original dashboards
 export { default as AdvancedCoachDashboard } from './AdvancedCoachDashboard';
-export { EnhancedCouplesDashboard } from './EnhancedCouplesDashboard';
-export { GoalSettingEngine } from './GoalSettingEngine';
-export { IndividualUserDashboard } from './IndividualUserDashboard';
-export { ProgressTrackingWidget } from './ProgressTrackingWidget';
-export { RealTimeInsights } from './RealTimeInsights';
+export { default as EnhancedCouplesDashboard } from './EnhancedCouplesDashboard';
+export { default as GoalSettingEngine } from './GoalSettingEngine';
+export { default as IndividualUserDashboard } from './IndividualUserDashboard';
+export { default as ProgressTrackingWidget } from './ProgressTrackingWidget';
+export { default as RealTimeInsights } from './RealTimeInsights';
 
 // New Progress-Integrated Dashboard (Phase 4)
 export { ProgressIntegratedDashboard } from './ProgressIntegratedDashboard';
 
 // Acharya Chatbot Component (Phase 6)
-export { AcharyaChatWidget } from '../chatbot/AcharyaChatWidget';
+export { default as AcharyaChatWidget } from '../chatbot/AcharyaChatWidget';

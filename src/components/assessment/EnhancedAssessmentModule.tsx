@@ -523,7 +523,13 @@ const EnhancedAssessmentModule: React.FC = () => {
 
           <div className="mt-8 text-center">
             <button
-              onClick={() => navigate(`/dashboard?couple=${coupleId}&label=${partnerLabel}`)}
+              onClick={() => {
+                if (coupleId && coupleId.trim() !== '') {
+                  navigate(`/dashboard?couple=${coupleId}&label=${partnerLabel}`);
+                } else {
+                  navigate('/individual/dashboard');
+                }
+              }}
               className="px-6 py-3 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors"
             >
               Return to Dashboard
@@ -651,7 +657,13 @@ const EnhancedAssessmentModule: React.FC = () => {
         <div className="text-center">
           <p className="text-red-600 mb-4">{error}</p>
           <button
-            onClick={() => navigate(`/dashboard?couple=${coupleId}&label=${partnerLabel}`)}
+            onClick={() => {
+              if (coupleId && coupleId.trim() !== '') {
+                navigate(`/dashboard?couple=${coupleId}&label=${partnerLabel}`);
+              } else {
+                navigate('/individual/dashboard');
+              }
+            }}
             className="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700"
           >
             Return to Dashboard

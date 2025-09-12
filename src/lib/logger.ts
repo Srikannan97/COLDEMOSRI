@@ -20,7 +20,15 @@ type LogCategory =
   | 'user-action'
   | 'render'
   | 'lifecycle'
-  | 'couple';
+  | 'couple'
+  | 'user-flow'
+  | 'component'
+  | 'dashboard'
+  | 'matchmaking'
+  | 'memory'
+  | 'network'
+  | 'security'
+  | 'analytics';
 
 interface LogEntry {
   timestamp: string;
@@ -32,6 +40,12 @@ interface LogEntry {
   sessionId?: string;
   component?: string;
   action?: string;
+  duration?: number;
+  memoryUsage?: number;
+  url?: string;
+  stackTrace?: string;
+  userAgent?: string;
+  flowStep?: string;
 }
 
 class DevelopmentLogger {
@@ -39,6 +53,10 @@ class DevelopmentLogger {
   private logHistory: LogEntry[] = [];
   private maxHistorySize = 1000;
   private sessionId: string;
+  private performanceTimers = new Map<string, number>();
+  private memoryBaseline = 0;
+  private componentRenderCounts = new Map<string, number>();
+  private userFlowState = new Map<string, any>();
 
   constructor() {
     this.isDevelopment = import.meta.env.DEV || import.meta.env.NODE_ENV === 'development';
@@ -51,6 +69,8 @@ class DevelopmentLogger {
       );
       console.log(`Session ID: ${this.sessionId}`);
       this.setupGlobalErrorHandling();
+      this.startPerformanceMonitoring();
+      this.memoryBaseline = this.getMemoryUsage();
     }
   }
 
@@ -104,7 +124,15 @@ class DevelopmentLogger {
       'user-action': '#059669', // Emerald
       render: '#7C3AED',    // Violet
       lifecycle: '#0D9488', // Teal
-      couple: '#F472B6'     // Pink
+      couple: '#F472B6',    // Pink
+      'user-flow': '#A855F7', // Purple
+      component: '#0EA5E9',   // Sky
+      dashboard: '#22D3EE',   // Cyan
+      matchmaking: '#FB7185', // Rose
+      memory: '#FBBF24',      // Amber
+      network: '#34D399',     // Emerald
+      security: '#F87171',    // Red
+      analytics: '#A78BFA'    // Violet
     };
 
     const levelEmojis = {
@@ -230,6 +258,243 @@ class DevelopmentLogger {
 
   navigation(from: string, to: string, data?: any): void {
     this.info('navigation', `Navigate: ${from} → ${to}`, data);
+  }
+
+  // Enhanced Performance Monitoring Methods
+  private startPerformanceMonitoring(): void {
+    if (typeof window !== 'undefined') {
+      // Monitor page visibility changes
+      document.addEventListener('visibilitychange', () => {
+        this.info('performance', `Page visibility: ${document.hidden ? 'hidden' : 'visible'}`);
+      });
+
+      // Monitor memory warnings
+      if ('memory' in performance) {
+        setInterval(() => {
+          const memoryInfo = (performance as any).memory;
+          const memoryUsage = this.getMemoryUsage();
+          
+          if (memoryUsage > this.memoryBaseline * 2) {
+            this.warn('memory', 'High memory usage detected', {
+              current: memoryUsage,
+              baseline: this.memoryBaseline,
+              ratio: memoryUsage / this.memoryBaseline
+            });
+          }
+        }, 30000); // Check every 30 seconds
+      }
+    }
+  }
+
+  private getMemoryUsage(): number {
+    if (typeof window !== 'undefined' && 'memory' in performance) {
+      return (performance as any).memory.usedJSHeapSize / (1024 * 1024); // MB
+    }
+    return 0;
+  }
+
+  // Performance timing methods
+  startTimer(label: string): void {
+    if (!this.isDevelopment) return;
+    this.performanceTimers.set(label, performance.now());
+    this.debug('performance', `Timer started: ${label}`);
+  }
+
+  endTimer(label: string, category: LogCategory = 'performance'): number {
+    if (!this.isDevelopment) return 0;
+    
+    const startTime = this.performanceTimers.get(label);
+    if (!startTime) {
+      this.warn('performance', `No timer found for label: ${label}`);
+      return 0;
+    }
+    
+    const duration = performance.now() - startTime;
+    this.performanceTimers.delete(label);
+    
+    this.info(category, `${label} completed`, { duration: `${duration.toFixed(2)}ms` });
+    return duration;
+  }
+
+  // User Flow Tracking Methods
+  startUserFlow(flowName: string, userId?: string, initialData?: any): void {
+    if (!this.isDevelopment) return;
+    
+    const flowData = {
+      flowName,
+      userId,
+      startTime: performance.now(),
+      steps: [],
+      initialData
+    };
+    
+    this.userFlowState.set(flowName, flowData);
+    this.info('user-flow', `Started user flow: ${flowName}`, { userId, initialData });
+  }
+
+  trackFlowStep(flowName: string, stepName: string, data?: any): void {
+    if (!this.isDevelopment) return;
+    
+    const flowData = this.userFlowState.get(flowName);
+    if (!flowData) {
+      this.warn('user-flow', `No active flow found for: ${flowName}`);
+      return;
+    }
+    
+    const stepData = {
+      stepName,
+      timestamp: performance.now(),
+      data,
+      timeSinceStart: performance.now() - flowData.startTime
+    };
+    
+    flowData.steps.push(stepData);
+    this.info('user-flow', `Flow step: ${flowName} → ${stepName}`, { 
+      data, 
+      stepNumber: flowData.steps.length,
+      timeSinceStart: `${stepData.timeSinceStart.toFixed(2)}ms`
+    });
+  }
+
+  endUserFlow(flowName: string, outcome?: 'success' | 'error' | 'abandoned', data?: any): void {
+    if (!this.isDevelopment) return;
+    
+    const flowData = this.userFlowState.get(flowName);
+    if (!flowData) {
+      this.warn('user-flow', `No active flow found for: ${flowName}`);
+      return;
+    }
+    
+    const totalDuration = performance.now() - flowData.startTime;
+    const finalData = {
+      ...flowData,
+      outcome,
+      totalDuration,
+      endData: data,
+      completedSteps: flowData.steps.length
+    };
+    
+    const logLevel = outcome === 'error' ? 'error' : 'info';
+    this.log(logLevel, 'user-flow', `Completed user flow: ${flowName}`, finalData);
+    
+    this.userFlowState.delete(flowName);
+  }
+
+  // Component Lifecycle Tracking
+  componentMount(componentName: string, props?: any): void {
+    if (!this.isDevelopment) return;
+    
+    const count = this.componentRenderCounts.get(componentName) || 0;
+    this.componentRenderCounts.set(componentName, count + 1);
+    
+    this.debug('component', `Component mounted: ${componentName}`, { 
+      props, 
+      renderCount: count + 1,
+      memoryUsage: this.getMemoryUsage()
+    });
+  }
+
+  componentUnmount(componentName: string): void {
+    if (!this.isDevelopment) return;
+    
+    this.debug('component', `Component unmounted: ${componentName}`, {
+      memoryUsage: this.getMemoryUsage()
+    });
+  }
+
+  componentUpdate(componentName: string, prevProps?: any, newProps?: any): void {
+    if (!this.isDevelopment) return;
+    
+    this.debug('component', `Component updated: ${componentName}`, {
+      prevProps,
+      newProps,
+      memoryUsage: this.getMemoryUsage()
+    });
+  }
+
+  // Enhanced API Logging
+  apiStart(method: string, url: string, payload?: any): string {
+    if (!this.isDevelopment) return '';
+    
+    const requestId = `${method}_${url}_${Date.now()}`;
+    this.performanceTimers.set(requestId, performance.now());
+    
+    this.info('api', `API Request: ${method.toUpperCase()} ${url}`, {
+      requestId,
+      payload: payload ? Object.keys(payload) : undefined,
+      userAgent: navigator.userAgent
+    });
+    
+    return requestId;
+  }
+
+  apiEnd(requestId: string, response?: any, error?: any): void {
+    if (!this.isDevelopment) return;
+    
+    const duration = this.endTimer(requestId, 'api');
+    const logLevel = error ? 'error' : 'info';
+    
+    this.log(logLevel, 'api', `API Response`, {
+      requestId,
+      duration: `${duration.toFixed(2)}ms`,
+      success: !error,
+      responseSize: response ? JSON.stringify(response).length : 0,
+      error: error?.message
+    });
+  }
+
+  // Database Operation Enhanced Logging
+  dbOperationStart(operation: string, table: string, filters?: any): string {
+    if (!this.isDevelopment) return '';
+    
+    const operationId = `${operation}_${table}_${Date.now()}`;
+    this.performanceTimers.set(operationId, performance.now());
+    
+    this.info('database', `DB Operation: ${operation} on ${table}`, {
+      operationId,
+      filters,
+      memoryUsage: this.getMemoryUsage()
+    });
+    
+    return operationId;
+  }
+
+  dbOperationEnd(operationId: string, result?: any, error?: any): void {
+    if (!this.isDevelopment) return;
+    
+    const duration = this.endTimer(operationId, 'database');
+    const logLevel = error ? 'error' : 'info';
+    
+    this.log(logLevel, 'database', `DB Operation Complete`, {
+      operationId,
+      duration: `${duration.toFixed(2)}ms`,
+      success: !error,
+      recordCount: Array.isArray(result?.data) ? result.data.length : result?.data ? 1 : 0,
+      error: error?.message
+    });
+  }
+
+  // Security Event Logging
+  securityEvent(event: string, severity: 'low' | 'medium' | 'high', details?: any): void {
+    const logLevel = severity === 'high' ? 'error' : severity === 'medium' ? 'warn' : 'info';
+    this.log(logLevel, 'security', `Security Event: ${event}`, {
+      severity,
+      details,
+      timestamp: new Date().toISOString(),
+      userAgent: navigator.userAgent,
+      url: window.location.href
+    });
+  }
+
+  // Analytics Event Logging
+  analyticsEvent(event: string, properties?: any, userId?: string): void {
+    this.info('analytics', `Analytics: ${event}`, {
+      properties,
+      userId,
+      url: window.location.href,
+      referrer: document.referrer,
+      timestamp: new Date().toISOString()
+    });
   }
 
   // Utility methods

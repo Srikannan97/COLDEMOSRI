@@ -77,15 +77,8 @@ const ConsentManagement: React.FC = () => {
       
       await database.saveConsents(coupleId, user.id, consents);
       
-      // Check if any spiritual insights are enabled
-      const hasSpiritual = consents.allow_palmistry || consents.allow_astrology || 
-                          consents.allow_numerology || consents.allow_handwriting;
-      
-      if (hasSpiritual) {
-        navigate(`/spiritual-data?couple=${coupleId}&label=${partnerLabel}`);
-      } else {
-        navigate(`/assessment?couple=${coupleId}&label=${partnerLabel}`);
-      }
+      // Navigate to dashboard after saving consents
+      navigate(`/dashboard?couple=${coupleId}&label=${partnerLabel}`);
     } catch (error: any) {
       console.error('Failed to save consents:', error);
       setError('Failed to save preferences. Please try again.');
@@ -194,7 +187,7 @@ const ConsentManagement: React.FC = () => {
                           key={item.key}
                           className={`p-4 border-2 rounded-xl transition-all duration-200 cursor-pointer ${
                             consents[item.key as keyof typeof consents]
-                              ? 'border-teal-300 dark:border-teal-600 bg-teal-50 dark:bg-teal-900/20'
+                              ? 'border-teal-500 dark:border-teal-400 bg-teal-100 dark:bg-teal-800/30'
                               : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-500'
                           }`}
                           onClick={() => handleConsentChange(item.key, !consents[item.key as keyof typeof consents])}
@@ -209,7 +202,11 @@ const ConsentManagement: React.FC = () => {
                             </div>
                             <div className="flex-1">
                               <div className="flex items-center justify-between">
-                                <h4 className="font-semibold text-gray-900 dark:text-white">{item.title}</h4>
+                                <h4 className={`font-semibold ${
+                                  consents[item.key as keyof typeof consents]
+                                    ? 'text-gray-900 dark:text-white'
+                                    : 'text-gray-900 dark:text-white'
+                                }`}>{item.title}</h4>
                                 <div className={`w-5 h-5 rounded border-2 transition-colors ${
                                   consents[item.key as keyof typeof consents]
                                     ? 'bg-teal-600 border-teal-600'
@@ -222,7 +219,11 @@ const ConsentManagement: React.FC = () => {
                                   )}
                                 </div>
                               </div>
-                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{item.description}</p>
+                              <p className={`text-sm mt-1 ${
+                                consents[item.key as keyof typeof consents]
+                                  ? 'text-gray-700 dark:text-gray-300'
+                                  : 'text-gray-600 dark:text-gray-400'
+                              }`}>{item.description}</p>
                             </div>
                           </div>
                         </div>
@@ -233,9 +234,9 @@ const ConsentManagement: React.FC = () => {
             ))}
           </div>
 
-          <div className="mt-8 bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-800">
-            <h4 className="font-semibold text-blue-900 dark:text-blue-300 mb-2">Important Notes</h4>
-            <ul className="text-sm text-blue-800 dark:text-blue-300 space-y-1">
+          <div className="mt-8 bg-blue-50 dark:bg-blue-900/30 rounded-xl p-6 border border-blue-200 dark:border-blue-700">
+            <h4 className="font-semibold text-blue-900 dark:text-blue-200 mb-2">Important Notes</h4>
+            <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
               <li>• You can change these settings anytime in your dashboard</li>
               <li>• Your partner has their own separate consent preferences</li>
               <li>• Coaches only see what you explicitly allow them to see</li>

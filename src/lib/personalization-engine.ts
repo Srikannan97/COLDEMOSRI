@@ -98,28 +98,48 @@ interface WidgetConfig {
 }
 
 export class PersonalizationEngine {
-  private static instance: PersonalizationEngine;
+  private static instance: PersonalisationEngine;
   private profiles: Map<string, PersonalizationProfile> = new Map();
   private learningQueue: Map<string, any[]> = new Map();
 
   private constructor() {}
 
-  static getInstance(): PersonalizationEngine {
+  static getInstance(): PersonalisationEngine {
     if (!this.instance) {
       this.instance = new PersonalizationEngine();
     }
     return this.instance;
   }
 
-  // Initialize personalization for a user
+  // Initialize personalisation for a user
   async initializeProfile(userId: string): Promise<PersonalizationProfile> {
     try {
-      // Fetch existing profile or create new
-      const { data: existingProfile } = await supabase
-        .from('personalization_profiles')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
+      // Try to fetch existing profile from individual_user_profiles table
+      let existingProfile = null;
+      try {
+        const { data, error } = await supabase
+          .from('individual_user_profiles')
+          .select(`
+            *,
+            spiritual_insights_preferences,
+            personality_traits,
+            interests_hobbies,
+            lifestyle_preferences,
+            values_beliefs,
+            communication_style
+          `)
+          .eq('user_id', userId)
+          .single();
+        
+        if (error && error.code !== 'PGRST116') {
+          throw error;
+        } else if (data) {
+          // Convert individual profile to personalisation profile format
+          existingProfile = this.convertIndividualProfileToPersonalisation(data);
+        }
+      } catch (dbError) {
+        console.warn('Individual profile not available, using defaults:', dbError);
+      }
 
       if (existingProfile) {
         const profile = this.deserializeProfile(existingProfile);
@@ -127,32 +147,53 @@ export class PersonalizationEngine {
         return profile;
       }
 
-      // Create new profile based on assessment data
+      // Create new profile with fallback defaults
       const profile = await this.createInitialProfile(userId);
-      await this.saveProfile(profile);
+      
+      // Try to save, but don't fail if table doesn't exist
+      try {
+        await this.saveProfile(profile);
+      } catch (saveError) {
+        console.warn('Could not save personalisation profile, continuing with memory-only:', saveError);
+      }
+      
       this.profiles.set(userId, profile);
       return profile;
     } catch (error) {
-      console.error('Error initializing profile:', error);
-      throw error;
+      console.error('Error initializing profile, using defaults:', error);
+      // Return default profile as fallback
+      return this.createDefaultProfile(userId);
     }
   }
 
   // Create initial profile based on assessment and personality data
   private async createInitialProfile(userId: string): Promise<PersonalizationProfile> {
-    // Fetch user's assessment and personality data
-    const { data: personalityData } = await supabase
-      .from('personality_assessments')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
+    // Fetch user's assessment and personality data with fallbacks
+    let personalityData = null;
+    let assessmentData = null;
 
-    const { data: assessmentData } = await supabase
-      .from('v_partner_domain_scores')
-      .select('*')
-      .eq('user_id', userId);
+    try {
+      const { data } = await supabase
+        .from('personality_assessments')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+      personalityData = data;
+    } catch (error) {
+      console.warn('Personality assessments not available:', error);
+    }
 
-    // Determine preferences based on personality type
+    try {
+      const { data } = await supabase
+        .from('v_partner_domain_scores')
+        .select('*')
+        .eq('user_id', userId);
+      assessmentData = data;
+    } catch (error) {
+      console.warn('Assessment data not available:', error);
+    }
+
+    // Determine preferences based on personality type (with fallback to defaults)
     const preferences = this.derivePreferences(personalityData);
     
     // Initialize behavior tracking
@@ -225,7 +266,7 @@ export class PersonalizationEngine {
     };
   }
 
-  // Generate personalized recommendations
+  // Generate personalised recommendations
   private async generateRecommendations(
     userId: string,
     personalityData: any,
@@ -303,7 +344,7 @@ export class PersonalizationEngine {
     // Sensors prefer simpler interfaces
     const complexity = mbtiType.includes('S') ? 'simple' : 'standard';
     
-    // Judgers like organized layouts
+    // Judgers like organised layouts
     const layout = mbtiType.includes('J') ? 'grid' : 'cards';
 
     return {
@@ -445,7 +486,7 @@ export class PersonalizationEngine {
     return profile.adaptations;
   }
 
-  // Apply personalization to content
+  // Apply personalisation to content
   async personalizeContent(userId: string, content: any): Promise<any> {
     const profile = this.profiles.get(userId) || await this.initializeProfile(userId);
     
@@ -510,24 +551,195 @@ export class PersonalizationEngine {
   private deserializeProfile(data: any): PersonalizationProfile {
     return {
       userId: data.user_id,
-      preferences: data.preferences,
-      behavior: data.behavior,
-      recommendations: data.recommendations,
-      adaptations: data.adaptations
+      preferences: data.preferences || {
+        communicationStyle: 'detailed',
+        learningStyle: 'reading',
+        timePreference: 'evening',
+        contentDepth: 'intermediate',
+        notificationFrequency: 'moderate',
+        privacyLevel: 'moderate'
+      },
+      behavior: data.behavior || {
+        avgSessionDuration: 0,
+        mostActiveHours: [19, 20, 21],
+        frequentlyUsedFeatures: [],
+        completionRates: {},
+        interactionPatterns: [],
+        responseTime: 0
+      },
+      recommendations: data.recommendations || {
+        nextSteps: [],
+        suggestedContent: [],
+        optimalTiming: this.getDefaultTimeWindows(),
+        personalizedGoals: [],
+        matchedResources: []
+      },
+      adaptations: data.adaptations || {
+        theme: 'auto',
+        fontSize: 'medium',
+        complexity: 'standard',
+        shortcuts: [],
+        dashboardLayout: {
+          sections: ['monitoring', 'assessment', 'spiritual'],
+          priority: 'analytics',
+          widgets: []
+        },
+        highlightedFeatures: []
+      }
     };
   }
 
   private async saveProfile(profile: PersonalizationProfile): Promise<void> {
-    await supabase
-      .from('personalization_profiles')
-      .upsert({
-        user_id: profile.userId,
-        preferences: profile.preferences,
-        behavior: profile.behavior,
-        recommendations: profile.recommendations,
-        adaptations: profile.adaptations,
-        updated_at: new Date().toISOString()
-      });
+    try {
+      // Save personalization data to individual_user_profiles table
+      await supabase
+        .from('individual_user_profiles')
+        .upsert({
+          user_id: profile.userId,
+          // Map personalization data to individual profile fields
+          spiritual_insights_preferences: profile.preferences,
+          personality_traits: {
+            preferences: profile.preferences,
+            behavior: profile.behavior,
+            adaptations: profile.adaptations
+          },
+          communication_style: {
+            style: profile.preferences.communicationStyle,
+            learningStyle: profile.preferences.learningStyle
+          },
+          lifestyle_preferences: {
+            timePreference: profile.preferences.timePreference,
+            notificationFrequency: profile.preferences.notificationFrequency
+          },
+          updated_at: new Date().toISOString()
+        });
+    } catch (error) {
+      console.warn('Could not save to individual_user_profiles, using fallback storage:', error);
+      // Fallback to localStorage for development/testing
+      localStorage.setItem(`personalization_${profile.userId}`, JSON.stringify(profile));
+    }
+  }
+
+  private convertIndividualProfileToPersonalization(data: any): any {
+    return {
+      user_id: data.user_id,
+      preferences: data.spiritual_insights_preferences || {
+        communicationStyle: data.communication_style?.style || 'detailed',
+        learningStyle: data.communication_style?.learningStyle || 'reading',
+        timePreference: data.lifestyle_preferences?.timePreference || 'evening',
+        contentDepth: 'intermediate',
+        notificationFrequency: data.lifestyle_preferences?.notificationFrequency || 'moderate',
+        privacyLevel: data.privacy_level <= 3 ? 'private' : data.privacy_level <= 5 ? 'moderate' : 'open'
+      },
+      behavior: data.personality_traits?.behavior || {
+        avgSessionDuration: 0,
+        mostActiveHours: [19, 20, 21],
+        frequentlyUsedFeatures: [],
+        completionRates: {},
+        interactionPatterns: [],
+        responseTime: 0
+      },
+      recommendations: {
+        nextSteps: this.getNextStepsFromProfile(data),
+        suggestedContent: [],
+        optimalTiming: this.getDefaultTimeWindows(),
+        personalizedGoals: [],
+        matchedResources: []
+      },
+      adaptations: data.personality_traits?.adaptations || {
+        theme: 'auto',
+        fontSize: 'medium',
+        complexity: 'standard',
+        shortcuts: [],
+        dashboardLayout: {
+          sections: ['monitoring', 'assessment', 'spiritual'],
+          priority: 'analytics',
+          widgets: []
+        },
+        highlightedFeatures: this.getHighlightedFeaturesFromProfile(data)
+      }
+    };
+  }
+
+  private getNextStepsFromProfile(data: any): string[] {
+    const steps = [];
+    
+    if (!data.psychological_assessment_completed) {
+      steps.push('Complete personality assessment');
+    }
+    
+    if (data.profile_completeness_score < 80) {
+      steps.push('Complete your profile');
+    }
+    
+    if (!data.palmistry_analysis_completed && data.spiritual_insights_preferences?.allow_palmistry) {
+      steps.push('Upload palm photos for analysis');
+    }
+    
+    if (!data.astrology_analysis_completed && data.spiritual_insights_preferences?.allow_astrology) {
+      steps.push('Provide birth details for astrology');
+    }
+    
+    return steps.length > 0 ? steps : ['Explore relationship compatibility features'];
+  }
+
+  private getHighlightedFeaturesFromProfile(data: any): string[] {
+    const features = [];
+    
+    if (data.profile_completeness_score < 50) {
+      features.push('profile-setup');
+    }
+    
+    if (!data.psychological_assessment_completed) {
+      features.push('assessment');
+    }
+    
+    if (data.matchmaking_status === 'available') {
+      features.push('matching');
+    }
+    
+    return features;
+  }
+
+  private createDefaultProfile(userId: string): PersonalizationProfile {
+    return {
+      userId,
+      preferences: {
+        communicationStyle: 'detailed',
+        learningStyle: 'reading',
+        timePreference: 'evening',
+        contentDepth: 'intermediate',
+        notificationFrequency: 'moderate',
+        privacyLevel: 'moderate'
+      },
+      behavior: {
+        avgSessionDuration: 0,
+        mostActiveHours: [19, 20, 21],
+        frequentlyUsedFeatures: [],
+        completionRates: {},
+        interactionPatterns: [],
+        responseTime: 0
+      },
+      recommendations: {
+        nextSteps: ['Complete your profile assessment', 'Set up couple preferences'],
+        suggestedContent: [],
+        optimalTiming: this.getDefaultTimeWindows(),
+        personalizedGoals: [],
+        matchedResources: []
+      },
+      adaptations: {
+        theme: 'auto',
+        fontSize: 'medium',
+        complexity: 'standard',
+        shortcuts: [],
+        dashboardLayout: {
+          sections: ['monitoring', 'assessment', 'spiritual'],
+          priority: 'analytics',
+          widgets: []
+        },
+        highlightedFeatures: ['assessment', 'couple-setup']
+      }
+    };
   }
 }
 

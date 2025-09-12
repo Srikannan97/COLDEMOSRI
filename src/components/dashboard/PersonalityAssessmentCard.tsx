@@ -19,6 +19,7 @@ import 'react-circular-progressbar/dist/styles.css';
 import PersonalityAssessmentService from '../../services/personalityAssessment';
 import LoadingState from '../ui/LoadingState';
 import { toast } from 'react-hot-toast';
+import { logger } from '../../lib/logger';
 
 import type { PersonalityAssessment } from '../../types/personalityAssessment';
 
@@ -41,16 +42,44 @@ const PersonalityAssessmentCard: React.FC<PersonalityAssessmentCardProps> = ({
   // Load user's assessment status
   useEffect(() => {
     const loadAssessment = async () => {
-      if (!userId) return;
+      if (!userId) {
+        logger.warn('assessment', 'PersonalityAssessmentCard: No userId provided');
+        return;
+      }
+
+      logger.componentMount('PersonalityAssessmentCard', { userId, variant });
+      logger.startUserFlow('assessment_card_load', userId, { variant });
+      
+      const timerId = logger.startTimer('assessment_load');
 
       try {
         setLoading(true);
+        logger.trackFlowStep('assessment_card_load', 'fetching_data', { userId });
+        
         const assessmentData = await PersonalityAssessmentService.getUserAssessment(userId);
+        
+        logger.trackFlowStep('assessment_card_load', 'data_received', { 
+          hasAssessment: !!assessmentData,
+          status: assessmentData?.completion_status,
+          progress: assessmentData?.progress_percentage
+        });
+        
         setAssessment(assessmentData);
+        logger.endUserFlow('assessment_card_load', 'success', { assessmentStatus: assessmentData?.completion_status });
       } catch (err) {
-        console.error('Error loading assessment:', err);
+        logger.error('assessment', 'Failed to load assessment', { 
+          error: err, 
+          userId, 
+          variant,
+          stackTrace: err instanceof Error ? err.stack : undefined
+        });
+        
+        logger.trackFlowStep('assessment_card_load', 'error_occurred', { error: err });
+        logger.endUserFlow('assessment_card_load', 'error', { error: err });
+        
         setError('Failed to load assessment status');
       } finally {
+        logger.endTimer(timerId, 'assessment');
         setLoading(false);
       }
     };
@@ -60,11 +89,25 @@ const PersonalityAssessmentCard: React.FC<PersonalityAssessmentCardProps> = ({
 
   // Handle start/continue assessment
   const handleStartAssessment = () => {
+    logger.userAction('start_assessment', 'PersonalityAssessmentCard', {
+      userId,
+      currentStatus: assessment?.completion_status,
+      variant
+    });
+    
+    logger.navigation(window.location.pathname, '/dashboard/personality-assessment');
     navigate('/dashboard/personality-assessment');
   };
 
   // Handle view results
   const handleViewResults = () => {
+    logger.userAction('view_results', 'PersonalityAssessmentCard', {
+      userId,
+      assessmentId: assessment?.id,
+      variant
+    });
+    
+    logger.navigation(window.location.pathname, '/dashboard/personality-results');
     navigate('/dashboard/personality-results', {
       state: { assessmentId: assessment?.id }
     });
@@ -72,15 +115,36 @@ const PersonalityAssessmentCard: React.FC<PersonalityAssessmentCardProps> = ({
 
   // Handle retake assessment
   const handleRetakeAssessment = async () => {
+    logger.userAction('retake_assessment', 'PersonalityAssessmentCard', {
+      userId,
+      previousAssessmentId: assessment?.id,
+      variant
+    });
+    
+    const timerId = logger.startTimer('assessment_retake');
+    
     try {
       // Create new assessment
       if (userId) {
+        logger.info('assessment', 'Creating new assessment for retake', { userId });
         await PersonalityAssessmentService.getOrCreateAssessment(userId);
+        
+        logger.navigation(window.location.pathname, '/dashboard/personality-assessment');
         navigate('/dashboard/personality-assessment');
+        
+        logger.analyticsEvent('assessment_retake_started', { userId, variant });
       }
     } catch (error) {
-      console.error('Error starting new assessment:', error);
+      logger.error('assessment', 'Failed to start new assessment', { 
+        error, 
+        userId, 
+        variant,
+        stackTrace: error instanceof Error ? error.stack : undefined
+      });
+      
       toast.error('Failed to start new assessment');
+    } finally {
+      logger.endTimer(timerId, 'assessment');
     }
   };
 

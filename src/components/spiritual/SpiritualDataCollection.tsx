@@ -770,8 +770,25 @@ const SpiritualDataCollection: React.FC = () => {
                             </button>
                           </div>
                         ) : (
-                          <>
+                          <div className="space-y-3">
                             <Camera className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                            
+                            {/* Camera option */}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'left')}
+                              className="hidden"
+                              id="left-palm-camera"
+                            />
+                            <label htmlFor="left-palm-camera" className="cursor-pointer block">
+                              <div className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-amber-700 transition-colors">
+                                📷 Take Photo
+                              </div>
+                            </label>
+                            
+                            {/* File upload option */}
                             <input
                               type="file"
                               accept="image/*"
@@ -779,12 +796,12 @@ const SpiritualDataCollection: React.FC = () => {
                               className="hidden"
                               id="left-palm"
                             />
-                            <label htmlFor="left-palm" className="cursor-pointer">
-                              <span className="text-sm text-gray-600 dark:text-gray-400">
-                                Click to upload left palm photo
-                              </span>
+                            <label htmlFor="left-palm" className="cursor-pointer block">
+                              <div className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">
+                                📁 Choose from Gallery
+                              </div>
                             </label>
-                          </>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -813,8 +830,25 @@ const SpiritualDataCollection: React.FC = () => {
                             </button>
                           </div>
                         ) : (
-                          <>
+                          <div className="space-y-3">
                             <Camera className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                            
+                            {/* Camera option */}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'right')}
+                              className="hidden"
+                              id="right-palm-camera"
+                            />
+                            <label htmlFor="right-palm-camera" className="cursor-pointer block">
+                              <div className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-amber-700 transition-colors">
+                                📷 Take Photo
+                              </div>
+                            </label>
+                            
+                            {/* File upload option */}
                             <input
                               type="file"
                               accept="image/*"
@@ -822,12 +856,12 @@ const SpiritualDataCollection: React.FC = () => {
                               className="hidden"
                               id="right-palm"
                             />
-                            <label htmlFor="right-palm" className="cursor-pointer">
-                              <span className="text-sm text-gray-600 dark:text-gray-400">
-                                Click to upload right palm photo
-                              </span>
+                            <label htmlFor="right-palm" className="cursor-pointer block">
+                              <div className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">
+                                📁 Choose from Gallery
+                              </div>
                             </label>
-                          </>
+                          </div>
                         )}
                       </div>
                     </div>

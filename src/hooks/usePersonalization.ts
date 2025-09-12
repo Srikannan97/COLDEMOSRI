@@ -58,7 +58,7 @@ export function usePersonalization(): UsePersonalizationReturn {
       // Apply UI adaptations
       applyUIAdaptations(profile.adaptations);
     } catch (error) {
-      console.error('Error initializing personalization:', error);
+      console.error('Error initialising personalisation:', error);
     } finally {
       setLoading(false);
     }
@@ -88,7 +88,7 @@ export function usePersonalization(): UsePersonalizationReturn {
     localStorage.setItem('ui-complexity', adaptations.complexity || 'standard');
   };
 
-  const trackEvent = useCallback(async (event: BehaviorEvent) => {
+  const trackEvent = useCallback(async (event: BehaviourEvent) => {
     if (!user) return;
 
     try {
@@ -104,7 +104,7 @@ export function usePersonalization(): UsePersonalizationReturn {
     try {
       return await personalizationEngine.personalizeContent(user.id, content);
     } catch (error) {
-      console.error('Error personalizing content:', error);
+      console.error('Error personalising content:', error);
       return content;
     }
   }, [user]);
@@ -177,7 +177,7 @@ export function useAdaptiveContent(contentId: string) {
       // Fetch base content (mock implementation)
       const baseContent = await fetchContent(contentId);
       
-      // Personalize it
+      // Personalise it
       const personalizedContent = await getPersonalizedContent(baseContent);
       
       setContent(personalizedContent);
@@ -197,7 +197,7 @@ async function fetchContent(contentId: string): Promise<any> {
   return {
     id: contentId,
     title: 'Sample Content',
-    text: 'This is sample content that will be personalized.',
+    text: 'This is sample content that will be personalised.',
     type: 'article'
   };
 }

@@ -207,28 +207,78 @@ const AssessmentModule: React.FC = () => {
       // Complete submission
       await database.completeSubmission(submission.id);
       
-      // Check if both partners have completed
-      const { data: bothCompleted, error: checkError } = await database.supabase
-        .from('submissions')
-        .select('user_id, status')
-        .eq('assessment_id', assessment!.id)
-        .in('user_id', await getCoupleUserIds());
+      // For couples: Check if both partners have completed
+      if (coupleId && coupleId.trim() !== '') {
+        const { data: bothCompleted, error: checkError } = await database.supabase
+          .from('submissions')
+          .select('user_id, status')
+          .eq('assessment_id', assessment!.id)
+          .in('user_id', await getCoupleUserIds());
 
-      if (checkError) throw checkError;
+        if (checkError) throw checkError;
 
-      const completedCount = bothCompleted?.filter(s => s.status === 'complete').length || 0;
-      
-      if (completedCount === 2) {
-        // Both completed - generate coaching plan on server
-        await callTherapyOperation('generate_coaching_plan', { coupleId });
+        const completedCount = bothCompleted?.filter(s => s.status === 'complete').length || 0;
+        
+        if (completedCount === 2) {
+          // Both completed - generate coaching plan on server
+          await callTherapyOperation('generate_coaching_plan', { coupleId });
+        }
       }
       
-      navigate('/dashboard');
+      // Smart routing based on user's journey and context
+      await routeAfterAssessmentCompletion();
+      
     } catch (error: any) {
       console.error('Failed to complete assessment:', error);
       setError('Failed to complete assessment. Please try again.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const routeAfterAssessmentCompletion = async () => {
+    try {
+      // Determine next step based on journey type and completion status
+      if (coupleId && coupleId.trim() !== '') {
+        // Couples journey - always go to couples dashboard
+        navigate('/dashboard');
+        return;
+      }
+      
+      // For individual/matchmaking journeys, provide smart routing
+      const assessmentType = new URLSearchParams(window.location.search).get('type');
+      const isPersonalityAssessment = assessmentType === 'personality';
+      
+      // Check user's journey preference from localStorage or URL params
+      const urlParams = new URLSearchParams(window.location.search);
+      const landingSource = urlParams.get('source') || sessionStorage.getItem('landingSource');
+      
+      if (landingSource === 'matchmaking' || landingSource === 'couples') {
+        // User came from matchmaking or couples landing
+        if (isPersonalityAssessment) {
+          // After personality assessment, suggest next steps with guidance
+          navigate('/individual/dashboard?tab=overview&source=assessment_complete&highlight=next_steps');
+        } else {
+          // After relationship assessment, go to compatibility features
+          navigate('/individual/dashboard?tab=compatibility-gallery&source=assessment_complete');
+        }
+      } else {
+        // Individual journey: focus on personal analysis
+        if (isPersonalityAssessment) {
+          navigate('/individual/dashboard?tab=personal-analysis&source=assessment_complete&highlight=personality');
+        } else {
+          navigate('/individual/dashboard?tab=personal-analysis&source=assessment_complete');
+        }
+      }
+      
+    } catch (error) {
+      logger.error('assessment', 'Smart routing failed, using fallback', { error });
+      // Fallback to basic routing
+      if (coupleId && coupleId.trim() !== '') {
+        navigate('/dashboard');
+      } else {
+        navigate('/individual/dashboard');
+      }
     }
   };
 
