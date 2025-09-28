@@ -36,6 +36,7 @@ import PersonalFutureInsightsWidget from '../predictions/PersonalFutureInsightsW
 import PredictionPrivacyControls from '../predictions/PredictionPrivacyControls';
 import PredictionTimelineVisualization from '../predictions/PredictionTimelineVisualization';
 import AcharyaChatWidget from '../chatbot/AcharyaChatWidget';
+import PersonalizationSettings from '../personalization/PersonalizationSettings';
 import ReturningUserDashboard from '../workflow/ReturningUserDashboard';
 import AnalysisStatusTracker from '../workflow/AnalysisStatusTracker';
 import AnalysisProgressBanner from '../workflow/AnalysisProgressBanner';
@@ -50,15 +51,17 @@ import type {
 } from '../../types/database';
 
 const IndividualUserDashboard: React.FC = () => {
-  const { user, signOut } = useAuth();
+  const { user, signOut, getUserDisplayName } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
+  console.log('🔄 Current activeTab:', activeTab);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [analysisStatuses, setAnalysisStatuses] = useState<AnalysisWorkflowStatus[]>([]);
   const [showProgressBanner, setShowProgressBanner] = useState(true);
   const [isReturningUser, setIsReturningUser] = useState(false);
+  const [showIncompleteOnboarding, setShowIncompleteOnboarding] = useState(false);
 
   // Profile data states
   const [profile, setProfile] = useState<IndividualUserProfile | null>(null);
@@ -100,9 +103,14 @@ const IndividualUserDashboard: React.FC = () => {
       
       logger.trackFlowStep('dashboard_load', 'data_fetching_started', { showRefreshing });
 
-      // Load all profile data in parallel
+      // Load all profile data in parallel with timeout protection
       logger.group('Dashboard Data Parallel Load', true);
-      
+
+      // Add timeout protection for each database call
+      const timeoutPromise = (ms: number) => new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Database timeout')), ms)
+      );
+
       const [
         profileData,
         preferencesData,
@@ -110,11 +118,11 @@ const IndividualUserDashboard: React.FC = () => {
         readinessData,
         spiritualData
       ] = await Promise.all([
-        database.getIndividualUserProfile(user.id),
-        database.getUserMatchmakingPreferences(user.id),
-        database.getUserPrivacySettings(user.id),
-        database.getUserReadinessIndicators(user.id),
-        database.getUserSpiritualSummary(user.id)
+        Promise.race([database.getIndividualUserProfile(user.id), timeoutPromise(3000)]).catch(() => null),
+        Promise.race([database.getUserMatchmakingPreferences(user.id), timeoutPromise(3000)]).catch(() => null),
+        Promise.race([database.getUserPrivacySettings(user.id), timeoutPromise(3000)]).catch(() => null),
+        Promise.race([database.getUserReadinessIndicators(user.id), timeoutPromise(3000)]).catch(() => null),
+        Promise.race([database.getUserSpiritualSummary(user.id), timeoutPromise(3000)]).catch(() => null)
       ]);
       
       logger.groupEnd();
@@ -129,10 +137,39 @@ const IndividualUserDashboard: React.FC = () => {
 
       // Initialize profile if it doesn't exist
       if (!profileData) {
-        const initialized = await database.initializeIndividualUserProfile(user.id);
-        setProfile(initialized.profile);
-        setPreferences(initialized.preferences);
-        setPrivacySettings(initialized.privacy);
+        try {
+          const initialized = await database.initializeIndividualUserProfile(user.id);
+          setProfile(initialized.profile);
+          setPreferences(initialized.preferences);
+          setPrivacySettings(initialized.privacy);
+        } catch (initError) {
+          logger.warn('dashboard', 'Failed to initialize profile, using defaults', { initError });
+          // Set default values when database initialization fails
+          setProfile({
+            id: '',
+            user_id: user.id,
+            display_name: getUserDisplayName(),
+            bio: '',
+            birth_date: null,
+            matchmaking_status: 'available',
+            relationship_status: 'single',
+            looking_for: 'long_term',
+            profile_completeness_score: 0,
+            profile_completion_steps: {},
+            psychological_assessment_completed: false,
+            palmistry_analysis_completed: false,
+            astrology_analysis_completed: false,
+            numerology_analysis_completed: false,
+            handwriting_analysis_completed: false,
+            analysis_completion_status: {},
+            spiritual_insights_preferences: {},
+            coaching_preferences: {},
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+          setPreferences(null);
+          setPrivacySettings(null);
+        }
       } else {
         setProfile(profileData);
         setPreferences(preferencesData);
@@ -142,13 +179,17 @@ const IndividualUserDashboard: React.FC = () => {
       setReadinessIndicators(readinessData);
       setSpiritualSummary(spiritualData);
 
-      // Load analysis workflow status
+      // Load analysis workflow status with timeout protection
+      let statuses: any[] = [];
       try {
         logger.trackFlowStep('dashboard_load', 'loading_analysis_status');
-        const statuses = await analysisManager.getUserAnalysisProgress(user.id);
+        statuses = await Promise.race([
+          analysisManager.getUserAnalysisProgress(user.id),
+          timeoutPromise(5000)
+        ]).catch(() => []);
         setAnalysisStatuses(statuses);
         setIsReturningUser(statuses.length > 0);
-        
+
         logger.info('dashboard', 'Analysis statuses loaded', {
           statusCount: statuses.length,
           isReturningUser: statuses.length > 0
@@ -156,10 +197,28 @@ const IndividualUserDashboard: React.FC = () => {
       } catch (error) {
         logger.warn('dashboard', 'Failed to load analysis statuses', { error });
         console.warn('Failed to load analysis statuses:', error);
+        statuses = []; // Set empty array as fallback
+      }
+
+      // Check for incomplete onboarding flow
+      const hasIncompleteFlow = checkIncompleteOnboardingFlow();
+      if (hasIncompleteFlow) {
+        setShowIncompleteOnboarding(true);
+        logger.info('dashboard', 'Detected incomplete onboarding flow', {
+          userId: user.id,
+          profileCompleteness: profile?.profile_completeness_score,
+          hasConsents: !!(sessionStorage.getItem('consentsCompleted')),
+          hasSpiritual: !!(spiritualData && (spiritualData.has_astrology || spiritualData.has_palmistry))
+        });
       }
 
       // Update last active timestamp
-      await database.updateUserLastActive(user.id);
+      try {
+        await database.updateUserLastActive(user.id);
+      } catch (error) {
+        logger.warn('dashboard', 'Failed to update last active timestamp', { error });
+        // Non-critical, continue with dashboard loading
+      }
       
       logger.trackFlowStep('dashboard_load', 'data_load_complete');
       logger.endUserFlow('dashboard_load', 'success', {
@@ -199,19 +258,56 @@ const IndividualUserDashboard: React.FC = () => {
 
   const handleLogout = async () => {
     logger.userAction('logout', 'IndividualUserDashboard', { userId: user?.id });
-    
+
     try {
       logger.info('auth', 'User initiating logout from dashboard');
       await signOut();
-      
-      logger.navigation('/individual/dashboard', '/');
-      navigate('/');
-      
+      // Navigation handled by AuthContext
+
       logger.analyticsEvent('user_logout', { source: 'dashboard', userId: user?.id });
     } catch (error) {
       logger.error('auth', 'Logout failed from dashboard', { error, userId: user?.id });
       console.error('Logout failed:', error);
     }
+  };
+
+  const checkIncompleteOnboardingFlow = (): boolean => {
+    if (!profile) return false;
+
+    // Check for various incomplete flow indicators
+    const indicators = {
+      lowProfileCompleteness: (profile.profile_completeness_score || 0) < 30,
+      noConsents: !sessionStorage.getItem('consentsCompleted'),
+      noSpiritualData: !(profile.astrology_analysis_completed || profile.palmistry_analysis_completed || profile.numerology_analysis_completed),
+      firstTimeUser: !localStorage.getItem(`userOnboardingCompleted_${user?.id}`),
+      hasRegistrationSession: !!sessionStorage.getItem('registrationContext')
+    };
+
+    // User has incomplete flow if they have multiple indicators
+    const incompleteCount = Object.values(indicators).filter(Boolean).length;
+    return incompleteCount >= 2;
+  };
+
+  const handleCompleteOnboarding = () => {
+    logger.userAction('complete_onboarding_from_dashboard', 'IndividualUserDashboard', {
+      userId: user?.id,
+      profileCompleteness: profile?.profile_completeness_score
+    });
+
+    // Check if user needs to complete consent first
+    if (!sessionStorage.getItem('consentsCompleted')) {
+      navigate('/consents');
+    } else {
+      navigate('/onboarding');
+    }
+  };
+
+  const dismissIncompleteFlow = () => {
+    setShowIncompleteOnboarding(false);
+    if (user?.id) {
+      localStorage.setItem(`dismissedIncompleteFlow_${user.id}`, Date.now().toString());
+    }
+    logger.userAction('dismiss_incomplete_flow', 'IndividualUserDashboard', { userId: user?.id });
   };
 
   const getStatusColor = (status?: string) => {
@@ -375,7 +471,7 @@ const IndividualUserDashboard: React.FC = () => {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Gallery className="w-8 h-8 text-purple-600 group-hover:scale-110 transition-transform" />
-              {userId && profile?.profile_completeness_score && profile.profile_completeness_score >= 80 && (
+              {user?.id && profile?.profile_completeness_score && profile.profile_completeness_score >= 80 && (
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
               )}
             </div>
@@ -383,12 +479,12 @@ const IndividualUserDashboard: React.FC = () => {
           </div>
           <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Find Your Match</h4>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {userId && profile?.profile_completeness_score && profile.profile_completeness_score >= 80 
+            {user?.id && profile?.profile_completeness_score && profile.profile_completeness_score >= 80
               ? 'Browse compatible singles and couple insights'
               : 'Explore compatibility insights and examples'
             }
           </p>
-          {userId && profile?.profile_completeness_score && profile.profile_completeness_score >= 80 && (
+          {user?.id && profile?.profile_completeness_score && profile.profile_completeness_score >= 80 && (
             <div className="absolute top-2 right-2">
               <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">Ready</span>
             </div>
@@ -458,7 +554,7 @@ const IndividualUserDashboard: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <div className="bg-white dark:bg-gray-800 p-3 rounded-lg text-center">
             <div className="text-xl font-bold text-purple-600">
-              {profile?.profile_completeness_score && profile.profile_completeness_score >= 80 ? '12-18' : '0-3'}
+              {user?.id && profile?.profile_completeness_score && profile.profile_completeness_score >= 80 ? '12-18' : '0-3'}
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-400">Potential Matches</p>
           </div>
@@ -544,14 +640,364 @@ const IndividualUserDashboard: React.FC = () => {
     </div>
   );
 
+  const renderInsightsAnalyticsTab = () => {
+    console.log('🔍 renderInsightsAnalyticsTab called', {
+      profile,
+      spiritualSummary,
+      hasAnyAnalysis: profile?.psychological_assessment_completed || (spiritualSummary && spiritualSummary.total_insights > 0)
+    });
+
+    const hasAnyAnalysis = profile?.psychological_assessment_completed ||
+                          (spiritualSummary && spiritualSummary.total_insights > 0);
+
+    return (
+      <div className="space-y-6">
+        {/* Analytics Header */}
+        <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-2xl p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <BarChart3 className="h-8 w-8 text-blue-600" />
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Insights & Analytics</h2>
+              <p className="text-gray-600 dark:text-gray-400">Track your progress and understand your relationship patterns</p>
+            </div>
+          </div>
+
+          {!hasAnyAnalysis && (
+            <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertTriangle className="h-5 w-5 text-amber-600" />
+                <p className="font-medium text-amber-900 dark:text-amber-100">No Analysis Data Available</p>
+              </div>
+              <p className="text-sm text-amber-800 dark:text-amber-200 mb-3">
+                Complete your assessments and spiritual analyses to see detailed insights and analytics here.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => navigate('/assessment')}
+                  className="text-sm bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg transition-colors"
+                >
+                  Start Assessment
+                </button>
+                <button
+                  onClick={() => navigate('/spiritual-data')}
+                  className="text-sm bg-purple-600 hover:bg-purple-700 text-white px-3 py-1 rounded-lg transition-colors"
+                >
+                  Start Spiritual Analysis
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+      {/* Ready for Analysis Alert */}
+      {profile?.dob && (spiritualSummary?.total_insights || 0) === 0 && (
+        <div className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl p-6 border border-purple-200 dark:border-purple-800">
+          <div className="flex items-center gap-4">
+            <div className="flex-shrink-0 w-12 h-12 bg-purple-600 rounded-full flex items-center justify-center">
+              <Crystal className="h-6 w-6 text-white" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                Your Spiritual Analysis is Ready!
+              </h3>
+              <p className="text-gray-600 dark:text-gray-400 mb-3">
+                We have your birth details. Complete your astrology and numerology analysis now to unlock deep insights about your personality and compatibility.
+              </p>
+              <button
+                onClick={() => navigate('/spiritual-data')}
+                className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors flex items-center gap-2 font-medium"
+              >
+                <Crystal className="h-5 w-5" />
+                Start Your Analysis
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Key Metrics Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Profile Completeness */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg">
+              <User className="h-6 w-6 text-blue-600" />
+            </div>
+            <span className="text-2xl font-bold text-blue-600">{profile?.profile_completeness_score || 0}%</span>
+          </div>
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Profile Complete</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Your profile completion progress</p>
+        </div>
+
+        {/* Analysis Progress */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-2 bg-purple-100 dark:bg-purple-900/20 rounded-lg">
+              <Star className="h-6 w-6 text-purple-600" />
+            </div>
+            <span className="text-2xl font-bold text-purple-600">{spiritualSummary?.total_insights || 0}/4</span>
+          </div>
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Analyses Done</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Spiritual insights completed</p>
+        </div>
+
+        {/* Readiness Score */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-2 bg-green-100 dark:bg-green-900/20 rounded-lg">
+              <Heart className="h-6 w-6 text-green-600" />
+            </div>
+            <span className="text-2xl font-bold text-green-600">
+              {readinessIndicators ? Math.round(readinessIndicators.overall_readiness_score * 100) : 0}%
+            </span>
+          </div>
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Relationship Ready</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Your relationship readiness</p>
+        </div>
+
+        {/* Activity Score */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-2 bg-teal-100 dark:bg-teal-900/20 rounded-lg">
+              <TrendingUp className="h-6 w-6 text-teal-600" />
+            </div>
+            <span className="text-2xl font-bold text-teal-600">Active</span>
+          </div>
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Activity Level</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Your engagement status</p>
+        </div>
+      </div>
+
+      {/* Progress Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Profile Completion Progress */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Profile Completion Progress</h3>
+          <div className="space-y-4">
+            {[
+              { label: 'Basic Info', completed: (profile?.profile_completeness_score || 0) > 20, score: Math.min((profile?.profile_completeness_score || 0), 25) },
+              { label: 'Preferences', completed: (profile?.profile_completeness_score || 0) > 50, score: Math.min((profile?.profile_completeness_score || 0) - 25, 25) },
+              { label: 'Assessment', completed: profile?.psychological_assessment_completed || false, score: profile?.psychological_assessment_completed ? 25 : 0 },
+              { label: 'Spiritual Data', completed: (spiritualSummary?.total_insights || 0) > 0, score: ((spiritualSummary?.total_insights || 0) / 4) * 25 }
+            ].map((item, index) => (
+              <div key={index} className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {item.completed ? (
+                    <CheckCircle className="h-5 w-5 text-green-600" />
+                  ) : (
+                    <Clock className="h-5 w-5 text-gray-400" />
+                  )}
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">{item.label}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-24 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div
+                      className={`h-2 rounded-full transition-all duration-300 ${item.completed ? 'bg-green-500' : 'bg-gray-400'}`}
+                      style={{ width: `${Math.max(item.score, 0)}%` }}
+                    />
+                  </div>
+                  <span className="text-xs text-gray-500 w-8">{Math.round(item.score)}%</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Readiness Breakdown */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Relationship Readiness Breakdown</h3>
+          <div className="space-y-4">
+            {[
+              {
+                label: 'Emotional Healing',
+                score: readinessIndicators ? readinessIndicators.emotional_healing_score * 100 : 0,
+                color: 'bg-blue-500'
+              },
+              {
+                label: 'Communication Skills',
+                score: readinessIndicators ? readinessIndicators.communication_skills_score * 100 : 0,
+                color: 'bg-purple-500'
+              },
+              {
+                label: 'Self Awareness',
+                score: readinessIndicators ? readinessIndicators.self_awareness_score * 100 : 0,
+                color: 'bg-pink-500'
+              },
+              {
+                label: 'Commitment Level',
+                score: readinessIndicators ? readinessIndicators.commitment_readiness_score * 100 : 0,
+                color: 'bg-green-500'
+              }
+            ].map((item, index) => (
+              <div key={index} className="space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">{item.label}</span>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">{Math.round(item.score)}%</span>
+                </div>
+                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div
+                    className={`h-2 rounded-full transition-all duration-300 ${item.color}`}
+                    style={{ width: `${item.score}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Insights Summary */}
+      <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Personal Insights Summary</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              type: 'Astrology',
+              completed: profile?.astrology_analysis_completed || false,
+              icon: Star,
+              color: 'text-purple-600'
+            },
+            {
+              type: 'Palmistry',
+              completed: profile?.palmistry_analysis_completed || false,
+              icon: User,
+              color: 'text-blue-600'
+            },
+            {
+              type: 'Numerology',
+              completed: profile?.numerology_analysis_completed || false,
+              icon: Target,
+              color: 'text-green-600'
+            },
+            {
+              type: 'Handwriting',
+              completed: profile?.handwriting_analysis_completed || false,
+              icon: Settings,
+              color: 'text-orange-600'
+            }
+          ].map((insight, index) => (
+            <div key={index} className={`p-4 rounded-lg border-2 transition-all duration-200 ${
+              insight.completed
+                ? 'border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20'
+                : 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800'
+            }`}>
+              <div className="flex items-center gap-3 mb-2">
+                <insight.icon className={`h-5 w-5 ${insight.completed ? 'text-green-600' : insight.color}`} />
+                <span className="font-medium text-gray-900 dark:text-white">{insight.type}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {insight.completed ? (
+                    <CheckCircle className="h-4 w-4 text-green-600" />
+                  ) : (
+                    <Clock className="h-4 w-4 text-gray-400" />
+                  )}
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    {insight.completed ? 'Completed' : 'Pending'}
+                  </span>
+                </div>
+                {!insight.completed && (
+                  <button
+                    onClick={() => navigate('/spiritual-data')}
+                    className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors"
+                  >
+                    Start
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Recommendations */}
+      <div className="bg-gradient-to-r from-teal-50 to-blue-50 dark:from-teal-900/20 dark:to-blue-900/20 rounded-2xl p-6 border border-teal-200 dark:border-teal-800">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Personalized Recommendations</h3>
+        <div className="space-y-3">
+          {profile && profile.profile_completeness_score < 80 && (
+            <div className="flex items-start gap-3 p-3 bg-white dark:bg-gray-800 rounded-lg">
+              <Target className="h-5 w-5 text-amber-600 mt-0.5" />
+              <div>
+                <p className="font-medium text-gray-900 dark:text-white">Complete Your Profile</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Reach 80% completion to unlock better matches and insights.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!profile?.psychological_assessment_completed && (
+            <div className="flex items-start gap-3 p-3 bg-white dark:bg-gray-800 rounded-lg">
+              <BarChart3 className="h-5 w-5 text-blue-600 mt-0.5" />
+              <div className="flex-1">
+                <p className="font-medium text-gray-900 dark:text-white">Take Psychological Assessment</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                  Understanding your personality will improve match quality.
+                </p>
+                <button
+                  onClick={() => navigate('/assessment')}
+                  className="text-sm bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  Start Assessment
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(spiritualSummary?.total_insights || 0) < 2 && (
+            <div className="flex items-start gap-3 p-3 bg-white dark:bg-gray-800 rounded-lg">
+              <Crystal className="h-5 w-5 text-purple-600 mt-0.5" />
+              <div className="flex-1">
+                <p className="font-medium text-gray-900 dark:text-white">Complete Spiritual Insights</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                  {profile?.dob
+                    ? 'Use your birth details for astrology and numerology analysis for deeper self-understanding.'
+                    : 'Add your birth details to unlock astrology and numerology insights.'
+                  }
+                </p>
+                <button
+                  onClick={() => navigate('/spiritual-data')}
+                  className="text-sm bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+                >
+                  <Crystal className="h-4 w-4" />
+                  {profile?.dob ? 'Start Analysis' : 'Add Birth Details'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
+        <div className="text-center max-w-md mx-auto p-6">
           <div className="w-16 h-16 bg-teal-600 rounded-full flex items-center justify-center animate-pulse mx-auto mb-4">
             <Heart className="h-8 w-8 text-white" />
           </div>
-          <p className="text-gray-600 dark:text-gray-400">Loading your dashboard...</p>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">Loading your dashboard...</p>
+
+          {/* Enhanced loading indicators */}
+          <div className="space-y-2">
+            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+              <div className="bg-teal-600 h-2 rounded-full animate-pulse" style={{width: '60%'}}></div>
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Setting up your profile...
+            </p>
+          </div>
+
+          {/* Timeout warning after 5 seconds */}
+          <div className="mt-6">
+            <p className="text-xs text-gray-400">
+              If this takes too long, we'll set up basic defaults for you
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -577,18 +1023,57 @@ const IndividualUserDashboard: React.FC = () => {
 
   const navigation = [
     { id: 'overview', label: 'Overview', icon: TrendingUp, description: 'Dashboard summary and status' },
+    { id: 'insights-analytics', label: 'Insights & Analytics', icon: BarChart3, description: 'Personal insights and progress analytics' },
     { id: 'workflow-dashboard', label: 'Analysis Journey', icon: Zap, description: 'Complete analysis workflow management' },
-    { id: 'personal-analysis', label: 'Personal Analysis', icon: BarChart3, description: 'Your comprehensive analysis results' },
+    { id: 'personal-analysis', label: 'Personal Analysis', icon: Star, description: 'Your comprehensive analysis results' },
     { id: 'future-insights', label: 'Future Insights', icon: Crystal, description: 'AI-powered personal predictions' },
     { id: 'pair-code-management', label: 'Pair Code Center', icon: QrCode, description: 'Generate and manage connection codes' },
+    { id: 'partners-hub', label: 'My Partners', icon: Users, description: 'Manage all your partner connections and compatibility results' },
     { id: 'compatibility-gallery', label: 'Compatibility Gallery', icon: Gallery, description: 'Browse anonymous compatibility results' },
+    { id: 'personalization', label: 'Personalization', icon: Settings, description: 'Customize your experience and preferences' },
   ];
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Incomplete Onboarding Banner */}
+      {showIncompleteOnboarding && (
+        <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white sticky top-0 z-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-medium">Complete Your Setup</p>
+                  <p className="text-sm opacity-90">
+                    Finish your profile setup to unlock all features and get better matches
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleCompleteOnboarding}
+                  className="bg-white text-blue-600 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+                >
+                  Continue Setup
+                </button>
+                <button
+                  onClick={dismissIncompleteFlow}
+                  className="text-white/70 hover:text-white p-1"
+                >
+                  <span className="sr-only">Dismiss</span>
+                  ×
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Analysis Progress Banner */}
       {showProgressBanner && analysisStatuses.length > 0 && (
-        <AnalysisProgressBanner 
+        <AnalysisProgressBanner
           analysisStatuses={analysisStatuses}
           position="top"
           autoHide={false}
@@ -622,7 +1107,7 @@ const IndividualUserDashboard: React.FC = () => {
               <div className="flex items-center gap-2 text-sm">
                 <User className="h-4 w-4 text-gray-500" />
                 <span className="text-gray-600 dark:text-gray-400">
-                  {profile?.display_name || user?.profile?.first_name || 'Individual User'}
+                  {profile?.display_name || getUserDisplayName()}
                 </span>
                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(profile?.matchmaking_status)}`}>
                   {profile?.matchmaking_status || 'Not Set'}
@@ -688,7 +1173,13 @@ const IndividualUserDashboard: React.FC = () => {
               logger.renderCycle('IndividualUserDashboard', 'overview_tab_render');
               return renderOverviewTab();
             })()}
-            
+
+            {activeTab === 'insights-analytics' && (() => {
+              console.log('🎯 Rendering insights-analytics tab');
+              logger.renderCycle('IndividualUserDashboard', 'insights_analytics_render');
+              return renderInsightsAnalyticsTab();
+            })()}
+
             {activeTab === 'workflow-dashboard' && (() => {
               logger.renderCycle('IndividualUserDashboard', 'workflow_dashboard_render', { isReturningUser });
               return isReturningUser ? (
@@ -797,12 +1288,145 @@ const IndividualUserDashboard: React.FC = () => {
             {activeTab === 'compatibility-gallery' && (() => {
               logger.renderCycle('IndividualUserDashboard', 'compatibility_gallery_render');
               return (
-                <CompatibilityResultsGallery 
+                <CompatibilityResultsGallery
                   userId={user!.id}
                   preferences={preferences}
                   privacySettings={privacySettings}
                 />
               );
+            })()}
+
+            {activeTab === 'partners-hub' && (() => {
+              logger.renderCycle('IndividualUserDashboard', 'partners_hub_render');
+              return (
+                <div className="space-y-6">
+                  <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">My Partners Hub</h2>
+                        <p className="text-gray-600 dark:text-gray-400">
+                          Manage all your partner connections and compatibility analyses
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setActiveTab('pair-code-management')}
+                        className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add New Partner
+                      </button>
+                    </div>
+
+                    {/* Navigation Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                      {/* Personal Dashboard */}
+                      <button
+                        onClick={() => setActiveTab('personal-analysis')}
+                        className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-6 rounded-xl border border-blue-200 dark:border-blue-700 hover:border-blue-400 hover:shadow-lg transition-all duration-200 text-left group"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="p-3 bg-blue-600 rounded-lg">
+                            <User className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                              My Personal Analysis
+                            </h3>
+                            <p className="text-gray-600 dark:text-gray-400">
+                              View your individual analysis, insights, and predictions
+                            </p>
+                          </div>
+                          <ArrowRight className="h-5 w-5 text-gray-400 group-hover:text-blue-600 transition-colors" />
+                        </div>
+                      </button>
+
+                      {/* Compatibility Gallery */}
+                      <button
+                        onClick={() => setActiveTab('compatibility-gallery')}
+                        className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 p-6 rounded-xl border border-purple-200 dark:border-purple-700 hover:border-purple-400 hover:shadow-lg transition-all duration-200 text-left group"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="p-3 bg-purple-600 rounded-lg">
+                            <Users className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                              All Compatibility Results
+                            </h3>
+                            <p className="text-gray-600 dark:text-gray-400">
+                              Browse all your partner compatibility analyses
+                            </p>
+                          </div>
+                          <ArrowRight className="h-5 w-5 text-gray-400 group-hover:text-purple-600 transition-colors" />
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* Quick Access to Specific Partners */}
+                    <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Partner Analyses</h3>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
+                          <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                            <CheckCircle className="h-5 w-5 text-green-600" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">
+                              Partner Analysis #47829
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">89% overall compatibility • 2 hours ago</p>
+                          </div>
+                          <button
+                            onClick={() => navigate('/compatibility/47829')}
+                            className="text-sm text-teal-600 hover:text-teal-700 font-medium px-3 py-1 bg-teal-50 dark:bg-teal-900/30 rounded-lg transition-colors"
+                          >
+                            View Dashboard
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
+                          <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg">
+                            <Clock className="h-5 w-5 text-yellow-600" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">
+                              Partner Analysis #34521
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Analysis in progress • 1 day ago</p>
+                          </div>
+                          <button
+                            onClick={() => navigate('/compatibility/34521')}
+                            className="text-sm text-blue-600 hover:text-blue-700 font-medium px-3 py-1 bg-blue-50 dark:bg-blue-900/30 rounded-lg transition-colors"
+                          >
+                            View Progress
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
+                          <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                            <Plus className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">
+                              Add a New Partner
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Share your code or enter a partner's code</p>
+                          </div>
+                          <button
+                            onClick={() => setActiveTab('pair-code-management')}
+                            className="text-sm text-purple-600 hover:text-purple-700 font-medium px-3 py-1 bg-purple-50 dark:bg-purple-900/30 rounded-lg transition-colors"
+                          >
+                            Get Started
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {activeTab === 'personalization' && (() => {
+              logger.renderCycle('IndividualUserDashboard', 'personalization_render');
+              return <PersonalizationSettings />;
             })()}
           </div>
         </div>

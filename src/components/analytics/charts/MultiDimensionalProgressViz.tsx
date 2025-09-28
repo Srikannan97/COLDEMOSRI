@@ -20,6 +20,8 @@ import { Card } from '../../ui/card';
 import { Button } from '../../ui/button';
 import { Badge } from '../../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select';
+import { useTheme } from '../../../hooks/useTheme';
+import { getChartOptions, getRadarChartOptions, getThemeAwareColors } from '../../../lib/charts/theme-config';
 
 ChartJS.register(
   CategoryScale,
@@ -95,6 +97,7 @@ export const MultiDimensionalProgressViz: React.FC<MultiDimensionalProgressVizPr
   showComparisons = true,
   interactive = false
 }) => {
+  const { isDarkMode } = useTheme();
   const [config, setConfig] = useState<VisualizationConfig>({
     type: 'radar',
     showTrends: true,
@@ -109,24 +112,13 @@ export const MultiDimensionalProgressViz: React.FC<MultiDimensionalProgressVizPr
   const [hoveredDomain, setHoveredDomain] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  // Color schemes
+  // Get theme-aware colors
+  const themeColors = getThemeAwareColors(isDarkMode);
   const colorSchemes = {
-    default: [
-      '#8B5CF6', '#06B6D4', '#10B981', '#F59E0B', '#EF4444',
-      '#8B5A8C', '#0891B2', '#059669', '#D97706', '#DC2626'
-    ],
-    warm: [
-      '#DC2626', '#EA580C', '#D97706', '#CA8A04', '#65A30D',
-      '#16A34A', '#059669', '#0D9488', '#0891B2', '#0284C7'
-    ],
-    cool: [
-      '#0284C7', '#0891B2', '#0D9488', '#059669', '#16A34A',
-      '#65A30D', '#CA8A04', '#D97706', '#EA580C', '#DC2626'
-    ],
-    vibrant: [
-      '#FF006E', '#FB5607', '#FFBE0B', '#8338EC', '#3A86FF',
-      '#06FFA5', '#FF4081', '#00BCD4', '#4CAF50', '#FFC107'
-    ]
+    default: themeColors,
+    warm: themeColors.slice(0, 5).concat(themeColors.slice(10, 15)),
+    cool: themeColors.slice(5, 10).concat(themeColors.slice(0, 5)),
+    vibrant: themeColors
   };
 
   // Generate mock data - replace with actual API call

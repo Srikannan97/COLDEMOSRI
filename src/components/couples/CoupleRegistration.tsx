@@ -453,7 +453,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
               <div className="bg-teal-50 rounded-xl p-6 border border-teal-200">
                 <h3 className="font-semibold text-gray-900 mb-2">Your Pair Code</h3>
                 <div className="flex items-center justify-center gap-2 mb-4">
-                  <code className="text-2xl font-mono bg-white px-4 py-2 rounded-lg border-2 border-teal-200 select-all">
+                  <code className="text-2xl font-mono bg-white text-gray-900 px-4 py-2 rounded-lg border-2 border-teal-200 select-all">
                     {generatedCode}
                   </code>
                   <button
@@ -472,10 +472,14 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
               
               <button
                 onClick={handleContinueToSetup}
-                className="w-full bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-xl font-semibold transition-colors duration-200"
+                className="w-full bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-xl font-semibold transition-colors duration-200 animate-pulse"
               >
                 Continue to Setup
               </button>
+
+              <p className="text-sm text-gray-500 text-center">
+                👆 Click to start your onboarding journey
+              </p>
             </div>
           ) : (
             <form onSubmit={handleCreateCouple} className="space-y-4">

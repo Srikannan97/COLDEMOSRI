@@ -8,6 +8,7 @@ globalThis.importMeta = {
   env: {
     VITE_SUPABASE_URL: 'https://jfjxamnnmsleiozzuccj.supabase.co',
     VITE_SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQwMTUyNTEsImV4cCI6MjA2OTU5MTI1MX0.0hUoytXUMmknot5CDu-9EymlndBraAfBU-bLgGuEsb4',
+    VITE_ANTHROPIC_API_KEY: 'test-anthropic-key',
     VITE_APP_ENV: 'test',
     NODE_ENV: 'test'
   }

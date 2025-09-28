@@ -1,0 +1,688 @@
+{
+  "metadata": {
+    "generated_at": "2025-09-27T13:38:08.827Z",
+    "database_url": "https://***",
+    "tool": "HeartConnect Schema Dump v1.0"
+  },
+  "tables": [
+    {
+      "table_name": "user_profiles",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "individual_user_profiles",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "couples",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "assessments",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "spiritual_data_submissions",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "personal_predictions",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "messages",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "coach_assignments",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "support_tickets",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "community_members",
+      "table_type": "BASE TABLE",
+      "row_count": 0,
+      "status": "accessible"
+    },
+    {
+      "table_name": "auth.users",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "user_spiritual_profiles",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "consents",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "user_privacy_settings",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "individual_privacy_settings",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "user_key_pairs",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "active_individual_profiles",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "anonymous_identities",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "anonymous_profile_roles",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "ai_analysis_status",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "analysis_workflow_status",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "agentic_processing_queue",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "astrology_birthdata",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "astro_analysis",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "palmistry_submissions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "palmistry_analysis",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "palmistry",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "numerology_profiles",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "voice_analysis_results",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "voice-recordings",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "individual_spiritual_insights",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "individual_spiritual_summaries",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "individual_spiritual_summary",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "spiritual_predictions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "spiritual_cycle_tracking",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "partner_compatibility_matches",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_predictions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "churn_predictions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "prediction_models",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "prediction_accuracy_metrics",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "prediction_bias_monitoring",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "prediction_interactions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "prediction_privacy_settings",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "prediction_ab_tests",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "ml_model_outputs",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "success_predictions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "active_predictions_summary",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "assessment_submissions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "assessment_question_bank",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "responses",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "assessment_responses",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "personality_assessments",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "personality_compatibility",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "comprehensive_personality_profiles",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "questions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "submissions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "quality_assessments",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "quality_metrics",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "individual_matchmaking_preferences",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "user_matchmaking_preferences",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "active_matchmaking_users",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "compatibility_analyses",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "compatibility_analysis",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "compatibility_results",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "compatibility_accuracy_analysis",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "matchmaking_audit_log",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "matchmaking_feedback",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "matchmaking_relationship_insights",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "match_outcome_tracking",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "anonymous_compatibility_results",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "v_matchmaking_system_health",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "couple_members",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "enhanced_pair_codes",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "couple_compatibility_analysis",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_analysis",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_health_scores",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_metrics",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_goals",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_milestones",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_milestone_tracking",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_progression_tracking",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_risk_monitoring",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "relationship_benchmarking",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "v_couple_domain_gaps",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "v_couple_risk_index",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "v_partner_domain_scores",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "available_coaches_for_assignment",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "coaching_plans",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "coaching_tasks",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "ai_coaching_sessions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "therapy_sessions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "coach_availability",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "coach_alerts",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "coach_alert_settings",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "coaching_relationship_patterns",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "secure_messages",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "partner_messages",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "couple_messages",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "group_messages",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "chat_messages",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "chat_rooms",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "chat_room_users",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "conversations",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "conversation_participants",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "message_attachments",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "message-attachments",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "message_reactions",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "message_flags",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "typing_indicators",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "user_active_conversations",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "anonymous_messages",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    },
+    {
+      "table_name": "anonymous_conversations",
+      "table_type": "BASE TABLE",
+      "source": "codebase_analysis",
+      "status": "referenced_in_code"
+    }
+  ],
+  "views": [],
+  "summary": {
+    "total_tables": 112,
+    "total_views": 0,
+    "accessible_tables": 10,
+    "code_referenced_tables": 102
+  }
+}

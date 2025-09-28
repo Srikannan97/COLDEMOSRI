@@ -94,7 +94,13 @@ const AssessmentModule: React.FC = () => {
         submissionData = await database.createSubmission(assessmentData.id, user.id);
       } catch (submissionError: any) {
         logger.error('assessment', 'Failed to create submission', { error: submissionError.message, assessmentId: assessmentData.id, userId: user.id });
-        setError('Unable to start assessment. Database configuration issue. Please contact support.');
+
+        // Show more specific error message based on the error
+        if (submissionError.message?.includes('Authentication required')) {
+          setError('Authentication required: Please sign in to continue with the assessment. If you are already signed in, try refreshing the page.');
+        } else {
+          setError('Unable to start assessment. Database configuration issue. Please contact support.');
+        }
         return;
       }
       

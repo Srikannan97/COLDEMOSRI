@@ -20,6 +20,7 @@ const CouplesLanding: React.FC = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Component logging
   const logger = useComponentLogger({ 
@@ -83,9 +84,9 @@ const CouplesLanding: React.FC = () => {
   
   // Add useEffect to handle navigation after user state changes
   React.useEffect(() => {
-    if (user) {
+    if (user && !isLoggingOut) {
       console.log('User state updated after auth, navigating based on role:', user.role);
-      
+
       // Navigate immediately when user state is available
       if (user.role === 'coach' || user.role === 'admin') {
         console.log('Navigating coach to dashboard');
@@ -94,22 +95,24 @@ const CouplesLanding: React.FC = () => {
         console.log('Navigating couple to dashboard');
         navigate('/dashboard');
       }
-      
+
       // Close auth modal if it's open
       setShowAuthModal(false);
     }
-  }, [user, navigate]);
+  }, [user, navigate, isLoggingOut]);
 
   const handleLogout = async () => {
     logger.logInteraction('LOGOUT_CLICKED', { userId: user?.id });
     const endTimer = logger.startTimer('LOGOUT_PROCESS');
-    
+
     try {
+      setIsLoggingOut(true); // Prevent auto-redirect during logout
       await signOut();
       logger.logInteraction('LOGOUT_SUCCESS');
-      navigate('/');
+      // Navigation handled by AuthContext
     } catch (error) {
       logger.logError(error as Error, 'LOGOUT_FAILED');
+      setIsLoggingOut(false); // Reset on error
     } finally {
       endTimer();
     }
@@ -135,7 +138,7 @@ const CouplesLanding: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between">
               <div className="text-sm">
-                <span className="font-medium">Already have an account?</span>
+                <span className="font-semibold text-white drop-shadow-sm">Already have an account?</span>
               </div>
               <div className="flex items-center gap-3">
                 <button
@@ -495,11 +498,11 @@ const FreeAssessmentSection = () => {
           <div className="flex justify-center gap-6 text-sm">
             <div className="flex items-center gap-1">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <span>Singles Welcome</span>
+              <span className="text-teal-800">Singles Welcome</span>
             </div>
             <div className="flex items-center gap-1">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <span>Relationship Preparation</span>
+              <span className="text-teal-800">Relationship Preparation</span>
             </div>
           </div>
         </div>

@@ -54,7 +54,6 @@ interface TestManagementState {
   };
   loading: boolean;
   error: string | null;
-  selectedView: 'overview' | 'execution' | 'github' | 'coverage' | 'performance' | 'security' | 'accessibility' | 'ai' | 'reports';
 }
 
 interface TestSession {
@@ -142,8 +141,7 @@ const TestManagementDashboard: React.FC = () => {
       status: []
     },
     loading: false,
-    error: null,
-    selectedView: 'overview'
+    error: null
   });
 
   // Load test management data
@@ -322,122 +320,43 @@ const TestManagementDashboard: React.FC = () => {
     </div>
   );
 
-  const renderViewContent = () => {
-    switch (state.selectedView) {
-      case 'overview':
-        return renderOverviewDashboard();
-      case 'execution':
-        return <TestExecutionReports sessions={state.historicalData} />;
-      case 'github':
-        return <GitHubIssueTracker />;
-      case 'coverage':
-        return <CoverageMetricsAnalyzer />;
-      case 'performance':
-        return <PerformanceBenchmarker />;
-      case 'security':
-        return <SecurityValidator />;
-      case 'accessibility':
-        return <AccessibilityComplianceReporter />;
-      case 'ai':
-        return <AIInsightsIntegrator />;
-      case 'reports':
-        return (
-          <div className="space-y-6">
-            <ExecutiveSummaryGenerator sessions={state.historicalData} />
-            <TechnicalReportsGenerator sessions={state.historicalData} />
-          </div>
-        );
-      default:
-        return renderOverviewDashboard();
-    }
-  };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">
-                Test Management Dashboard
-              </h1>
-              <p className="text-gray-600">
-                Comprehensive testing results and analytics
-              </p>
-            </div>
-            <div className="flex items-center space-x-4">
-              <button
-                onClick={loadTestManagementData}
-                className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                disabled={state.loading}
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Refresh
-              </button>
-            </div>
-          </div>
+    <div className="space-y-6">
+      {/* Dashboard Header with Refresh Button */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-xl font-semibold text-gray-900">Dashboard Overview</h2>
+          <p className="text-sm text-gray-600">Comprehensive testing metrics and analytics</p>
         </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="-mb-px flex space-x-8">
-            {[
-              { id: 'overview', name: 'Overview', icon: Activity },
-              { id: 'execution', name: 'Test Execution', icon: Target },
-              { id: 'github', name: 'GitHub Issues', icon: GitBranch },
-              { id: 'coverage', name: 'Coverage', icon: Shield },
-              { id: 'performance', name: 'Performance', icon: TrendingUp },
-              { id: 'security', name: 'Security', icon: Shield },
-              { id: 'accessibility', name: 'Accessibility', icon: Eye },
-              { id: 'ai', name: 'AI Insights', icon: Brain },
-              { id: 'reports', name: 'Reports', icon: FileText }
-            ].map(tab => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setState(prev => ({ ...prev, selectedView: tab.id as any }))}
-                  className={`${
-                    state.selectedView === tab.id
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
-                >
-                  <Icon className="h-4 w-4 mr-2" />
-                  {tab.name}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        <button
+          onClick={loadTestManagementData}
+          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          disabled={state.loading}
+        >
+          <RefreshCw className={`h-4 w-4 mr-2 ${state.loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {state.loading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          </div>
-        ) : state.error ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <div className="flex">
-              <AlertTriangle className="h-5 w-5 text-red-400 mr-3 mt-0.5" />
-              <div>
-                <h3 className="text-sm font-medium text-red-800">Error Loading Test Data</h3>
-                <p className="text-sm text-red-700 mt-1">{state.error}</p>
-              </div>
+      {state.loading ? (
+        <div className="flex justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      ) : state.error ? (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex">
+            <AlertTriangle className="h-5 w-5 text-red-400 mr-3 mt-0.5" />
+            <div>
+              <h3 className="text-sm font-medium text-red-800">Error Loading Test Data</h3>
+              <p className="text-sm text-red-700 mt-1">{state.error}</p>
             </div>
           </div>
-        ) : (
-          renderViewContent()
-        )}
-      </div>
-
-      {/* Real-time Status Bar */}
-      <RealtimeTracker metrics={state.realTimeMetrics} />
+        </div>
+      ) : (
+        renderOverviewDashboard()
+      )}
     </div>
   );
 };

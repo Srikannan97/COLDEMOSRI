@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useTheme } from '../../hooks/ui/useTheme';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useSearch } from '../../hooks/ui/useSearch';
 import { useKeyboard } from '../../hooks/ui/useKeyboard';
 import { InteractiveTooltip } from './InteractiveTooltip';
@@ -352,7 +352,7 @@ export const DashboardNavigation: React.FC<DashboardNavigationProps> = ({
   className = '',
   compact = false
 }) => {
-  const { theme, toggleTheme } = useTheme();
+  const { effectiveTheme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   
@@ -376,7 +376,7 @@ export const DashboardNavigation: React.FC<DashboardNavigationProps> = ({
   }, [onSearch]);
   
   return (
-    <nav className={`dashboard-navigation ${theme} ${compact ? 'compact' : ''} ${className}`}>
+    <nav className={`dashboard-navigation ${effectiveTheme} ${compact ? 'compact' : ''} ${className}`}>
       <div className="nav-container">
         {/* Header section */}
         <div className="nav-header">

@@ -1,0 +1,21 @@
+{
+  "metadata": {
+    "generated_at": "2025-09-27T13:38:08.829Z",
+    "database_url": "https://jfjxamnnmsleiozzuccj.supabase.co",
+    "version": "1.0.0",
+    "description": "Complete HeartConnect database schema dump"
+  },
+  "tables": [],
+  "views": [],
+  "functions": [],
+  "policies": [],
+  "indexes": [],
+  "foreign_keys": [],
+  "triggers": [],
+  "statistics": {
+    "total_tables": 0,
+    "total_views": 0,
+    "total_foreign_keys": 0,
+    "schema_complexity": 0
+  }
+}

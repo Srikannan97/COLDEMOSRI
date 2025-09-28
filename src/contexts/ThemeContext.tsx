@@ -20,32 +20,20 @@ export const useTheme = () => {
 };
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Force light mode for testing - always return 'light'
   const [theme, setTheme] = useState<Theme>(() => {
+    // Clear any existing theme preference and force light mode
     if (typeof window !== 'undefined') {
-      return (localStorage.getItem('theme') as Theme) || 'system';
+      localStorage.removeItem('theme');
     }
-    return 'system';
+    return 'light';
   });
 
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
-    const updateEffectiveTheme = () => {
-      if (theme === 'system') {
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        setEffectiveTheme(systemTheme);
-      } else {
-        setEffectiveTheme(theme);
-      }
-    };
-
-    updateEffectiveTheme();
-
-    if (theme === 'system') {
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      mediaQuery.addEventListener('change', updateEffectiveTheme);
-      return () => mediaQuery.removeEventListener('change', updateEffectiveTheme);
-    }
+    // Force light mode for testing - always set to 'light'
+    setEffectiveTheme('light');
   }, [theme]);
 
   useEffect(() => {
@@ -55,17 +43,20 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [effectiveTheme]);
 
   useEffect(() => {
-    localStorage.setItem('theme', theme);
+    // Disable localStorage persistence for testing - always use light mode
+    // localStorage.setItem('theme', theme);
   }, [theme]);
 
   const toggleTheme = () => {
-    if (theme === 'light') {
-      setTheme('dark');
-    } else if (theme === 'dark') {
-      setTheme('system');
-    } else {
-      setTheme('light');
-    }
+    // Disabled for testing - always stay in light mode
+    console.log('Theme toggle disabled for testing - staying in light mode');
+    // if (theme === 'light') {
+    //   setTheme('dark');
+    // } else if (theme === 'dark') {
+    //   setTheme('system');
+    // } else {
+    //   setTheme('light');
+    // }
   };
 
   const value = {

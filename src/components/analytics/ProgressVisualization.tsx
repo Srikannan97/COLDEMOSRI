@@ -15,6 +15,8 @@ import { Line } from 'react-chartjs-2';
 import 'chartjs-adapter-date-fns';
 import { ProgressDataPoint } from '../../types/analytics';
 import { useChartExport } from '../../hooks/useAnalyticsData';
+import { useTheme } from '../../hooks/useTheme';
+import { getChartOptions, getThemeAwareColors } from '../../lib/charts/theme-config';
 
 ChartJS.register(
   CategoryScale,
@@ -49,16 +51,18 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
 }) => {
   const chartRef = useRef<ChartJS<'line'>>(null);
   const { exportChart } = useChartExport();
+  const { isDarkMode } = useTheme();
 
+  const themeColors = getThemeAwareColors(isDarkMode);
   const metricColors = {
-    'Communication': '#3B82F6',
-    'Trust': '#10B981',
-    'Intimacy': '#EC4899',
-    'Compatibility': '#F59E0B',
-    'Goals': '#8B5CF6',
-    'Support': '#06B6D4',
-    'Emotional Connection': '#EF4444',
-    'Quality Time': '#84CC16',
+    'Communication': themeColors[0],
+    'Trust': themeColors[1],
+    'Intimacy': themeColors[2],
+    'Compatibility': themeColors[3],
+    'Goals': themeColors[4],
+    'Support': themeColors[5],
+    'Emotional Connection': themeColors[6],
+    'Quality Time': themeColors[7],
   };
 
   const filteredData = useMemo(() => {
@@ -100,7 +104,7 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
         backgroundColor: color + '20',
         borderWidth: 2,
         pointBackgroundColor: color,
-        pointBorderColor: '#fff',
+        pointBorderColor: isDarkMode ? '#374151' : '#fff',
         pointBorderWidth: 2,
         pointRadius: 4,
         pointHoverRadius: 6,
@@ -137,9 +141,7 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
     return { datasets };
   }, [filteredData, uniqueMetrics, showTargetLines]);
 
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
+  const chartOptions = getChartOptions(isDarkMode, {
     interaction: {
       intersect: false,
       mode: 'index' as const,
@@ -157,12 +159,6 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
         },
       },
       tooltip: {
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-        titleColor: 'white',
-        bodyColor: 'white',
-        borderColor: 'rgba(255, 255, 255, 0.2)',
-        borderWidth: 1,
-        cornerRadius: 8,
         displayColors: true,
         callbacks: {
           title: function(context: any) {
@@ -178,7 +174,7 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
           },
           afterBody: function(context: any) {
             if (context.length > 0) {
-              const dataPoint = filteredData.find(point => 
+              const dataPoint = filteredData.find(point =>
                 point.date.getTime() === context[0].parsed.x &&
                 point.metric === context[0].dataset.label
               );
@@ -203,38 +199,26 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
         title: {
           display: true,
           text: 'Date',
-          color: '#374151',
           font: {
             weight: 'bold' as const,
           }
         },
-        grid: {
-          color: 'rgba(0, 0, 0, 0.1)',
-        },
-        ticks: {
-          color: '#6B7280',
-        }
+        suggestedMin: 0,
+        suggestedMax: 100,
       },
       y: {
         title: {
           display: true,
           text: 'Score',
-          color: '#374151',
           font: {
             weight: 'bold' as const,
           }
-        },
-        grid: {
-          color: 'rgba(0, 0, 0, 0.1)',
-        },
-        ticks: {
-          color: '#6B7280',
         },
         suggestedMin: 0,
         suggestedMax: 100,
       },
     },
-  };
+  });
 
   const handleExport = async () => {
     if (chartRef.current) {
@@ -280,20 +264,20 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
   const insights = getProgressInsights();
 
   return (
-    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`}>
+    <div className={`bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 ${className}`}>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h3 className="text-xl font-semibold text-gray-900">
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
             Progress Visualization
           </h3>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
             Tracking {uniqueMetrics.length} metrics over {timeRange}
           </p>
         </div>
         {showExportButton && (
           <button
             onClick={handleExport}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             aria-label="Export progress chart as PNG"
           >
             Export Chart
@@ -308,12 +292,12 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
       {/* Progress Insights */}
       {insights && insights.length > 0 && (
         <div className="border-t pt-4">
-          <h4 className="font-medium text-gray-900 mb-3">Progress Insights</h4>
+          <h4 className="font-medium text-gray-900 dark:text-white mb-3">Progress Insights</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {insights.map((insight: any, index) => (
-              <div key={index} className="bg-gray-50 p-3 rounded-lg">
+              <div key={index} className="bg-gray-50 dark:bg-gray-700 p-3 rounded-lg">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-sm font-medium text-gray-700">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                     {insight.metric}
                   </span>
                   <span className={`text-xs px-2 py-1 rounded-full ${
@@ -326,7 +310,7 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
                     {insight.trend}
                   </span>
                 </div>
-                <div className="text-lg font-semibold text-gray-900">
+                <div className="text-lg font-semibold text-gray-900 dark:text-white">
                   {insight.current.toFixed(1)}
                 </div>
                 <div className={`text-sm ${
@@ -343,7 +327,7 @@ export const ProgressVisualization: React.FC<ProgressVisualizationProps> = ({
 
       {filteredData.length === 0 && (
         <div className="text-center py-8">
-          <p className="text-gray-500">No data available for the selected time range.</p>
+          <p className="text-gray-500 dark:text-gray-400">No data available for the selected time range.</p>
         </div>
       )}
     </div>

@@ -15,6 +15,24 @@ import {
   Check
 } from 'lucide-react';
 import * as database from '../../lib/database';
+import { decryptUserData, encryptUserData } from '../../lib/encryption/user-data-encryption';
+
+// Utility function to calculate age from birth date
+const calculateAge = (birthDate: string): number => {
+  if (!birthDate) return 0;
+
+  const today = new Date();
+  const birth = new Date(birthDate);
+
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+
+  return age;
+};
 
 interface ProfileFormProps {
   profileData: any;
@@ -25,7 +43,6 @@ interface ProfileFormProps {
 interface FormData {
   first_name: string;
   last_name: string;
-  age: string;
   gender: string;
   location: string;
   bio: string;
@@ -47,7 +64,6 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
   const [formData, setFormData] = useState<FormData>({
     first_name: '',
     last_name: '',
-    age: '',
     gender: '',
     location: '',
     bio: '',
@@ -75,9 +91,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
   useEffect(() => {
     if (profileData) {
       setFormData({
-        first_name: profileData.first_name || '',
-        last_name: profileData.last_name || '',
-        age: profileData.age || '',
+        first_name: decryptUserData(profileData.first_name || ''),
+        last_name: decryptUserData(profileData.last_name || ''),
         gender: profileData.gender || '',
         location: profileData.location || '',
         bio: profileData.bio || '',
@@ -107,9 +122,6 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
     }
     if (!formData.last_name.trim()) {
       newErrors.last_name = 'Last name is required';
-    }
-    if (!formData.age || parseInt(formData.age) < 18 || parseInt(formData.age) > 100) {
-      newErrors.age = 'Please enter a valid age between 18 and 100';
     }
     if (!formData.gender) {
       newErrors.gender = 'Please select your gender';
@@ -204,10 +216,17 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateForm()) return;
-    
-    await onSave(formData);
+
+    // Encrypt sensitive personal data before saving
+    const encryptedFormData = {
+      ...formData,
+      first_name: encryptUserData(formData.first_name),
+      last_name: encryptUserData(formData.last_name)
+    };
+
+    await onSave(encryptedFormData);
     setHasChanges(false);
   };
 
@@ -314,7 +333,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               />
               <label
                 htmlFor="profile-photo"
-                className="inline-flex items-center gap-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                className="inline-flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-4 py-2 cursor-pointer hover:bg-gray-50 transition-colors text-gray-700 hover:text-gray-900"
               >
                 <Upload className="h-4 w-4" />
                 Upload Photo
@@ -342,8 +361,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               type="text"
               value={formData.first_name}
               onChange={(e) => handleInputChange('first_name', e.target.value)}
-              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white ${
-                errors.first_name ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white ${
+                errors.first_name ? 'border-red-500' : 'border-gray-300'
               }`}
               placeholder="Enter your first name"
             />
@@ -360,8 +379,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               type="text"
               value={formData.last_name}
               onChange={(e) => handleInputChange('last_name', e.target.value)}
-              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white ${
-                errors.last_name ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white ${
+                errors.last_name ? 'border-red-500' : 'border-gray-300'
               }`}
               placeholder="Enter your last name"
             />
@@ -372,22 +391,27 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Age *
+              Age
             </label>
-            <input
-              type="number"
-              min="18"
-              max="100"
-              value={formData.age}
-              onChange={(e) => handleInputChange('age', e.target.value)}
-              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white ${
-                errors.age ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-              }`}
-              placeholder="Your age"
-            />
-            {errors.age && (
-              <p className="text-red-600 dark:text-red-400 text-xs mt-1">{errors.age}</p>
-            )}
+            <div className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-700">
+              {profileData?.birth_date ? (
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">
+                    {calculateAge(profileData.birth_date)} years old
+                  </span>
+                  <span className="text-sm text-gray-500">
+                    Born: {new Date(profileData.birth_date).toLocaleDateString()}
+                  </span>
+                </div>
+              ) : (
+                <span className="text-gray-500 italic">
+                  Age will be calculated from your birth date
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Age is automatically calculated from your birth date in spiritual analysis settings
+            </p>
           </div>
 
           <div>
@@ -397,8 +421,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
             <select
               value={formData.gender}
               onChange={(e) => handleInputChange('gender', e.target.value)}
-              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white ${
-                errors.gender ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white ${
+                errors.gender ? 'border-red-500' : 'border-gray-300'
               }`}
             >
               <option value="">Select gender</option>
@@ -419,8 +443,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               type="text"
               value={formData.location}
               onChange={(e) => handleInputChange('location', e.target.value)}
-              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white ${
-                errors.location ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white ${
+                errors.location ? 'border-red-500' : 'border-gray-300'
               }`}
               placeholder="City, State/Country"
             />
@@ -437,7 +461,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               type="text"
               value={formData.occupation}
               onChange={(e) => handleInputChange('occupation', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               placeholder="What do you do for work?"
             />
           </div>
@@ -452,8 +476,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
             value={formData.bio}
             onChange={(e) => handleInputChange('bio', e.target.value)}
             rows={4}
-            className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white ${
-              errors.bio ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
+            className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white ${
+              errors.bio ? 'border-red-500' : 'border-gray-300'
             }`}
             placeholder="Tell potential matches about yourself, your interests, and what you're looking for in a relationship..."
           />
@@ -478,7 +502,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               value={newInterest}
               onChange={(e) => setNewInterest(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleArrayAdd('interests', newInterest))}
-              className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               placeholder="Add an interest (e.g., hiking, cooking, reading)"
             />
             <button
@@ -522,7 +546,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               <select
                 value={formData.education}
                 onChange={(e) => handleInputChange('education', e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               >
                 <option value="">Select education level</option>
                 {educationOptions.map(option => (
@@ -539,7 +563,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
                 type="text"
                 value={formData.height}
                 onChange={(e) => handleInputChange('height', e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
                 placeholder="e.g., 5'8&quot; or 173cm"
               />
             </div>
@@ -551,7 +575,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               <select
                 value={formData.exercise_frequency}
                 onChange={(e) => handleInputChange('exercise_frequency', e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               >
                 <option value="">Select frequency</option>
                 {exerciseOptions.map(option => (
@@ -567,7 +591,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               <select
                 value={formData.drinking}
                 onChange={(e) => handleInputChange('drinking', e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               >
                 <option value="">Select frequency</option>
                 {lifestyleOptions.drinking.map(option => (
@@ -583,7 +607,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               <select
                 value={formData.smoking}
                 onChange={(e) => handleInputChange('smoking', e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               >
                 <option value="">Select frequency</option>
                 {lifestyleOptions.smoking.map(option => (
@@ -599,7 +623,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               <select
                 value={formData.diet}
                 onChange={(e) => handleInputChange('diet', e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               >
                 <option value="">Select diet type</option>
                 {lifestyleOptions.diet.map(option => (
@@ -615,7 +639,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               <select
                 value={formData.religion}
                 onChange={(e) => handleInputChange('religion', e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               >
                 <option value="">Select religion</option>
                 {religionOptions.map(option => (
@@ -631,7 +655,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               <select
                 value={formData.political_views}
                 onChange={(e) => handleInputChange('political_views', e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               >
                 <option value="">Select political views</option>
                 {politicalOptions.map(option => (
@@ -653,7 +677,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profileData, onSave, saving }
               value={newLanguage}
               onChange={(e) => setNewLanguage(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleArrayAdd('languages', newLanguage))}
-              className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
               placeholder="Add a language (e.g., English, Spanish, French)"
             />
             <button

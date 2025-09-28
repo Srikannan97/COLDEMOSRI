@@ -267,7 +267,7 @@ export const ManualTestDashboard: React.FC = () => {
               value={filters.category}
               onChange={(e) => setFilters(prev => ({ ...prev, category: e.target.value }))}
             >
-              <option value="">All Categories</option>
+              <option key="all-categories" value="">All Categories</option>
               {Array.from(new Set(testCases.map(tc => tc.category?.name))).map(category => (
                 <option key={category} value={category}>{category}</option>
               ))}
@@ -281,11 +281,11 @@ export const ManualTestDashboard: React.FC = () => {
               value={filters.priority}
               onChange={(e) => setFilters(prev => ({ ...prev, priority: e.target.value }))}
             >
-              <option value="">All Priorities</option>
-              <option value="critical">Critical</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
+              <option key="all-priorities" value="">All Priorities</option>
+              <option key="priority-critical" value="critical">Critical</option>
+              <option key="priority-high" value="high">High</option>
+              <option key="priority-medium" value="medium">Medium</option>
+              <option key="priority-low" value="low">Low</option>
             </select>
           </div>
 
@@ -296,11 +296,11 @@ export const ManualTestDashboard: React.FC = () => {
               value={filters.status}
               onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
             >
-              <option value="all">All Status</option>
-              <option value="not_executed">Not Executed</option>
-              <option value="pass">Passed</option>
-              <option value="fail">Failed</option>
-              <option value="blocked">Blocked</option>
+              <option key="all-status" value="all">All Status</option>
+              <option key="status-not-executed" value="not_executed">Not Executed</option>
+              <option key="status-pass" value="pass">Passed</option>
+              <option key="status-fail" value="fail">Failed</option>
+              <option key="status-blocked" value="blocked">Blocked</option>
             </select>
           </div>
         </div>
@@ -431,10 +431,10 @@ export const ManualTestDashboard: React.FC = () => {
                       status: e.target.value as 'pass' | 'fail' | 'blocked' | 'skip' 
                     }))}
                   >
-                    <option value="pass">Pass</option>
-                    <option value="fail">Fail</option>
-                    <option value="blocked">Blocked</option>
-                    <option value="skip">Skip</option>
+                    <option key="exec-pass" value="pass">Pass</option>
+                    <option key="exec-fail" value="fail">Fail</option>
+                    <option key="exec-blocked" value="blocked">Blocked</option>
+                    <option key="exec-skip" value="skip">Skip</option>
                   </select>
                 </div>
 
@@ -448,9 +448,9 @@ export const ManualTestDashboard: React.FC = () => {
                       device_type: e.target.value as 'desktop' | 'tablet' | 'mobile' 
                     }))}
                   >
-                    <option value="desktop">Desktop</option>
-                    <option value="tablet">Tablet</option>
-                    <option value="mobile">Mobile</option>
+                    <option key="device-desktop" value="desktop">Desktop</option>
+                    <option key="device-tablet" value="tablet">Tablet</option>
+                    <option key="device-mobile" value="mobile">Mobile</option>
                   </select>
                 </div>
               </div>
@@ -489,10 +489,10 @@ export const ManualTestDashboard: React.FC = () => {
                         severity: e.target.value as 'low' | 'medium' | 'high' | 'critical' 
                       }))}
                     >
-                      <option value="low">Low</option>
-                      <option value="medium">Medium</option>
-                      <option value="high">High</option>
-                      <option value="critical">Critical</option>
+                      <option key="severity-low" value="low">Low</option>
+                      <option key="severity-medium" value="medium">Medium</option>
+                      <option key="severity-high" value="high">High</option>
+                      <option key="severity-critical" value="critical">Critical</option>
                     </select>
                   </div>
                 </>

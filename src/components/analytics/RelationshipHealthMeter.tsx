@@ -2,6 +2,8 @@ import React, { useRef, useEffect, useState } from 'react';
 import * as d3 from 'd3';
 import { HealthScore } from '../../types/analytics';
 import { useChartExport } from '../../hooks/useAnalyticsData';
+import { useTheme } from '../../hooks/useTheme';
+import { getThemeAwareColors } from '../../lib/charts/theme-config';
 
 interface RelationshipHealthMeterProps {
   healthScore: HealthScore;
@@ -20,18 +22,20 @@ export const RelationshipHealthMeter: React.FC<RelationshipHealthMeterProps> = (
   showDetails = true,
   animated = true
 }) => {
+  const { isDarkMode } = useTheme();
+  const themeColors = getThemeAwareColors(isDarkMode);
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { exportChart } = useChartExport();
   const [animationComplete, setAnimationComplete] = useState(false);
 
   const categoryColors = {
-    communication: '#3B82F6',
-    emotional: '#EC4899',
-    physical: '#F59E0B',
-    spiritual: '#8B5CF6',
-    financial: '#10B981',
-    social: '#06B6D4',
+    communication: themeColors[0],
+    emotional: themeColors[1],
+    physical: themeColors[2],
+    spiritual: themeColors[3],
+    financial: themeColors[4],
+    social: themeColors[5],
   };
 
   const getHealthColor = (score: number) => {
@@ -85,7 +89,7 @@ export const RelationshipHealthMeter: React.FC<RelationshipHealthMeterProps> = (
     // Background arc
     svg.append('path')
       .datum({ endAngle: Math.PI / 2 })
-      .style('fill', '#E5E7EB')
+      .style('fill', isDarkMode ? '#374151' : '#E5E7EB')
       .attr('d', mainArc as any)
       .attr('transform', `translate(${centerX}, ${centerY})`);
 

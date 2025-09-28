@@ -43,14 +43,15 @@ import HandwritingAnalysisGuide from './components/resources/HandwritingAnalysis
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import IndividualProfile from './components/profile/IndividualProfile';
 import { SupportTicketSystem } from './components/support/SupportTicketSystem';
-import { TestingSupport } from './components/testing/TestingSupport';
-import { 
-  IndividualLanding, 
-  MatchmakingLanding, 
+import TestManagement from './pages/TestManagement';
+import {
+  IndividualLanding,
+  MatchmakingLanding,
   CouplesLanding as NewCouplesLanding,
-  LandingSelector 
+  LandingSelector
 } from './components/landing';
 import { IndividualUserDashboard } from './components/dashboards';
+import UserOnboardingDashboard from './components/onboarding/UserOnboardingDashboard';
 import ComprehensiveAdminDashboard from './components/admin/ComprehensiveAdminDashboard';
 import { AdminDashboardView } from './components/analytics/admin/AdminDashboardView';
 import { AdminSecurityDashboard } from './components/security/AdminSecurityDashboard';
@@ -58,8 +59,9 @@ import AdminLogin from './components/admin/AdminLogin';
 
 function App() {
   const handleRegistrationComplete = (coupleId: string, partnerLabel: 'A' | 'B') => {
-    // Navigate to consent management with couple info
-    window.location.href = `/consents?couple=${coupleId}&label=${partnerLabel}`;
+    // Navigate to consent management with couple info using React Router navigation
+    // Note: This will be handled by CoupleRegistration component internally
+    console.log('Registration complete for couple:', coupleId, 'label:', partnerLabel);
   };
 
   return (
@@ -91,11 +93,18 @@ function App() {
 
               {/* Protected Couple Routes */}
               <Route path="/consents" element={
-                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee']} requiresJourney="couples">
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee']} requiresJourney="any">
                   <ConsentManagement />
                 </SmartRouteGuard>
               } />
-              
+
+              {/* User Onboarding Flow */}
+              <Route path="/onboarding" element={
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee']} requiresJourney="any">
+                  <UserOnboardingDashboard />
+                </SmartRouteGuard>
+              } />
+
               <Route path="/spiritual-data" element={
                 <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee']}>
                   <SpiritualDataCollection />
@@ -110,6 +119,20 @@ function App() {
 
               {/* Individual User Dashboard */}
               <Route path="/individual/dashboard" element={
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee', 'admin', 'coach', 'tester', 'support', 'developer']}>
+                  <IndividualUserDashboard />
+                </SmartRouteGuard>
+              } />
+
+              {/* Partner Compatibility Dashboard - View compatibility with specific partner */}
+              <Route path="/compatibility/:partnerId" element={
+                <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee', 'admin', 'coach', 'tester', 'support', 'developer']}>
+                  <CouplesDashboard />
+                </SmartRouteGuard>
+              } />
+
+              {/* Partner Management - Overview of all partnerships */}
+              <Route path="/partners" element={
                 <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee', 'admin', 'coach', 'tester', 'support', 'developer']}>
                   <IndividualUserDashboard />
                 </SmartRouteGuard>
@@ -202,7 +225,7 @@ function App() {
               <Route path="/issue" element={<SupportTicketSystem />} />
 
               {/* Testing & Support Center - Role-based access controlled within component */}
-              <Route path="/test" element={<TestingSupport />} />
+              <Route path="/test" element={<TestManagement />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />

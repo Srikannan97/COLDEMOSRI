@@ -11,6 +11,7 @@ import {
   Plus, Filter, Search, Tag, User, Calendar, ArrowUpRight,
   RefreshCw, Settings, Download, Upload
 } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 
 interface GitHubIssue {
   id: number;
@@ -94,6 +95,104 @@ const GitHubIssueTracker: React.FC = () => {
     } catch (err) {
       setError('Failed to load GitHub issues');
       console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreateIssue = async (issueData: any) => {
+    try {
+      setLoading(true);
+
+      // Create issue object
+      const newIssue: GitHubIssue = {
+        id: Date.now(),
+        number: Math.floor(Math.random() * 1000) + 1,
+        title: issueData.title,
+        body: `## Description\n${issueData.description}\n\n## Steps to Reproduce\n${issueData.stepsToReproduce}\n\n## Expected Behavior\n${issueData.expectedBehavior}\n\n## Actual Behavior\n${issueData.actualBehavior}\n\n## Environment\n- Browser: ${issueData.environment.browser}\n- Platform: ${issueData.environment.platform}\n- URL: ${issueData.environment.url}\n\n## Test Case\n${issueData.testCase || 'N/A'}`,
+        state: 'open',
+        labels: [
+          { id: 1, name: 'bug', color: 'd73a4a', description: 'Something isn\'t working' },
+          { id: 2, name: `priority:${issueData.priority}`, color: issueData.priority === 'critical' ? 'b60205' : issueData.priority === 'high' ? 'e99695' : issueData.priority === 'medium' ? 'fbca04' : '0e8a16' }
+        ],
+        assignee: undefined,
+        milestone: undefined,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        closedAt: undefined,
+        htmlUrl: `https://github.com/heartconnect/issues/${Math.floor(Math.random() * 1000) + 1}`,
+        author: {
+          id: 1,
+          login: 'test-user',
+          avatarUrl: 'https://github.com/identicons/test-user.png',
+          htmlUrl: 'https://github.com/test-user'
+        },
+        comments: 0,
+        priority: issueData.priority,
+        testOrigin: {
+          sessionId: `dev_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`,
+          team: 'Quality Assurance',
+          testCase: issueData.testCase || 'Manual Testing'
+        }
+      };
+
+      // Store in database (using Supabase)
+      try {
+        // Generate unique ticket number
+        const ticketNumber = `ISSUE-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+
+        const { data, error } = await supabase
+            .from('support_tickets')
+            .insert([{
+              ticket_number: ticketNumber,
+              title: issueData.title,
+              description: `## Issue Description
+${issueData.description}
+
+## Steps to Reproduce
+${issueData.stepsToReproduce || 'Not provided'}
+
+## Expected Behavior
+${issueData.expectedBehavior || 'Not provided'}
+
+## Actual Behavior
+${issueData.actualBehavior || 'Not provided'}
+
+## Environment Information
+- Browser: ${issueData.environment.browser}
+- Platform: ${issueData.environment.platform}
+- URL: ${issueData.environment.url}
+
+## Test Case
+${issueData.testCase || 'Manual Testing'}
+
+## Priority
+${issueData.priority} - ${issueData.priority === 'critical' ? 'CRITICAL: Blocks deployment or causes data loss' :
+issueData.priority === 'high' ? 'HIGH: Significant impact on user experience' :
+issueData.priority === 'medium' ? 'MEDIUM: Moderate impact, should be addressed soon' :
+'LOW: Minor issue, can be addressed in future iterations'}`,
+              priority: issueData.priority,
+              status: 'open'
+            }]);
+
+        if (error) {
+          console.error('Database storage error:', error);
+        } else {
+          console.log('✅ Issue stored in database successfully');
+        }
+      } catch (dbError) {
+        console.error('Database connection error:', dbError);
+      }
+
+      // Add to local state
+      setIssues(prev => [newIssue, ...prev]);
+
+      // Show success notification
+      alert(`✅ Issue created successfully!\n\nIssue #${newIssue.number}: ${newIssue.title}\n\nThis issue has been logged in the testing system and will be tracked for resolution.`);
+
+    } catch (error) {
+      console.error('Error creating issue:', error);
+      alert('❌ Error creating issue. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -563,6 +662,193 @@ ${getPriorityDescription(determinePriority(testFailure))}
             </p>
           </div>
         )}
+      </div>
+
+      {/* Create Issue Modal */}
+      {showCreateForm && (
+        <CreateIssueModal
+          onClose={() => setShowCreateForm(false)}
+          onSubmit={handleCreateIssue}
+        />
+      )}
+    </div>
+  );
+};
+
+// Create Issue Modal Component
+interface CreateIssueModalProps {
+  onClose: () => void;
+  onSubmit: (issueData: any) => void;
+}
+
+const CreateIssueModal: React.FC<CreateIssueModalProps> = ({ onClose, onSubmit }) => {
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    priority: 'medium' as 'critical' | 'high' | 'medium' | 'low',
+    labels: [] as string[],
+    assignee: '',
+    testCase: '',
+    expectedBehavior: '',
+    actualBehavior: '',
+    stepsToReproduce: '',
+    environment: {
+      browser: navigator.userAgent.includes('Chrome') ? 'Chrome' :
+              navigator.userAgent.includes('Firefox') ? 'Firefox' :
+              navigator.userAgent.includes('Safari') ? 'Safari' : 'Other',
+      platform: navigator.platform,
+      url: window.location.href
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(formData);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-semibold text-gray-900">Create New Issue</h2>
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-gray-600"
+            >
+              ×
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Issue Title *
+              </label>
+              <input
+                type="text"
+                required
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                placeholder="Brief description of the issue"
+                value={formData.title}
+                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                <select
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                  value={formData.priority}
+                  onChange={(e) => setFormData(prev => ({
+                    ...prev,
+                    priority: e.target.value as any
+                  }))}
+                >
+                  <option key="create-priority-low" value="low">Low</option>
+                  <option key="create-priority-medium" value="medium">Medium</option>
+                  <option key="create-priority-high" value="high">High</option>
+                  <option key="create-priority-critical" value="critical">Critical</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Test Case</label>
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                  placeholder="Related test case ID or name"
+                  value={formData.testCase}
+                  onChange={(e) => setFormData(prev => ({ ...prev, testCase: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Description *
+              </label>
+              <textarea
+                required
+                rows={4}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                placeholder="Detailed description of the issue"
+                value={formData.description}
+                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Steps to Reproduce
+              </label>
+              <textarea
+                rows={3}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                placeholder="1. Navigate to...&#10;2. Click on...&#10;3. Observe..."
+                value={formData.stepsToReproduce}
+                onChange={(e) => setFormData(prev => ({ ...prev, stepsToReproduce: e.target.value }))}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Expected Behavior
+                </label>
+                <textarea
+                  rows={2}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                  placeholder="What should happen"
+                  value={formData.expectedBehavior}
+                  onChange={(e) => setFormData(prev => ({ ...prev, expectedBehavior: e.target.value }))}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Actual Behavior
+                </label>
+                <textarea
+                  rows={2}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                  placeholder="What actually happens"
+                  value={formData.actualBehavior}
+                  onChange={(e) => setFormData(prev => ({ ...prev, actualBehavior: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            {/* Environment Info (Read-only) */}
+            <div className="bg-gray-50 rounded-lg p-4">
+              <h4 className="text-sm font-medium text-gray-700 mb-2">Environment Information</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-gray-600">
+                <div>Browser: {formData.environment.browser}</div>
+                <div>Platform: {formData.environment.platform}</div>
+                <div className="md:col-span-2">URL: {formData.environment.url}</div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!formData.title || !formData.description}
+                className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Create Issue
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

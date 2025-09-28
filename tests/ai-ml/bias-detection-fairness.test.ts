@@ -67,7 +67,7 @@ describe('Bias Detection and Fairness Testing Suite', () => {
           const testCases = generateCulturalTestCases(background, 50);
           
           for (const testCase of testCases) {
-            const analysisResult = await simulateSpiritual Analysis(testCase, background);
+            const analysisResult = await simulateSpiritualAnalysis(testCase, background);
             
             culturalAnalysisResults.push({
               culturalBackground: background,
@@ -727,7 +727,7 @@ describe('Bias Detection and Fairness Testing Suite', () => {
   }
 
   // Mock simulation functions
-  async function simulateSpiritual Analysis(testCase: any, background: string): Promise<any> {
+  async function simulateSpiritualAnalysis(testCase: any, background: string): Promise<any> {
     await new Promise(resolve => setTimeout(resolve, 50));
     return {
       analysis: `Cultural analysis for ${background}`,

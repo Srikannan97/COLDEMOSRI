@@ -27,7 +27,7 @@ interface SupportTicket {
   due_date: string;
   sla_breached: boolean;
   browser?: string;
-  device_info?: any;
+  device_type?: any;
   app_version?: string;
   url_path?: string;
   attachments?: string[];
@@ -65,7 +65,7 @@ export const SupportTicketSystem: React.FC = () => {
     ticket_type: 'bug' as 'bug' | 'feature_request' | 'improvement' | 'question' | 'documentation' | 'performance',
     attachments: [] as File[],
     browser: '',
-    device_info: {},
+    device_type: {},
     url_path: window.location.pathname
   });
 
@@ -111,7 +111,7 @@ export const SupportTicketSystem: React.FC = () => {
     setNewTicket(prev => ({
       ...prev,
       browser,
-      device_info: deviceInfo
+      device_type: deviceInfo
     }));
   };
 
@@ -204,7 +204,7 @@ export const SupportTicketSystem: React.FC = () => {
         reporter_email: user?.email || 'demo@example.com',
         reporter_name: user?.user_metadata?.full_name || user?.email || 'Demo User',
         browser: newTicket.browser,
-        device_info: newTicket.device_info,
+        device_type: JSON.stringify(newTicket.device_type),
         url_path: newTicket.url_path,
         attachments: attachmentUrls,
         due_date: dueDate.toISOString(),
@@ -227,7 +227,7 @@ export const SupportTicketSystem: React.FC = () => {
         ticket_type: 'bug',
         attachments: [],
         browser: newTicket.browser,
-        device_info: newTicket.device_info,
+        device_type: newTicket.device_type,
         url_path: window.location.pathname
       });
 
@@ -594,8 +594,8 @@ export const SupportTicketSystem: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-gray-600">
                     <div>Browser: {newTicket.browser}</div>
                     <div>Page: {newTicket.url_path}</div>
-                    <div>Platform: {newTicket.device_info?.platform}</div>
-                    <div>Screen: {newTicket.device_info?.screenResolution}</div>
+                    <div>Platform: {newTicket.device_type?.platform}</div>
+                    <div>Screen: {newTicket.device_type?.screenResolution}</div>
                   </div>
                 </div>
               </div>

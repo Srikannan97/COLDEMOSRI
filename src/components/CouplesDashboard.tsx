@@ -23,7 +23,8 @@ import {
 import { ChartBarIcon } from '@heroicons/react/24/outline';
 import MonitoringDashboard from './couples/MonitoringDashboard';
 import ActionDashboard from './couples/ActionDashboard';
-import { LivePredictionUpdates } from './realtime/LivePredictionUpdates';
+// import { LivePredictionUpdates } from './realtime/LivePredictionUpdates';
+// Temporarily disabled until RealtimePredictionProvider is properly configured
 import { InteractiveVisualizationDashboard } from './visualization/InteractiveVisualizationDashboard';
 import PersonalityInsightsDisplay from './personality/PersonalityInsightsDisplay';
 import PersonalizationSettings from './personalization/PersonalizationSettings';
@@ -177,7 +178,7 @@ const CouplesDashboard: React.FC = () => {
   const handleLogout = async () => {
     try {
       await signOut();
-      navigate('/');
+      // Navigation handled by AuthContext
     } catch (error) {
       console.error('Logout failed:', error);
     }
@@ -386,12 +387,14 @@ const CouplesDashboard: React.FC = () => {
                     </div>
                     <TrendingUp className="h-8 w-8 text-teal-600" />
                   </div>
-                  <LivePredictionUpdates
-                    showPersonal={true}
-                    showRelationship={true}
-                    maxUpdates={15}
-                    animationDuration={400}
-                  />
+                  {/* LivePredictionUpdates temporarily disabled */}
+                  <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 text-center">
+                    <TrendingUp className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                    <h4 className="font-medium text-gray-600 dark:text-gray-400 mb-2">Real-time Updates Coming Soon</h4>
+                    <p className="text-sm text-gray-500 dark:text-gray-500">
+                      Live prediction updates will be available once the prediction system is fully configured.
+                    </p>
+                  </div>
                 </div>
               </div>
             )}

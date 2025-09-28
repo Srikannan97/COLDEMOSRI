@@ -24,10 +24,9 @@ const Header: React.FC<HeaderProps> = ({ isAuthenticated, onLogin, onLogout, onD
         <div className="flex justify-between items-center py-3 sm:py-4">
           <div className="flex items-center space-x-2 sm:space-x-3">
             <div className="logo logo--on-light">
-              <img 
-                src="/PBlogoBlack.png" 
-                alt="PoojaBharat" 
-                className="h-4 sm:h-6 w-auto"
+              <img
+                src="/PBlogoBlack.png"
+                alt="PoojaBharat"
               />
             </div>
             <div className="h-6 w-px bg-gray-300 hidden sm:block"></div>

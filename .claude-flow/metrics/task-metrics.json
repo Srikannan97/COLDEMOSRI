@@ -1,10 +1,18 @@
 [
   {
-    "id": "cmd-hooks-1757454146786",
+    "id": "cmd-hooks-1758890938200",
     "type": "hooks",
     "success": true,
-    "duration": 414.71322900000087,
-    "timestamp": 1757454147201,
+    "duration": 10.596693000000073,
+    "timestamp": 1758890938211,
+    "metadata": {}
+  },
+  {
+    "id": "cmd-sparc-1758892324986",
+    "type": "sparc",
+    "success": true,
+    "duration": 33.69877700000001,
+    "timestamp": 1758892325020,
     "metadata": {}
   }
 ]

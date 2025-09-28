@@ -37,7 +37,7 @@ export class AgenticAnalysisManager {
 
   public async initializeUserAnalysis(
     userId: string,
-    analysisType: 'psychological' | 'palmistry' | 'astrology' | 'numerology' | 'handwriting',
+    analysisType: 'psychological' | 'palmistry' | 'astrology' | 'numerology' | 'handwriting' | 'voice' | 'comprehensive_psychological',
     inputData: any,
     priority: 'low' | 'medium' | 'high' | 'urgent' = 'medium'
   ): Promise<string> {
@@ -186,6 +186,8 @@ export class AgenticAnalysisManager {
     switch (analysisType) {
       case 'psychological':
         return this.performPsychologicalAnalysis(inputData, userId);
+      case 'comprehensive_psychological':
+        return this.performComprehensivePsychologicalAnalysis(inputData, userId);
       case 'palmistry':
         return this.performPalmistryAnalysis(inputData, userId);
       case 'astrology':
@@ -271,18 +273,239 @@ export class AgenticAnalysisManager {
   private async performHandwritingAnalysis(inputData: any, userId: string): Promise<any> {
     // Mock implementation - replace with actual handwriting analysis logic
     await this.updateAnalysisProgress(userId, 'handwriting', 35);
-    
+
     // Simulate AI processing time
     await new Promise(resolve => setTimeout(resolve, 20000));
-    
+
     await this.updateAnalysisProgress(userId, 'handwriting', 90);
-    
+
     return {
       personality_traits: ['detail-oriented', 'creative', 'independent'],
       emotional_state: 'balanced',
       communication_style: 'thoughtful',
       relationship_indicators: ['commitment-focused', 'empathetic']
     };
+  }
+
+  private async performComprehensivePsychologicalAnalysis(inputData: any, userId: string): Promise<any> {
+    await this.updateAnalysisProgress(userId, 'comprehensive_psychological', 10);
+
+    try {
+      // Import the WorldClassAssessmentEngine
+      const { WorldClassAssessmentEngine } = await import('../assessments/WorldClassAssessmentEngine');
+
+      await this.updateAnalysisProgress(userId, 'comprehensive_psychological', 20);
+
+      // Get existing spiritual data if available
+      const existingSpiritualData = await this.getExistingSpiritualData(userId);
+
+      await this.updateAnalysisProgress(userId, 'comprehensive_psychological', 30);
+
+      // Get existing assessment data if available
+      const existingAssessmentData = await this.getExistingAssessmentData(userId);
+
+      await this.updateAnalysisProgress(userId, 'comprehensive_psychological', 50);
+
+      // Conduct the comprehensive assessment
+      const profile = await WorldClassAssessmentEngine.conductComprehensiveAssessment(
+        inputData,
+        existingSpiritualData,
+        existingAssessmentData
+      );
+
+      await this.updateAnalysisProgress(userId, 'comprehensive_psychological', 80);
+
+      // Store the comprehensive profile in the database
+      await this.storeComprehensiveProfile(userId, profile);
+
+      await this.updateAnalysisProgress(userId, 'comprehensive_psychological', 95);
+
+      // Generate AI coaching recommendations
+      const coachingRecommendations = await this.generateCoachingRecommendations(userId, profile);
+
+      await this.updateAnalysisProgress(userId, 'comprehensive_psychological', 100);
+
+      return {
+        ...profile,
+        coaching_recommendations: coachingRecommendations,
+        analysis_metadata: {
+          analysis_type: 'comprehensive_psychological',
+          completion_date: new Date().toISOString(),
+          version: '2.0'
+        }
+      };
+
+    } catch (error: any) {
+      logger.error('analysis_workflow', `Comprehensive psychological analysis failed for user ${userId}`, error);
+      throw error;
+    }
+  }
+
+  private async getExistingSpiritualData(userId: string): Promise<any> {
+    try {
+      const { data: spiritualProfile, error: spiritualError } = await supabase
+        .from('user_spiritual_profiles')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+
+      const { data: astrologyData, error: astrologyError } = await supabase
+        .from('astro_analysis')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+
+      const { data: palmistryData, error: palmistryError } = await supabase
+        .from('palmistry_analysis')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+
+      return {
+        spiritual_profile: spiritualProfile,
+        astrology_analysis: astrologyData,
+        palmistry_analysis: palmistryData
+      };
+    } catch (error: any) {
+      logger.info('analysis_workflow', `No existing spiritual data found for user ${userId}`);
+      return null;
+    }
+  }
+
+  private async getExistingAssessmentData(userId: string): Promise<any> {
+    try {
+      const { data: assessmentData, error } = await supabase
+        .from('personality_assessments')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      return assessmentData;
+    } catch (error: any) {
+      logger.info('analysis_workflow', `No existing assessment data found for user ${userId}`);
+      return null;
+    }
+  }
+
+  private async storeComprehensiveProfile(userId: string, profile: any): Promise<void> {
+    try {
+      // Store in comprehensive_personality_profiles table
+      await supabase
+        .from('comprehensive_personality_profiles')
+        .upsert({
+          user_id: userId,
+          personality_dimensions: profile.personality_dimensions,
+          emotional_intelligence: profile.emotional_intelligence,
+          cognitive_patterns: profile.cognitive_patterns,
+          relationship_dynamics: profile.relationship_dynamics,
+          compatibility_insights: profile.compatibility_insights,
+          summary: profile.summary,
+          overall_score: profile.overall_score,
+          assessment_metadata: profile.assessment_metadata,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+
+      // Update individual_user_profiles completion status
+      await supabase
+        .from('individual_user_profiles')
+        .update({
+          psychological_assessment_completed: true,
+          comprehensive_analysis_completed: true,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', userId);
+
+    } catch (error: any) {
+      logger.error('analysis_workflow', `Failed to store comprehensive profile for user ${userId}`, error);
+      throw error;
+    }
+  }
+
+  private async generateCoachingRecommendations(userId: string, profile: any): Promise<any> {
+    try {
+      // Generate AI-powered coaching recommendations based on the comprehensive profile
+      const recommendations = {
+        immediate_actions: [],
+        relationship_focus_areas: [],
+        personal_growth_priorities: [],
+        communication_improvements: [],
+        compatibility_enhancement_tips: []
+      };
+
+      // Based on personality dimensions
+      const personalityDimensions = profile.personality_dimensions;
+
+      // Low conscientiousness recommendations
+      if (personalityDimensions.conscientiousness?.score < 60) {
+        recommendations.personal_growth_priorities.push({
+          area: 'Organization & Planning',
+          suggestion: 'Develop daily routines and use planning tools to improve goal achievement',
+          priority: 'medium',
+          timeframe: '2-4 weeks'
+        });
+      }
+
+      // Low emotional stability recommendations
+      if (personalityDimensions.emotional_stability?.score < 60) {
+        recommendations.immediate_actions.push({
+          area: 'Stress Management',
+          suggestion: 'Practice mindfulness and stress-reduction techniques daily',
+          priority: 'high',
+          timeframe: '1-2 weeks'
+        });
+      }
+
+      // Based on relationship dynamics
+      const relationshipDynamics = profile.relationship_dynamics;
+
+      // Attachment style recommendations
+      if (relationshipDynamics.attachment_style?.primary_style === 'anxious') {
+        recommendations.relationship_focus_areas.push({
+          area: 'Attachment Security',
+          suggestion: 'Work on building self-confidence and trusting in relationship stability',
+          priority: 'high',
+          timeframe: '1-3 months'
+        });
+      }
+
+      // Communication style recommendations
+      const communicationStyle = relationshipDynamics.communication_style;
+      if (communicationStyle?.directness < 60) {
+        recommendations.communication_improvements.push({
+          area: 'Direct Communication',
+          suggestion: 'Practice expressing needs and feelings more directly and clearly',
+          priority: 'medium',
+          timeframe: '3-6 weeks'
+        });
+      }
+
+      // Compatibility enhancement based on top strengths and development areas
+      if (profile.summary?.development_areas) {
+        profile.summary.development_areas.forEach((area: string) => {
+          recommendations.compatibility_enhancement_tips.push({
+            area: area,
+            suggestion: `Focus on developing ${area} to improve relationship compatibility`,
+            priority: 'medium',
+            timeframe: '1-3 months'
+          });
+        });
+      }
+
+      return recommendations;
+
+    } catch (error: any) {
+      logger.error('analysis_workflow', `Failed to generate coaching recommendations for user ${userId}`, error);
+      return {
+        immediate_actions: [],
+        relationship_focus_areas: [],
+        personal_growth_priorities: [],
+        communication_improvements: [],
+        compatibility_enhancement_tips: []
+      };
+    }
   }
 
   private async updateAnalysisProgress(userId: string, analysisType: string, progress: number): Promise<void> {
@@ -462,12 +685,13 @@ export class AgenticAnalysisManager {
     // Return estimated duration in milliseconds
     const durations = {
       psychological: 15000,  // 15 seconds
+      comprehensive_psychological: 45000,  // 45 seconds
       palmistry: 20000,      // 20 seconds
       astrology: 18000,      // 18 seconds
       numerology: 12000,     // 12 seconds
       handwriting: 25000     // 25 seconds
     };
-    
+
     return durations[analysisType as keyof typeof durations] || 15000;
   }
 
@@ -518,6 +742,148 @@ export class AgenticAnalysisManager {
     } catch (error: any) {
       logger.error('analysis_workflow', `Failed to cancel analysis ${analysisType} for user ${userId}`, error);
       throw error;
+    }
+  }
+
+  public async retryAnalysis(userId: string, analysisType: string): Promise<void> {
+    try {
+      logger.info('analysis_workflow', `Retrying analysis ${analysisType} for user ${userId}`);
+
+      // Get the failed analysis data
+      const { data: queueData, error: queueError } = await supabase
+        .from('agentic_processing_queue')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('analysis_type', analysisType)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (queueError && queueError.code !== 'PGRST116') {
+        throw queueError;
+      }
+
+      // If no queue item exists, create a new one
+      if (!queueData) {
+        // Get input data from the spiritual analysis tables
+        const inputData = await this.getAnalysisInputData(userId, analysisType);
+
+        if (!inputData) {
+          throw new Error(`No input data found for ${analysisType} analysis`);
+        }
+
+        // Initialize a new analysis
+        await this.initializeUserAnalysis(userId, analysisType as any, inputData, 'high');
+
+      } else {
+        // Reset existing queue item
+        await supabase
+          .from('agentic_processing_queue')
+          .update({
+            status: 'queued',
+            retry_count: queueData.retry_count + 1,
+            processing_start_time: null,
+            processing_end_time: null,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', queueData.id);
+
+        // Start processing the queue
+        this.processAnalysisQueue();
+      }
+
+      logger.info('analysis_workflow', `Analysis retry initiated for ${analysisType} - user ${userId}`);
+
+    } catch (error: any) {
+      logger.error('analysis_workflow', `Failed to retry analysis ${analysisType} for user ${userId}`, error);
+      throw error;
+    }
+  }
+
+  private async getAnalysisInputData(userId: string, analysisType: string): Promise<any> {
+    try {
+      switch (analysisType) {
+        case 'astrology': {
+          const { data, error } = await supabase
+            .from('astro_analysis')
+            .select('*')
+            .eq('user_id', userId)
+            .single();
+
+          if (error) return null;
+
+          return {
+            birthDate: data.birth_date,
+            birthTime: data.birth_time,
+            birthLocation: data.birth_location,
+            timeAccuracy: data.time_accuracy,
+            interests: data.interests || [],
+            relationshipQuestions: data.relationship_questions || ''
+          };
+        }
+
+        case 'palmistry': {
+          const { data, error } = await supabase
+            .from('palmistry_analysis')
+            .select('*')
+            .eq('user_id', userId)
+            .single();
+
+          if (error) return null;
+
+          return {
+            dominantHand: data.dominant_hand,
+            images: {
+              leftPalm: data.left_palm_image_url,
+              rightPalm: data.right_palm_image_url
+            },
+            experienceLevel: data.experience_level,
+            interests: data.interests || [],
+            relationshipCuriosity: data.relationship_curiosity || ''
+          };
+        }
+
+        case 'numerology': {
+          const { data, error } = await supabase
+            .from('user_spiritual_profiles')
+            .select('*')
+            .eq('user_id', userId)
+            .single();
+
+          if (error) return null;
+
+          return {
+            birthDate: data.birth_date,
+            fullBirthName: data.full_birth_name,
+            currentName: data.current_name,
+            relationshipChallenges: data.relationship_challenges || ''
+          };
+        }
+
+        case 'handwriting': {
+          const { data, error } = await supabase
+            .from('user_spiritual_profiles')
+            .select('*')
+            .eq('user_id', userId)
+            .single();
+
+          if (error) return null;
+
+          return {
+            writingSamples: data.writing_samples || {},
+            preferredHand: data.preferred_hand || 'right',
+            writingStyle: data.writing_style || 'normal',
+            writingSpeed: data.writing_speed || 'medium',
+            pressureLevel: data.pressure_level || 'medium'
+          };
+        }
+
+        default:
+          return null;
+      }
+    } catch (error: any) {
+      logger.error('analysis_workflow', `Failed to get input data for ${analysisType}`, error);
+      return null;
     }
   }
 }

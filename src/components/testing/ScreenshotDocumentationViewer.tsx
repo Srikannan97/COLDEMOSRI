@@ -9,7 +9,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Camera, Eye, Monitor, Smartphone, Tablet, Search, Filter,
   Download, RefreshCw, ZoomIn, ZoomOut, RotateCcw, Settings,
-  CheckCircle, XCircle, AlertTriangle, Calendar, Tag, Grid3X3
+  CheckCircle, XCircle, AlertTriangle, Calendar, Tag, LayoutGrid
 } from 'lucide-react';
 
 interface Screenshot {
@@ -610,7 +610,7 @@ const ScreenshotDocumentationViewer: React.FC = () => {
                 onClick={() => setViewMode('grid')}
                 className={`p-2 ${viewMode === 'grid' ? 'bg-blue-100 text-blue-600' : 'text-gray-400'}`}
               >
-                <Grid3X3 className="h-4 w-4" />
+                <LayoutGrid className="h-4 w-4" />
               </button>
               <button
                 onClick={() => setViewMode('list')}

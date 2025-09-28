@@ -1,0 +1,424 @@
+/* =========================================================
+   HEARTCONNECT - Consolidated Design System
+   Combining PoojaBlahrat brand guidelines with app theme system
+   ========================================================= */
+
+/* ------------------------------
+   1) Unified Design Tokens
+   ------------------------------ */
+:root {
+  /* Brand Colors (PoojaBlahrat palette) */
+  --brand-navy: #00263E;       /* Primary brand color */
+  --brand-teal: #2CD5C4;       /* Baltic Green - accent */
+  --brand-sky: #59CBE8;        /* Sky Blue - links/info */
+  --brand-coral: #FA9370;      /* Coral - warm accent */
+  --brand-clear: #99D6EA;      /* Clear Blue - subtle tints */
+  --brand-white: #FFFFFF;
+
+  /* Semantic Color Mapping */
+  --color-primary: var(--brand-teal);
+  --color-secondary: var(--brand-sky);
+  --color-accent: var(--brand-coral);
+  --color-background: var(--brand-white);
+  --color-surface: #f8fafc;
+  --color-surface-subtle: color-mix(in oklab, var(--brand-clear) 12%, white);
+  --color-text: var(--brand-navy);
+  --color-text-secondary: color-mix(in oklab, var(--brand-navy) 65%, white);
+  --color-text-muted: color-mix(in oklab, var(--brand-navy) 55%, white);
+  --color-border: color-mix(in oklab, var(--brand-navy) 14%, white);
+
+  /* Status Colors */
+  --color-success: var(--brand-teal);
+  --color-warning: var(--brand-coral);
+  --color-error: #ef4444;
+  --color-info: var(--brand-sky);
+
+  /* Typography - Unified System */
+  --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  --font-family-heading: var(--font-family-base);
+  --font-family-mono: 'SF Mono', Monaco, Inconsolata, 'Roboto Mono', monospace;
+
+  /* Font Weights */
+  --font-weight-thin: 200;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Type Scale (rem-based) */
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.25rem;    /* 20px */
+  --text-2xl: 1.5rem;    /* 24px */
+  --text-3xl: 1.875rem;  /* 30px */
+  --text-4xl: 2.25rem;   /* 36px */
+
+  /* Line Heights */
+  --line-height-tight: 1.2;
+  --line-height-snug: 1.3;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.6;
+
+  /* Spacing Scale (rem-based) */
+  --space-1: 0.25rem;    /* 4px */
+  --space-2: 0.5rem;     /* 8px */
+  --space-3: 0.75rem;    /* 12px */
+  --space-4: 1rem;       /* 16px */
+  --space-5: 1.25rem;    /* 20px */
+  --space-6: 1.5rem;     /* 24px */
+  --space-8: 2rem;       /* 32px */
+  --space-10: 2.5rem;    /* 40px */
+  --space-12: 3rem;      /* 48px */
+  --space-16: 4rem;      /* 64px */
+
+  /* Border Radius */
+  --radius-sm: 0.25rem;   /* 4px */
+  --radius-md: 0.375rem;  /* 6px */
+  --radius-lg: 0.5rem;    /* 8px */
+  --radius-xl: 0.75rem;   /* 12px */
+  --radius-2xl: 1rem;     /* 16px */
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+  /* Focus Ring */
+  --focus-ring: 0 0 0 3px color-mix(in oklab, var(--color-primary) 40%, transparent);
+
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 500ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-Index Scale */
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal: 1040;
+  --z-popover: 1050;
+  --z-tooltip: 1060;
+  --z-toast: 1070;
+}
+
+/* ------------------------------
+   2) Logo and Brand Elements
+   ------------------------------ */
+
+/* Logo scaling fix - Comprehensive targeting to override any conflicts */
+.logo img,
+img[alt*="logo" i],
+img[src*="logo" i],
+img[alt*="PoojaBharat" i],
+.logo--on-light img,
+.logo--on-dark img {
+  max-width: 100px !important;
+  height: auto !important;
+  width: auto !important;
+  max-height: 100px !important;
+}
+
+/* Header logo specific */
+.header-logo,
+.navbar-logo,
+.dashboard-logo {
+  max-width: 100px !important;
+  height: auto !important;
+  max-height: 100px !important;
+}
+
+/* Override any Tailwind height classes */
+.logo img[class*="h-"],
+.logo--on-light img[class*="h-"],
+.logo--on-dark img[class*="h-"] {
+  max-width: 100px !important;
+  height: auto !important;
+  max-height: 100px !important;
+}
+
+/* Mobile logo scaling */
+@media (max-width: 768px) {
+  .logo img,
+  img[alt*="logo" i],
+  img[src*="logo" i],
+  img[alt*="PoojaBharat" i],
+  .logo--on-light img,
+  .logo--on-dark img,
+  .header-logo,
+  .navbar-logo,
+  .dashboard-logo {
+    max-width: 80px !important;
+    max-height: 80px !important;
+  }
+}
+
+/* Logo utility classes for manual application */
+.logo-size-fix {
+  max-width: 100px !important;
+  height: auto !important;
+  max-height: 100px !important;
+}
+
+.logo-size-fix-mobile {
+  max-width: 80px !important;
+  max-height: 80px !important;
+}
+
+/* Emergency logo fix - Nuclear option for stubborn conflicts */
+img[src="/PBlogoBlack.png"],
+img[src="/PBlogoWhite.png"] {
+  max-width: 100px !important;
+  height: auto !important;
+  max-height: 100px !important;
+}
+
+/* ------------------------------
+   3) Dark Theme System
+   ------------------------------ */
+.theme-dark,
+.dark {
+  --color-background: var(--brand-navy);
+  --color-surface: color-mix(in oklab, var(--brand-navy) 85%, black);
+  --color-surface-subtle: color-mix(in oklab, var(--brand-navy) 75%, black);
+  --color-text: var(--brand-white);
+  --color-text-secondary: color-mix(in oklab, var(--brand-white) 75%, var(--brand-navy));
+  --color-text-muted: color-mix(in oklab, var(--brand-white) 65%, var(--brand-navy));
+  --color-border: color-mix(in oklab, var(--brand-white) 16%, var(--brand-navy));
+
+  /* Enhanced shadows for dark mode */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+}
+
+/* Support for system preference */
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light) {
+    --color-background: var(--brand-navy);
+    --color-surface: color-mix(in oklab, var(--brand-navy) 85%, black);
+    --color-surface-subtle: color-mix(in oklab, var(--brand-navy) 75%, black);
+    --color-text: var(--brand-white);
+    --color-text-secondary: color-mix(in oklab, var(--brand-white) 75%, var(--brand-navy));
+    --color-text-muted: color-mix(in oklab, var(--brand-white) 65%, var(--brand-navy));
+    --color-border: color-mix(in oklab, var(--brand-white) 16%, var(--brand-navy));
+  }
+}
+
+/* ------------------------------
+   3) Base Styles
+   ------------------------------ */
+* {
+  box-sizing: border-box;
+  transition: background-color var(--transition-normal),
+              color var(--transition-normal),
+              border-color var(--transition-normal);
+}
+
+body {
+  font-family: var(--font-family-base);
+  font-size: var(--text-base);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Focus styles for accessibility */
+*:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ------------------------------
+   4) Form Elements - UNIFIED FIX
+   ------------------------------ */
+
+/* Base form element styling */
+select,
+input,
+textarea {
+  font-family: var(--font-family-base);
+  font-size: var(--text-base);
+  background-color: var(--color-background) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  transition: all var(--transition-fast);
+}
+
+/* Focus states */
+select:focus,
+input:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-color: var(--color-primary);
+}
+
+/* Option elements */
+select option {
+  background-color: var(--color-background) !important;
+  color: var(--color-text) !important;
+  border: none;
+  padding: var(--space-2);
+}
+
+/* Disabled states */
+select:disabled,
+input:disabled,
+textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: var(--color-surface) !important;
+}
+
+/* Placeholder text */
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+/* ------------------------------
+   5) Component Base Styles
+   ------------------------------ */
+
+/* Buttons */
+.btn {
+  font-family: var(--font-family-base);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-secondary {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-border);
+}
+
+/* Cards */
+.card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-normal);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+/* ------------------------------
+   6) Utility Classes
+   ------------------------------ */
+
+/* Text utilities */
+.text-primary { color: var(--color-primary); }
+.text-secondary { color: var(--color-text-secondary); }
+.text-muted { color: var(--color-text-muted); }
+.text-success { color: var(--color-success); }
+.text-warning { color: var(--color-warning); }
+.text-error { color: var(--color-error); }
+
+/* Background utilities */
+.bg-primary { background-color: var(--color-primary); }
+.bg-surface { background-color: var(--color-surface); }
+.bg-surface-subtle { background-color: var(--color-surface-subtle); }
+
+/* Border utilities */
+.border-primary { border-color: var(--color-primary); }
+.border-default { border-color: var(--color-border); }
+
+/* ------------------------------
+   7) Responsive Design
+   ------------------------------ */
+@media (max-width: 768px) {
+  :root {
+    --space-6: 1rem;
+    --space-8: 1.5rem;
+  }
+
+  .card {
+    padding: var(--space-4);
+  }
+}
+
+/* ------------------------------
+   8) Reduced Motion Support
+   ------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------
+   9) High Contrast Support
+   ------------------------------ */
+@media (prefers-contrast: high) {
+  :root {
+    --color-border: #000000;
+    --color-text: #000000;
+  }
+
+  .theme-dark,
+  .dark {
+    --color-border: #ffffff;
+    --color-text: #ffffff;
+    --color-background: #000000;
+    --color-surface: #1a1a1a;
+  }
+}
+
+/* ------------------------------
+   10) Print Styles
+   ------------------------------ */
+@media print {
+  * {
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+  }
+
+  .card {
+    border: 1px solid #000 !important;
+  }
+}

@@ -113,8 +113,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
               className="mr-3 text-rose-600 focus:ring-rose-500"
             />
             <div>
-              <span className="font-medium">Concise</span>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <span className="font-medium text-gray-900 dark:text-white">Concise</span>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
                 Brief, to-the-point information
               </p>
             </div>
@@ -130,8 +130,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
               className="mr-3 text-rose-600 focus:ring-rose-500"
             />
             <div>
-              <span className="font-medium">Detailed</span>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <span className="font-medium text-gray-900 dark:text-white">Detailed</span>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
                 Comprehensive explanations and context
               </p>
             </div>
@@ -147,8 +147,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
               className="mr-3 text-rose-600 focus:ring-rose-500"
             />
             <div>
-              <span className="font-medium">Visual</span>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <span className="font-medium text-gray-900 dark:text-white">Visual</span>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
                 Charts, graphs, and visual representations
               </p>
             </div>
@@ -172,8 +172,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
               onClick={() => updatePreference('learningStyle', style)}
               className={`p-3 rounded-lg border-2 transition-colors ${
                 preferences?.learningStyle === style
-                  ? 'border-rose-600 bg-rose-50 dark:bg-rose-900/20'
-                  : 'border-gray-200 dark:border-gray-700'
+                  ? 'border-rose-600 bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300'
+                  : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
               }`}
             >
               <span className="capitalize font-medium">{style}</span>
@@ -198,8 +198,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
               onClick={() => updatePreference('timePreference', time)}
               className={`p-3 rounded-lg border-2 transition-colors ${
                 preferences?.timePreference === time
-                  ? 'border-rose-600 bg-rose-50 dark:bg-rose-900/20'
-                  : 'border-gray-200 dark:border-gray-700'
+                  ? 'border-rose-600 bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300'
+                  : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
               }`}
             >
               <span className="capitalize font-medium">{time}</span>
@@ -220,8 +220,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
         <select
           value={preferences?.notificationFrequency || 'moderate'}
           onChange={(e) => updatePreference('notificationFrequency', e.target.value)}
-          className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
-                   dark:bg-gray-700 dark:text-white"
+          className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100
+                   bg-white dark:bg-gray-700 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
         >
           <option value="minimal">Minimal - Only essential updates</option>
           <option value="moderate">Moderate - Important updates and reminders</option>
@@ -246,8 +246,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
             <select
               value={adaptations?.theme || 'auto'}
               onChange={(e) => updateAdaptation('theme', e.target.value)}
-              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
-                       dark:bg-gray-700 dark:text-white"
+              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100
+                       bg-white dark:bg-gray-700 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
             >
               <option value="light">Light</option>
               <option value="dark">Dark</option>
@@ -262,8 +262,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
             <select
               value={adaptations?.complexity || 'standard'}
               onChange={(e) => updateAdaptation('complexity', e.target.value)}
-              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
-                       dark:bg-gray-700 dark:text-white"
+              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100
+                       bg-white dark:bg-gray-700 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
             >
               <option value="simple">Simple - Essential features only</option>
               <option value="standard">Standard - Balanced feature set</option>
@@ -278,8 +278,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
             <select
               value={adaptations?.fontSize || 'medium'}
               onChange={(e) => updateAdaptation('fontSize', e.target.value)}
-              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
-                       dark:bg-gray-700 dark:text-white"
+              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100
+                       bg-white dark:bg-gray-700 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
             >
               <option value="small">Small</option>
               <option value="medium">Medium</option>
@@ -301,8 +301,8 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
         <select
           value={preferences?.privacyLevel || 'moderate'}
           onChange={(e) => updatePreference('privacyLevel', e.target.value)}
-          className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 
-                   dark:bg-gray-700 dark:text-white"
+          className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100
+                   bg-white dark:bg-gray-700 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
         >
           <option value="open">Open - Share insights with partner and coach</option>
           <option value="moderate">Moderate - Share selected insights</option>

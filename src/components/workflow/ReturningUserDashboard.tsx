@@ -22,11 +22,12 @@ import {
   PenTool
 } from 'lucide-react';
 import { analysisManager } from '../../lib/workflow/AgenticAnalysisManager';
+import * as database from '../../lib/database';
 import AnalysisStatusTracker from './AnalysisStatusTracker';
 import AnalysisProgressBanner from './AnalysisProgressBanner';
 import PartnerCompatibilityHub from './PartnerCompatibilityHub';
 import type { AnalysisWorkflowStatus, PartnerCompatibilityMatch, UserAnalysisProgress } from '../../types/workflow';
-import type { IndividualUserProfile, IndividualPrivacySettings } from '../../types/database';
+import type { IndividualUserProfile, IndividualPrivacySettings, IndividualSpiritualInsights, IndividualSpiritualSummary } from '../../types/database';
 
 interface ReturningUserDashboardProps {
   userId: string;
@@ -45,6 +46,8 @@ const ReturningUserDashboard: React.FC<ReturningUserDashboardProps> = ({
   const [analysisStatuses, setAnalysisStatuses] = useState<AnalysisWorkflowStatus[]>([]);
   const [partnerMatches, setPartnerMatches] = useState<PartnerCompatibilityMatch[]>([]);
   const [analysisProgress, setAnalysisProgress] = useState<UserAnalysisProgress | null>(null);
+  const [spiritualInsights, setSpiritualInsights] = useState<IndividualSpiritualInsights[]>([]);
+  const [spiritualSummary, setSpiritualSummary] = useState<IndividualSpiritualSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,20 +105,40 @@ const ReturningUserDashboard: React.FC<ReturningUserDashboardProps> = ({
       setIsLoading(true);
       setError(null);
 
-      // Load all user data in parallel
-      const [statuses] = await Promise.all([
-        analysisManager.getUserAnalysisProgress(userId),
-        // Add other data loading calls here
+      console.log('🔄 ReturningUserDashboard: Loading user data for userId:', userId);
+
+      // Load spiritual insights and try to load workflow status (if table exists)
+      const [spiritualData, spiritualSummaryData] = await Promise.all([
+        database.getUserSpiritualInsights(userId),
+        database.getUserSpiritualSummary(userId)
       ]);
 
-      setAnalysisStatuses(statuses);
-      
-      // Calculate analysis progress
-      const progress = calculateUserProgress(statuses);
-      setAnalysisProgress(progress);
+      setSpiritualInsights(spiritualData || []);
+      setSpiritualSummary(spiritualSummaryData);
+
+      console.log('✅ ReturningUserDashboard: Loaded spiritual insights:', spiritualData?.length || 0);
+      console.log('✅ ReturningUserDashboard: Loaded spiritual summary:', spiritualSummaryData);
+
+      // Try to load workflow statuses, but don't fail if table doesn't exist
+      try {
+        const statuses = await analysisManager.getUserAnalysisProgress(userId);
+        setAnalysisStatuses(statuses || []);
+
+        // Calculate analysis progress based on spiritual insights instead of workflow status
+        const progress = calculateUserProgressFromSpiritualData(spiritualData || [], spiritualSummaryData);
+        setAnalysisProgress(progress);
+
+        console.log('✅ ReturningUserDashboard: Loaded workflow status');
+      } catch (workflowError) {
+        console.warn('⚠️ ReturningUserDashboard: Workflow status table not available, using spiritual insights only:', workflowError);
+
+        // Fallback: Calculate progress from spiritual insights
+        const progress = calculateUserProgressFromSpiritualData(spiritualData || [], spiritualSummaryData);
+        setAnalysisProgress(progress);
+      }
 
     } catch (error: any) {
-      console.error('Error loading returning user data:', error);
+      console.error('❌ ReturningUserDashboard: Error loading user data:', error);
       setError('Failed to load your dashboard data. Please try again.');
     } finally {
       setIsLoading(false);
@@ -143,8 +166,66 @@ const ReturningUserDashboard: React.FC<ReturningUserDashboardProps> = ({
     };
   };
 
+  const calculateUserProgressFromSpiritualData = (
+    insights: IndividualSpiritualInsights[],
+    summary: IndividualSpiritualSummary | null
+  ): UserAnalysisProgress => {
+    const totalAnalyses = 4; // palmistry, astrology, numerology, handwriting
+    const completedAnalyses = summary?.total_insights || 0;
+    const progressPercentage = Math.round((completedAnalyses / totalAnalyses) * 100);
+
+    // Create analysis status map based on spiritual insights
+    const analysisStatusMap = {} as any;
+
+    // Check for each analysis type
+    const analysisTypeMap = {
+      'palmistry': summary?.has_palmistry || false,
+      'astrology': summary?.has_astrology || false,
+      'numerology': summary?.has_numerology || false,
+      'handwriting': summary?.has_handwriting || false
+    };
+
+    Object.entries(analysisTypeMap).forEach(([type, completed]) => {
+      analysisStatusMap[type] = {
+        analysis_type: type,
+        status: completed ? 'completed' : 'not_started',
+        progress_percentage: completed ? 100 : 0,
+        started_at: completed ? new Date().toISOString() : null,
+        completed_at: completed ? new Date().toISOString() : null
+      };
+    });
+
+    console.log('📊 Calculated progress from spiritual data:', {
+      totalAnalyses,
+      completedAnalyses,
+      progressPercentage,
+      analysisStatusMap
+    });
+
+    return {
+      user_id: userId,
+      total_analyses: totalAnalyses,
+      completed_analyses: completedAnalyses,
+      progress_percentage: progressPercentage,
+      analysis_statuses: analysisStatusMap,
+      partner_matches: partnerMatches,
+      last_updated: new Date().toISOString()
+    };
+  };
+
   const getAnalysisStatus = (analysisType: string) => {
-    return analysisStatuses.find(s => s.analysis_type === analysisType);
+    // Try to get from workflow statuses first
+    const workflowStatus = analysisStatuses.find(s => s.analysis_type === analysisType);
+    if (workflowStatus) {
+      return workflowStatus;
+    }
+
+    // Fallback to spiritual insights data
+    if (analysisProgress?.analysis_statuses) {
+      return analysisProgress.analysis_statuses[analysisType];
+    }
+
+    return null;
   };
 
   const getStatusColor = (status?: string) => {
