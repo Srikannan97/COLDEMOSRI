@@ -121,12 +121,52 @@ class StorageService {
     return { valid: true };
   }
 
+  private async validateMagicBytes(file: File): Promise<{ valid: boolean; error?: string }> {
+    const MAGIC_BYTES: Record<string, number[]> = {
+      'image/jpeg': [0xFF, 0xD8, 0xFF],
+      'image/png': [0x89, 0x50, 0x4E, 0x47],
+      'image/webp': [0x52, 0x49, 0x46, 0x46],
+      'application/pdf': [0x25, 0x50, 0x44, 0x46],
+      'audio/mpeg': [0x49, 0x44, 0x33]
+    };
+
+    try {
+      const buffer = await file.slice(0, 8).arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+
+      for (const [mimeType, magic] of Object.entries(MAGIC_BYTES)) {
+        if (magic.every((byte, i) => bytes[i] === byte)) {
+          // WebP shares RIFF header with other formats, allow mismatch
+          if (file.type !== mimeType && mimeType !== 'image/webp') {
+            return { valid: false, error: `File content does not match claimed type ${file.type}` };
+          }
+          return { valid: true };
+        }
+      }
+
+      // If the claimed type is in our known list but didn't match, reject
+      if (MAGIC_BYTES[file.type]) {
+        return { valid: false, error: `File content does not match claimed type ${file.type}` };
+      }
+
+      return { valid: true };
+    } catch {
+      return { valid: true }; // Don't block on read errors
+    }
+  }
+
   async uploadFile(file: File, userId: string, options: UploadOptions): Promise<UploadResult> {
     try {
-      // Validate file
+      // Validate file metadata
       const validation = this.validateFile(file, options);
       if (!validation.valid) {
         return { success: false, error: validation.error };
+      }
+
+      // Validate file content (magic bytes)
+      const contentValidation = await this.validateMagicBytes(file);
+      if (!contentValidation.valid) {
+        return { success: false, error: contentValidation.error };
       }
 
       // Generate file path

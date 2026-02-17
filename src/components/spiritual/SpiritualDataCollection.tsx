@@ -40,6 +40,13 @@ import {
   enhancePredictionsOnHandwritingComplete,
   enhancePredictionsOnVoiceComplete
 } from '../../lib/predictions/enhancementService';
+import {
+  analyzePalmistryData,
+  analyzeAstrologyData,
+  analyzeNumerologyData,
+  analyzeHandwritingData,
+  analyzeVoiceData
+} from '../../lib/analysis-service';
 
 const SpiritualDataCollection: React.FC = () => {
   const navigate = useNavigate();
@@ -374,11 +381,24 @@ const SpiritualDataCollection: React.FC = () => {
       // Enhance existing predictions with palmistry data
       try {
         await enhancePredictionsOnPalmistryComplete(user.id, palmistryData);
-        console.log('✅ Enhanced predictions with palmistry analysis');
+        console.log('Enhanced predictions with palmistry analysis');
       } catch (enhancementError) {
         console.error('Failed to enhance predictions:', enhancementError);
-        // Don't fail the whole operation for enhancement issues
       }
+
+      // Trigger AI-powered palmistry analysis in background
+      analyzePalmistryData(user.id, {
+        dominant_hand: palmistryData.dominantHand,
+        additional: {
+          questions: palmistryData.palmistryQuestions,
+          notes: palmistryData.notes,
+          has_left_image: !!palmistryData.leftPalmImage,
+          has_right_image: !!palmistryData.rightPalmImage,
+        }
+      }).then(result => {
+        if (result.success) logger.info('spiritual', 'Palmistry AI analysis completed');
+        else logger.warn('spiritual', 'Palmistry AI analysis failed', { error: result.error });
+      }).catch(err => logger.warn('spiritual', 'Palmistry AI analysis error', { error: err.message }));
 
       setCompletedSteps(prev => new Set(prev).add(1));
       nextStep();
@@ -421,6 +441,18 @@ const SpiritualDataCollection: React.FC = () => {
         }
       });
       
+      // Trigger AI-powered astrology analysis in background
+      analyzeAstrologyData(user.id, {
+        date: astrologyData.birthDate,
+        time: astrologyData.birthTime,
+        place: astrologyData.birthPlace,
+        latitude: astrologyData.coordinates.lat ? parseFloat(astrologyData.coordinates.lat) : undefined,
+        longitude: astrologyData.coordinates.lng ? parseFloat(astrologyData.coordinates.lng) : undefined,
+      }).then(result => {
+        if (result.success) logger.info('spiritual', 'Astrology AI analysis completed');
+        else logger.warn('spiritual', 'Astrology AI analysis failed', { error: result.error });
+      }).catch(err => logger.warn('spiritual', 'Astrology AI analysis error', { error: err.message }));
+
       setCompletedSteps(prev => new Set(prev).add(2));
       nextStep();
     } catch (error: any) {
@@ -479,6 +511,16 @@ const SpiritualDataCollection: React.FC = () => {
         }
       });
       
+      // Trigger AI-powered numerology analysis in background
+      analyzeNumerologyData(user.id, {
+        birthDate: numerologyData.birthDate,
+        fullName: numerologyData.fullBirthName,
+        currentName: numerologyData.currentName,
+      }).then(result => {
+        if (result.success) logger.info('spiritual', 'Numerology AI analysis completed');
+        else logger.warn('spiritual', 'Numerology AI analysis failed', { error: result.error });
+      }).catch(err => logger.warn('spiritual', 'Numerology AI analysis error', { error: err.message }));
+
       setCompletedSteps(prev => new Set(prev).add(3));
       nextStep();
     } catch (error: any) {
@@ -551,11 +593,27 @@ const SpiritualDataCollection: React.FC = () => {
       // Enhance existing predictions with handwriting data
       try {
         await enhancePredictionsOnHandwritingComplete(user.id, handwritingData);
-        console.log('✅ Enhanced predictions with handwriting analysis');
+        console.log('Enhanced predictions with handwriting analysis');
       } catch (enhancementError) {
         console.error('Failed to enhance predictions:', enhancementError);
-        // Don't fail the whole operation for enhancement issues
       }
+
+      // Trigger AI-powered handwriting analysis in background
+      analyzeHandwritingData(user.id, {
+        writing_samples: handwritingData.samples,
+        writing_details: {
+          hand: handwritingData.writingDetails.preferredHand,
+          style: handwritingData.writingDetails.writingStyle,
+          speed: handwritingData.writingDetails.writingSpeed,
+          pressure: handwritingData.writingDetails.writingPressure,
+          slant: handwritingData.writingDetails.writingSlant,
+          size: handwritingData.writingDetails.writingSize,
+          spacing: handwritingData.writingDetails.writingSpacing,
+        }
+      }).then(result => {
+        if (result.success) logger.info('spiritual', 'Handwriting AI analysis completed');
+        else logger.warn('spiritual', 'Handwriting AI analysis failed', { error: result.error });
+      }).catch(err => logger.warn('spiritual', 'Handwriting AI analysis error', { error: err.message }));
 
       setCompletedSteps(prev => new Set(prev).add(4));
       nextStep();
@@ -616,11 +674,22 @@ const SpiritualDataCollection: React.FC = () => {
         // Enhance existing predictions with voice data
         try {
           await enhancePredictionsOnVoiceComplete(user.id, voiceAnalysisData.analyses);
-          console.log('✅ Enhanced predictions with voice analysis');
+          console.log('Enhanced predictions with voice analysis');
         } catch (enhancementError) {
           console.error('Failed to enhance predictions:', enhancementError);
-          // Don't fail the navigation for enhancement issues
         }
+
+        // Trigger AI-powered voice analysis in background
+        analyzeVoiceData(user.id, {
+          speakingPace: analysis?.pace || 'moderate',
+          toneDescription: analysis?.tone || 'warm',
+          volume: analysis?.volume || 'moderate',
+          emotionalExpression: analysis?.emotion || 'balanced',
+          voiceQualities: analysis?.qualities || [],
+        }).then(result => {
+          if (result.success) logger.info('spiritual', 'Voice AI analysis completed');
+          else logger.warn('spiritual', 'Voice AI analysis failed', { error: result.error });
+        }).catch(err => logger.warn('spiritual', 'Voice AI analysis error', { error: err.message }));
 
         setCompletedSteps(prev => new Set(prev).add(5));
         // Navigate appropriately

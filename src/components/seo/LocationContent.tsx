@@ -235,8 +235,8 @@ const LocationContent: React.FC<LocationContentProps> = ({
                     <Users className="h-5 w-5 text-teal-600" />
                     <h4 className="font-medium text-teal-900 dark:text-teal-300">Online Services</h4>
                   </div>
-                  <p className="text-sm text-teal-800 dark:text-teal-200">
-                    Available worldwide via secure video conferencing. All our services are available online 
+                  <p className="text-sm text-gray-700 dark:text-teal-200 font-medium">
+                    Available worldwide via secure video conferencing. All our services are available online
                     with the same quality and personalization as in-person sessions.
                   </p>
                 </div>

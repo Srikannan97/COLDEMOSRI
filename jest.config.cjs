@@ -23,13 +23,21 @@ module.exports = {
     '<rootDir>/src/**/*.{test,spec}.{js,ts,tsx}'
   ],
   
-  // Ignore patterns
+  // Ignore patterns - exclude tests needing live services or Playwright
   testPathIgnorePatterns: [
     '/node_modules/',
     '/build/',
     '/dist/',
     '/coverage/',
-    '/.next/'
+    '/.next/',
+    '/tests/e2e/',
+    '/tests/integration/',
+    '/tests/security/',
+    '/tests/ai-ml/',
+    '/tests/admin/',
+    '/tests/production/',
+    '/tests/api/',
+    '/tests/performance/',
   ],
   
   // Module name mapping - unified and optimized

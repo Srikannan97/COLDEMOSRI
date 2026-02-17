@@ -6,6 +6,9 @@ import {
   Zap, Eye, AlertTriangle, Calendar, RefreshCw
 } from 'lucide-react';
 import * as database from '../../lib/database';
+import { supabase } from '../../lib/supabase';
+import { calculateDashaPeriods, getCurrentDashaPeriod, calculateAuspiciousDates } from '../../lib/dasha-calculator';
+import type { DashaPeriod, SubPeriod, AuspiciousDate } from '../../lib/dasha-calculator';
 import type {
   IndividualUserProfile,
   IndividualSpiritualSummary
@@ -62,22 +65,54 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [expandedPrediction, setExpandedPrediction] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [currentDasha, setCurrentDasha] = useState<{ mahadasha: DashaPeriod | null; antardasha: SubPeriod | null } | null>(null);
+  const [auspiciousDates, setAuspiciousDates] = useState<AuspiciousDate[]>([]);
+  const [hasBirthData, setHasBirthData] = useState(false);
 
   // Load predictions on mount
   useEffect(() => {
     loadPersonalPredictions();
   }, [userId, timeHorizons]);
 
+  // Load Dasha periods and auspicious dates from birth data
+  useEffect(() => {
+    const loadDashaData = async () => {
+      try {
+        const { data: birthData } = await supabase
+          .from('astrology_birthdata')
+          .select('birth_date, nakshatra, rashi')
+          .eq('user_id', userId)
+          .limit(1)
+          .maybeSingle();
+
+        if (birthData?.birth_date) {
+          setHasBirthData(true);
+          if (birthData.nakshatra) {
+            const periods = calculateDashaPeriods(new Date(birthData.birth_date), birthData.nakshatra);
+            const current = getCurrentDashaPeriod(periods);
+            setCurrentDasha(current);
+
+            const now = new Date();
+            const thirtyDaysLater = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+            const dates = calculateAuspiciousDates(
+              { birthDate: birthData.birth_date, nakshatra: birthData.nakshatra },
+              { start: now, end: thirtyDaysLater }
+            );
+            setAuspiciousDates(dates);
+          }
+        }
+      } catch {
+        // Dasha data is supplementary, don't block predictions
+      }
+    };
+    loadDashaData();
+  }, [userId]);
+
   const loadPersonalPredictions = async () => {
     try {
       setLoading(true);
-      console.log('🔮 PersonalFutureInsightsWidget: Starting prediction load for user:', userId);
-      console.log('📊 User Profile Data:', profile);
-      console.log('✨ Spiritual Summary:', spiritualSummary);
-
       // Try to load existing predictions first
       const existingPredictions = await database.getUserPersonalPredictions(userId);
-      console.log('💾 Existing predictions from database:', existingPredictions);
 
       if (existingPredictions && existingPredictions.length > 0) {
         // Check if predictions are recent (less than 7 days old)
@@ -88,15 +123,12 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
         });
 
         if (recentPredictions.length > 0) {
-          console.log('✅ Using recent predictions:', recentPredictions);
           setPredictions(recentPredictions);
         } else {
-          console.log('⏰ Existing predictions are old, generating new ones');
           // Generate new predictions if existing ones are old
           await generateNewPredictions();
         }
       } else {
-        console.log('🆕 No existing predictions found, generating new ones');
         // Generate new predictions if none exist
         await generateNewPredictions();
       }
@@ -133,101 +165,58 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
   };
 
   const generateAIBasedPredictions = async (): Promise<PersonalPrediction[]> => {
-    console.log('🤖 generateAIBasedPredictions: Starting AI prediction generation');
-
     // Load user's spiritual insights for AI analysis
     const spiritualInsights = await database.getUserSpiritualInsights(userId);
-    console.log('🔍 Spiritual insights loaded:', spiritualInsights);
 
     const spiritualAnalysisCount = spiritualSummary?.total_insights || 0;
     const hasAssessment = profile?.psychological_assessment_completed || false;
-
-    console.log('📊 Analysis data:', {
-      spiritualAnalysisCount,
-      hasAssessment,
-      userId,
-      spiritualSummary,
-      profile: profile ? 'loaded' : 'missing'
-    });
 
     const predictions: PersonalPrediction[] = [];
 
     // Only generate predictions if user has sufficient data
     if (spiritualAnalysisCount === 0 && !hasAssessment) {
-      console.log('⚠️ Insufficient data for predictions:', {
-        spiritualAnalysisCount,
-        hasAssessment
-      });
       return [];
     }
 
     // Career Predictions based on Palmistry and Numerology
     const hasPalmistryOrNumerology = spiritualInsights?.some(insight => insight.insight_type === 'palmistry' || insight.insight_type === 'numerology');
-    console.log('💼 Career prediction check:', { hasPalmistryOrNumerology, spiritualInsights });
 
     if (hasPalmistryOrNumerology) {
-      console.log('🎯 Generating career prediction...');
       const careerPrediction = await generateCareerPrediction(spiritualInsights, profile);
-      console.log('📈 Career prediction result:', careerPrediction);
       if (careerPrediction) predictions.push(careerPrediction);
     }
 
     // Personal Growth based on Astrology and Psychological Assessment
     const hasAstrologyOrAssessment = spiritualInsights?.some(insight => insight.insight_type === 'astrology') || hasAssessment;
-    console.log('🌱 Personal growth prediction check:', { hasAstrologyOrAssessment, hasAssessment });
 
     if (hasAstrologyOrAssessment) {
-      console.log('🧠 Generating personal growth prediction...');
       const growthPrediction = await generatePersonalGrowthPrediction(spiritualInsights, profile);
-      console.log('✨ Growth prediction result:', growthPrediction);
       if (growthPrediction) predictions.push(growthPrediction);
     }
 
     // Relationship predictions based on multiple spiritual insights
-    console.log('💕 Relationship prediction check:', { spiritualAnalysisCount });
     if (spiritualAnalysisCount >= 2) {
-      console.log('💖 Generating relationship prediction...');
       const relationshipPrediction = await generateRelationshipPrediction(spiritualInsights, profile);
-      console.log('🥰 Relationship prediction result:', relationshipPrediction);
       if (relationshipPrediction) predictions.push(relationshipPrediction);
     }
 
     // Life Goals based on comprehensive analysis
     const qualifiesForGoals = spiritualAnalysisCount >= 3 || (hasAssessment && spiritualAnalysisCount >= 1);
-    console.log('🎯 Life goals prediction check:', { qualifiesForGoals, spiritualAnalysisCount, hasAssessment });
 
     if (qualifiesForGoals) {
-      console.log('🌟 Generating life goals prediction...');
       const goalsPrediction = await generateLifeGoalsPrediction(spiritualInsights, profile);
-      console.log('🎪 Goals prediction result:', goalsPrediction);
       if (goalsPrediction) predictions.push(goalsPrediction);
     }
-
-    console.log('🎉 Final generated predictions:', predictions);
-    console.log('📊 Prediction summary:', {
-      totalPredictions: predictions.length,
-      types: predictions.map(p => p.prediction_type),
-      averageConfidence: predictions.length > 0 ? predictions.reduce((sum, p) => sum + p.confidence_score, 0) / predictions.length : 0
-    });
 
     return predictions;
   };
 
   // AI-based prediction generators using real spiritual analysis data
   const generateCareerPrediction = async (spiritualInsights: any[], profile: any): Promise<PersonalPrediction | null> => {
-    console.log('💼 generateCareerPrediction: Starting career prediction');
     const palmistryInsight = spiritualInsights?.find(insight => insight.insight_type === 'palmistry');
     const numerologyInsight = spiritualInsights?.find(insight => insight.insight_type === 'numerology');
 
-    console.log('🔍 Career prediction insights:', {
-      palmistryInsight: palmistryInsight ? 'found' : 'missing',
-      numerologyInsight: numerologyInsight ? 'found' : 'missing',
-      palmistryData: palmistryInsight?.personality_insights,
-      numerologyData: numerologyInsight?.personality_insights
-    });
-
     if (!palmistryInsight && !numerologyInsight) {
-      console.log('❌ No suitable insights for career prediction');
       return null;
     }
 
@@ -262,14 +251,6 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
 
     const baseConfidence = 50 + confidenceBoost + (profile?.psychological_assessment_completed ? 15 : 0);
 
-    console.log('📊 Career prediction calculation:', {
-      careerInsights,
-      confidenceBoost,
-      baseConfidence,
-      spiritualInfluences,
-      profileAssessmentBonus: profile?.psychological_assessment_completed ? 15 : 0
-    });
-
     const careerPredictionResult = {
       id: `career_pred_${Date.now()}`,
       user_id: userId,
@@ -287,23 +268,14 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
       updated_at: new Date().toISOString()
     };
 
-    console.log('✅ Career prediction generated:', careerPredictionResult);
     return careerPredictionResult;
   };
 
   const generatePersonalGrowthPrediction = async (spiritualInsights: any[], profile: any): Promise<PersonalPrediction | null> => {
-    console.log('🌱 generatePersonalGrowthPrediction: Starting growth prediction');
     const astrologyInsight = spiritualInsights?.find(insight => insight.insight_type === 'astrology');
     const hasAssessment = profile?.psychological_assessment_completed;
 
-    console.log('🔍 Growth prediction insights:', {
-      astrologyInsight: astrologyInsight ? 'found' : 'missing',
-      hasAssessment,
-      astrologyData: astrologyInsight?.personality_insights
-    });
-
     if (!astrologyInsight && !hasAssessment) {
-      console.log('❌ No suitable insights for growth prediction');
       return null;
     }
 
@@ -330,13 +302,6 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
 
     const baseConfidence = 55 + confidenceBoost;
 
-    console.log('📊 Growth prediction calculation:', {
-      growthInsights,
-      confidenceBoost,
-      baseConfidence,
-      spiritualInfluences
-    });
-
     const growthPredictionResult = {
       id: `growth_pred_${Date.now()}`,
       user_id: userId,
@@ -354,19 +319,11 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
       updated_at: new Date().toISOString()
     };
 
-    console.log('✅ Growth prediction generated:', growthPredictionResult);
     return growthPredictionResult;
   };
 
   const generateRelationshipPrediction = async (spiritualInsights: any[], profile: any): Promise<PersonalPrediction | null> => {
-    console.log('💕 generateRelationshipPrediction: Starting relationship prediction');
-    console.log('🔍 Available insights for relationships:', {
-      insightsCount: spiritualInsights?.length || 0,
-      insightTypes: spiritualInsights?.map(insight => insight.insight_type)
-    });
-
     if (!spiritualInsights || spiritualInsights.length < 2) {
-      console.log('❌ Insufficient insights for relationship prediction (need 2+)');
       return null;
     }
 
@@ -399,19 +356,10 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
     });
 
     if (!relationshipInsights) {
-      console.log('❌ No relationship insights generated');
       return null;
     }
 
     const baseConfidence = 45 + confidenceBoost + (profile?.psychological_assessment_completed ? 18 : 0);
-
-    console.log('📊 Relationship prediction calculation:', {
-      relationshipInsights,
-      confidenceBoost,
-      baseConfidence,
-      spiritualInfluences,
-      profileAssessmentBonus: profile?.psychological_assessment_completed ? 18 : 0
-    });
 
     const relationshipPredictionResult = {
       id: `relationship_pred_${Date.now()}`,
@@ -430,19 +378,11 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
       updated_at: new Date().toISOString()
     };
 
-    console.log('✅ Relationship prediction generated:', relationshipPredictionResult);
     return relationshipPredictionResult;
   };
 
   const generateLifeGoalsPrediction = async (spiritualInsights: any[], profile: any): Promise<PersonalPrediction | null> => {
-    console.log('🎯 generateLifeGoalsPrediction: Starting life goals prediction');
-    console.log('🔍 Available insights for life goals:', {
-      insightsCount: spiritualInsights?.length || 0,
-      insightTypes: spiritualInsights?.map(insight => insight.insight_type)
-    });
-
     if (!spiritualInsights || spiritualInsights.length < 1) {
-      console.log('❌ No insights available for life goals prediction');
       return null;
     }
 
@@ -481,15 +421,6 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
 
     const baseConfidence = 40 + confidenceBoost + (profile?.psychological_assessment_completed ? 20 : 0);
 
-    console.log('📊 Life goals prediction calculation:', {
-      goalsInsights,
-      confidenceBoost,
-      baseConfidence,
-      spiritualInfluences,
-      allInsightTypes,
-      profileAssessmentBonus: profile?.psychological_assessment_completed ? 20 : 0
-    });
-
     const goalsPredictionResult = {
       id: `goals_pred_${Date.now()}`,
       user_id: userId,
@@ -507,44 +438,24 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
       updated_at: new Date().toISOString()
     };
 
-    console.log('✅ Life goals prediction generated:', goalsPredictionResult);
     return goalsPredictionResult;
   };
 
   // Filter predictions based on selected criteria
   const filteredPredictions = useMemo(() => {
-    console.log('🔍 Filtering predictions:', {
-      totalPredictions: predictions.length,
-      selectedHorizon,
-      selectedCategory,
-      maxPredictions
-    });
-
     let filtered = predictions;
 
     if (selectedHorizon !== 'all') {
       filtered = filtered.filter(p => p.time_horizon === selectedHorizon);
-      console.log(`⏰ Filtered by horizon '${selectedHorizon}':`, filtered.length);
     }
 
     if (selectedCategory !== 'all') {
       filtered = filtered.filter(p => p.prediction_type === selectedCategory);
-      console.log(`📂 Filtered by category '${selectedCategory}':`, filtered.length);
     }
 
     const sortedAndLimited = filtered
       .sort((a, b) => b.confidence_score - a.confidence_score)
       .slice(0, maxPredictions);
-
-    console.log('📊 Final filtered predictions:', {
-      count: sortedAndLimited.length,
-      predictions: sortedAndLimited.map(p => ({
-        title: p.title,
-        type: p.prediction_type,
-        confidence: p.confidence_score,
-        horizon: p.time_horizon
-      }))
-    });
 
     return sortedAndLimited;
   }, [predictions, selectedHorizon, selectedCategory, maxPredictions]);
@@ -579,7 +490,6 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
   };
 
   if (loading) {
-    console.log('⏳ PersonalFutureInsightsWidget: Showing loading state');
     return (
       <div className="personal-predictions-widget loading">
         <div className="flex items-center justify-center h-64">
@@ -666,6 +576,59 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
         </div>
       </div>
 
+      {/* Dasha Period & Auspicious Dates */}
+      {currentDasha?.mahadasha && (
+        <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 rounded-lg p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Star className="h-4 w-4 text-indigo-600" />
+                <h4 className="text-sm font-semibold text-indigo-900 dark:text-indigo-300">Current Dasha Period</h4>
+              </div>
+              <p className="text-lg font-bold text-gray-900 dark:text-white">
+                {currentDasha.mahadasha.planet} Mahadasha
+              </p>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                {new Date(currentDasha.mahadasha.startDate).toLocaleDateString()} &mdash; {new Date(currentDasha.mahadasha.endDate).toLocaleDateString()}
+              </p>
+              {currentDasha.antardasha && (
+                <p className="text-sm text-indigo-600 dark:text-indigo-400 mt-2">
+                  {currentDasha.antardasha.planet} Antardasha (sub-period)
+                </p>
+              )}
+            </div>
+
+            {auspiciousDates.length > 0 && (
+              <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Calendar className="h-4 w-4 text-amber-600" />
+                  <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-300">Auspicious Dates (Next 30 Days)</h4>
+                </div>
+                <div className="space-y-1 max-h-32 overflow-y-auto">
+                  {auspiciousDates.slice(0, 5).map((date, i) => (
+                    <div key={i} className="flex items-center justify-between text-sm">
+                      <span className="text-gray-900 dark:text-white">{new Date(date.date).toLocaleDateString()}</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                        {date.categories[0]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!hasBirthData && (
+        <div className="px-6 py-3 bg-indigo-50 dark:bg-indigo-900/10 border-b border-gray-100 dark:border-gray-700">
+          <p className="text-sm text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+            <Star className="h-4 w-4" />
+            Complete your astrology birth data to unlock Dasha period predictions and auspicious dates.
+          </p>
+        </div>
+      )}
+
       {/* Predictions List */}
       <div className="predictions-list p-6 space-y-4 max-h-96 overflow-y-auto">
         <AnimatePresence>
@@ -749,13 +712,6 @@ export const PersonalFutureInsightsWidget: React.FC<PersonalFutureInsightsWidget
             {/* Check if user needs more data for better predictions */}
             {(() => {
               const needsMoreData = !profile?.psychological_assessment_completed && (spiritualSummary?.total_insights || 0) < 2;
-              console.log('🚫 No predictions to display:', {
-                filteredCount: filteredPredictions.length,
-                totalPredictions: predictions.length,
-                needsMoreData,
-                hasAssessment: profile?.psychological_assessment_completed,
-                totalInsights: spiritualSummary?.total_insights || 0
-              });
               return needsMoreData;
             })() ? (
               <div className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-900/20 rounded-xl p-8 border border-purple-200 dark:border-purple-800">

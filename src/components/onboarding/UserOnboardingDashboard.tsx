@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { aiAnalysisService } from '../../services/aiAnalysisService';
+import { updateUserProfile } from '../../lib/database';
 import {
   Heart,
   User,
@@ -67,9 +68,10 @@ const UserOnboardingDashboard: React.FC = () => {
   const [analysisResults, setAnalysisResults] = useState<Record<string, any>>({});
   const [analysisErrors, setAnalysisErrors] = useState<Record<string, string>>({});
 
-  // Get couple info from URL params
+  // Get couple info from URL params (optional — individuals won't have these)
   const coupleId = searchParams.get('couple');
   const partnerLabel = searchParams.get('label') as 'A' | 'B' || 'A';
+  const isIndividual = !coupleId;
 
   // Retry function for failed analyses
   const retryAnalysis = async (analysisType: 'astrology' | 'numerology') => {
@@ -240,18 +242,28 @@ const UserOnboardingDashboard: React.FC = () => {
 
   const handleProfileSubmit = async () => {
     try {
-      // Submit profile data to backend
-      // Start astrology analysis in background if data is complete
-      if (profileData.dateOfBirth && profileData.timeOfBirth && profileData.placeOfBirth && user) {
-        // Trigger AI astrology analysis in background
-        console.log('🌟 Starting astrology analysis with:', profileData);
-        
-        const astrologyData = {
-          birthDate: profileData.dateOfBirth,
-          birthTime: profileData.timeOfBirth,
-          birthLocation: profileData.placeOfBirth,
-          fullName: `${user.user_metadata?.first_name || ''} ${user.user_metadata?.last_name || ''}`.trim()
-        };
+      // First, save the profile data to the database (SINGLE TABLE APPROACH)
+      if (profileData.dateOfBirth && user) {
+        console.log('💾 Saving profile data to database...', profileData);
+
+        // Save birth data to user_profiles table ONLY (simplified approach)
+        await updateUserProfile(user.id, {
+          date_of_birth: profileData.dateOfBirth,
+          onboarding_completed: true
+        });
+
+        console.log('✅ Profile data saved successfully');
+
+        // Start astrology analysis with available data (simplified approach)
+        if (profileData.dateOfBirth) {
+          console.log('🌟 Starting astrology analysis with:', profileData);
+
+          const astrologyData = {
+            birthDate: profileData.dateOfBirth,
+            birthTime: profileData.timeOfBirth || '12:00', // Default if not provided
+            birthLocation: profileData.placeOfBirth || 'Unknown', // Default if not provided
+            fullName: `${user.user_metadata?.first_name || ''} ${user.user_metadata?.last_name || ''}`.trim()
+          };
         
         // Update statuses to running
         setAnalysisStatuses(prev => ({
@@ -320,6 +332,7 @@ const UserOnboardingDashboard: React.FC = () => {
                 : 'Analysis failed. Please try again.'
             }));
           });
+        }
       }
       setCurrentStep('analyses');
     } catch (error) {
@@ -348,17 +361,15 @@ const UserOnboardingDashboard: React.FC = () => {
   };
 
   const handleStartAnalyses = () => {
+    const coupleParams = coupleId ? `couple=${coupleId}&label=${partnerLabel}&` : '';
     // Prioritize analyses in order: personality assessment first, then spiritual analyses
     if (selectedAnalyses.includes('personality')) {
-      // Start with personality assessment (most comprehensive)
-      navigate(`/assessment?couple=${coupleId}&label=${partnerLabel}&return=onboarding`);
+      navigate(`/assessment?${coupleParams}return=onboarding`);
     } else if (selectedAnalyses.some(analysis => ['palmistry', 'handwriting', 'numerology', 'astrology'].includes(analysis))) {
-      // Navigate to spiritual data collection for any spiritual analysis
       const focus = selectedAnalyses.find(analysis => ['palmistry', 'handwriting', 'numerology', 'astrology'].includes(analysis)) || 'palmistry';
-      navigate(`/spiritual-data?couple=${coupleId}&label=${partnerLabel}&return=onboarding&focus=${focus}`);
+      navigate(`/spiritual-data?${coupleParams}return=onboarding&focus=${focus}`);
     } else {
-      // If no optional analyses selected, go to dashboard with encouragement to return
-      navigate(`/individual/dashboard?couple=${coupleId}&label=${partnerLabel}&incomplete=true`);
+      navigate(`/individual/dashboard?${coupleParams}incomplete=true`);
     }
   };
 
@@ -387,12 +398,14 @@ const UserOnboardingDashboard: React.FC = () => {
               Welcome to HeartConnect! 🎉
             </h1>
             <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-              You're all set up as Partner {partnerLabel}. Let's create your comprehensive relationship profile.
+              {isIndividual
+                ? "Let's build your comprehensive personal profile with ancient wisdom and modern analysis."
+                : `You're all set up as Partner ${partnerLabel}. Let's create your comprehensive relationship profile.`}
             </p>
           </div>
 
-          {/* Pair Code Display */}
-          {partnerLabel === 'A' && pairCode && (
+          {/* Pair Code Display — only for couple Partner A */}
+          {!isIndividual && partnerLabel === 'A' && pairCode && (
             <div className="bg-white rounded-2xl shadow-lg p-8 mb-12 border border-gray-200">
               <div className="text-center">
                 <h2 className="text-2xl font-semibold text-gray-900 mb-4">
@@ -574,7 +587,7 @@ const UserOnboardingDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={handleProfileSubmit}
-                disabled={!profileData.dateOfBirth || !profileData.timeOfBirth || !profileData.placeOfBirth}
+                disabled={!profileData.dateOfBirth}
                 className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 Continue to Analysis Selection
@@ -898,7 +911,7 @@ const UserOnboardingDashboard: React.FC = () => {
               <button
                 onClick={() => {
                   setShowResultsModal(false);
-                  navigate(`/individual/dashboard?couple=${coupleId}&label=${partnerLabel}`);
+                  navigate(isIndividual ? '/individual/dashboard' : `/individual/dashboard?couple=${coupleId}&label=${partnerLabel}`);
                 }}
                 className="flex-1 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors"
               >
@@ -933,8 +946,8 @@ const UserOnboardingDashboard: React.FC = () => {
               </p>
             </div>
 
-            {/* Pair Code Section */}
-            {pairCode && (
+            {/* Pair Code Section — only for couple path */}
+            {!isIndividual && pairCode && (
               <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
                 <div className="text-center">
                   <h2 className="text-2xl font-semibold text-gray-900 mb-4">
@@ -1114,7 +1127,7 @@ const UserOnboardingDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleProfileSubmit}
-                    disabled={!profileData.dateOfBirth || !profileData.timeOfBirth || !profileData.placeOfBirth}
+                    disabled={!profileData.dateOfBirth}
                     className="flex-1 px-6 py-3 bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center justify-center gap-2"
                   >
                     Start Analysis

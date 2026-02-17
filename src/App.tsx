@@ -52,6 +52,7 @@ import {
 } from './components/landing';
 import { IndividualUserDashboard } from './components/dashboards';
 import UserOnboardingDashboard from './components/onboarding/UserOnboardingDashboard';
+import CompatibilityResultsView from './components/compatibility/CompatibilityResultsView';
 import ComprehensiveAdminDashboard from './components/admin/ComprehensiveAdminDashboard';
 import { AdminDashboardView } from './components/analytics/admin/AdminDashboardView';
 import { AdminSecurityDashboard } from './components/security/AdminSecurityDashboard';
@@ -127,7 +128,7 @@ function App() {
               {/* Partner Compatibility Dashboard - View compatibility with specific partner */}
               <Route path="/compatibility/:partnerId" element={
                 <SmartRouteGuard allowedRoles={['couple_creator', 'couple_invitee', 'admin', 'coach', 'tester', 'support', 'developer']}>
-                  <CouplesDashboard />
+                  <CompatibilityResultsView />
                 </SmartRouteGuard>
               } />
 

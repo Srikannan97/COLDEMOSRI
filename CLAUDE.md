@@ -1,352 +1,151 @@
-# Claude Code Configuration - SPARC Development Environment
+# CLAUDE.md
 
-## 🚨 CRITICAL: CONCURRENT EXECUTION & FILE MANAGEMENT
-
-**ABSOLUTE RULES**:
-1. ALL operations MUST be concurrent/parallel in a single message
-2. **NEVER save working files, text/mds and tests to the root folder**
-3. ALWAYS organize files in appropriate subdirectories
-4. **USE CLAUDE CODE'S TASK TOOL** for spawning agents concurrently, not just MCP
-
-### ⚡ GOLDEN RULE: "1 MESSAGE = ALL RELATED OPERATIONS"
-
-**MANDATORY PATTERNS:**
-- **TodoWrite**: ALWAYS batch ALL todos in ONE call (5-10+ todos minimum)
-- **Task tool (Claude Code)**: ALWAYS spawn ALL agents in ONE message with full instructions
-- **File operations**: ALWAYS batch ALL reads/writes/edits in ONE message
-- **Bash commands**: ALWAYS batch ALL terminal operations in ONE message
-- **Memory operations**: ALWAYS batch ALL memory store/retrieve in ONE message
-
-### 🎯 CRITICAL: Claude Code Task Tool for Agent Execution
-
-**Claude Code's Task tool is the PRIMARY way to spawn agents:**
-```javascript
-// ✅ CORRECT: Use Claude Code's Task tool for parallel agent execution
-[Single Message]:
-  Task("Research agent", "Analyze requirements and patterns...", "researcher")
-  Task("Coder agent", "Implement core features...", "coder")
-  Task("Tester agent", "Create comprehensive tests...", "tester")
-  Task("Reviewer agent", "Review code quality...", "reviewer")
-  Task("Architect agent", "Design system architecture...", "system-architect")
-```
-
-**MCP tools are ONLY for coordination setup:**
-- `mcp__claude-flow__swarm_init` - Initialize coordination topology
-- `mcp__claude-flow__agent_spawn` - Define agent types for coordination
-- `mcp__claude-flow__task_orchestrate` - Orchestrate high-level workflows
-
-### 📁 File Organization Rules
-
-**NEVER save to root folder. Use these directories:**
-- `/src` - Source code files
-- `/tests` - Test files
-- `/docs` - Documentation and markdown files
-- `/config` - Configuration files
-- `/scripts` - Utility scripts
-- `/examples` - Example code
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
 
-This project uses SPARC (Specification, Pseudocode, Architecture, Refinement, Completion) methodology with Claude-Flow orchestration for systematic Test-Driven Development.
+HeartConnect is an AI-powered personality analysis and relationship compatibility platform built with React 18, TypeScript, Vite, and Supabase. It combines Vedic wisdom with modern psychology to help individuals find compatible partners and couples strengthen relationships.
 
-## SPARC Commands
+**Live**: https://connect.poojabharat.com | **Deployed on**: Railway.com
 
-### Core Commands
-- `npx claude-flow sparc modes` - List available modes
-- `npx claude-flow sparc run <mode> "<task>"` - Execute specific mode
-- `npx claude-flow sparc tdd "<feature>"` - Run complete TDD workflow
-- `npx claude-flow sparc info <mode>` - Get mode details
-
-### Batchtools Commands
-- `npx claude-flow sparc batch <modes> "<task>"` - Parallel execution
-- `npx claude-flow sparc pipeline "<task>"` - Full pipeline processing
-- `npx claude-flow sparc concurrent <mode> "<tasks-file>"` - Multi-task processing
-
-### Build Commands
-- `npm run build` - Build project
-- `npm run test` - Run tests
-- `npm run lint` - Linting
-- `npm run typecheck` - Type checking
-
-## SPARC Workflow Phases
-
-1. **Specification** - Requirements analysis (`sparc run spec-pseudocode`)
-2. **Pseudocode** - Algorithm design (`sparc run spec-pseudocode`)
-3. **Architecture** - System design (`sparc run architect`)
-4. **Refinement** - TDD implementation (`sparc tdd`)
-5. **Completion** - Integration (`sparc run integration`)
-
-## Code Style & Best Practices
-
-- **Modular Design**: Files under 500 lines
-- **Environment Safety**: Never hardcode secrets
-- **Test-First**: Write tests before implementation
-- **Clean Architecture**: Separate concerns
-- **Documentation**: Keep updated
-
-## 🚀 Available Agents (54 Total)
-
-### Core Development
-`coder`, `reviewer`, `tester`, `planner`, `researcher`
-
-### Swarm Coordination
-`hierarchical-coordinator`, `mesh-coordinator`, `adaptive-coordinator`, `collective-intelligence-coordinator`, `swarm-memory-manager`
-
-### Consensus & Distributed
-`byzantine-coordinator`, `raft-manager`, `gossip-coordinator`, `consensus-builder`, `crdt-synchronizer`, `quorum-manager`, `security-manager`
-
-### Performance & Optimization
-`perf-analyzer`, `performance-benchmarker`, `task-orchestrator`, `memory-coordinator`, `smart-agent`
-
-### GitHub & Repository
-`github-modes`, `pr-manager`, `code-review-swarm`, `issue-tracker`, `release-manager`, `workflow-automation`, `project-board-sync`, `repo-architect`, `multi-repo-swarm`
-
-### SPARC Methodology
-`sparc-coord`, `sparc-coder`, `specification`, `pseudocode`, `architecture`, `refinement`
-
-### Specialized Development
-`backend-dev`, `mobile-dev`, `ml-developer`, `cicd-engineer`, `api-docs`, `system-architect`, `code-analyzer`, `base-template-generator`
-
-### Testing & Validation
-`tdd-london-swarm`, `production-validator`
-
-### Migration & Planning
-`migration-planner`, `swarm-init`
-
-## 🎯 Claude Code vs MCP Tools
-
-### Claude Code Handles ALL EXECUTION:
-- **Task tool**: Spawn and run agents concurrently for actual work
-- File operations (Read, Write, Edit, MultiEdit, Glob, Grep)
-- Code generation and programming
-- Bash commands and system operations
-- Implementation work
-- Project navigation and analysis
-- TodoWrite and task management
-- Git operations
-- Package management
-- Testing and debugging
-
-### MCP Tools ONLY COORDINATE:
-- Swarm initialization (topology setup)
-- Agent type definitions (coordination patterns)
-- Task orchestration (high-level planning)
-- Memory management
-- Neural features
-- Performance tracking
-- GitHub integration
-
-**KEY**: MCP coordinates the strategy, Claude Code's Task tool executes with real agents.
-
-## 🚀 Quick Setup
+## Commands
 
 ```bash
-# Add MCP servers (Claude Flow required, others optional)
-claude mcp add claude-flow npx claude-flow@alpha mcp start
-claude mcp add ruv-swarm npx ruv-swarm mcp start  # Optional: Enhanced coordination
-claude mcp add flow-nexus npx flow-nexus@latest mcp start  # Optional: Cloud features
+# Development
+npm run dev                    # Dev server on port 5174 (host 0.0.0.0)
+npm run build                  # tsc && vite build
+npm run preview                # Preview production build
+
+# Testing - Jest (unit/integration)
+npm test                       # All Jest tests
+npm test -- path/to/test.test.ts  # Single test file
+npm run test:watch             # Watch mode
+npm run test:coverage          # With coverage report
+npm run test:unit:fast         # Fast unit tests (75% workers, 5s timeout)
+npm run test:integration       # Integration tests only
+
+# Testing - Playwright (E2E)
+npm run test:e2e               # All E2E tests
+npm run test:e2e:headed        # With browser UI visible
+npm run test:e2e:debug         # Debug mode
+npm run test:e2e -- path/to/test.e2e.ts  # Single E2E test
+
+# Code quality
+npm run lint                   # ESLint
 ```
 
-## MCP Tool Categories
+## Architecture
 
-### Coordination
-`swarm_init`, `agent_spawn`, `task_orchestrate`
+### Tech Stack
+- **Frontend**: React 18 + TypeScript + Vite + TailwindCSS
+- **Backend**: Supabase (PostgreSQL, Auth, Storage, Edge Functions, Realtime)
+- **UI**: Radix UI primitives, Lucide icons, Framer Motion
+- **Charts**: Chart.js + react-chartjs-2, Recharts
+- **Testing**: Jest (jsdom) for unit/integration, Playwright for E2E
 
-### Monitoring
-`swarm_status`, `agent_list`, `agent_metrics`, `task_status`, `task_results`
+### Three User Journeys
 
-### Memory & Neural
-`memory_usage`, `neural_status`, `neural_train`, `neural_patterns`
+The app serves three user types with distinct flows, all routed through `SmartRouteGuard` and `SmartDashboardSelector`:
 
-### GitHub Integration
-`github_swarm`, `repo_analyze`, `pr_enhance`, `issue_triage`, `code_review`
+1. **Individual Seekers** (singles): Registration -> Assessment -> Individual Dashboard -> Invite partners -> Compatibility testing
+2. **Couples (Compatibility)**: Both register -> Both complete assessments -> Multi-dimensional compatibility report
+3. **Couples (Therapy)**: Register -> Assessments -> Coach assignment -> Behavioral change programs -> Progress tracking
 
-### System
-`benchmark_run`, `features_detect`, `swarm_monitor`
+User roles (`admin`, `coach`, `couple_creator`, `couple_invitee`) are determined by email in `src/lib/config.ts`. The `SmartDashboardSelector` (`src/components/routing/SmartDashboardSelector.tsx`) auto-routes users to the appropriate dashboard based on journey type.
 
-### Flow-Nexus MCP Tools (Optional Advanced Features)
-Flow-Nexus extends MCP capabilities with 70+ cloud-based orchestration tools:
+### Key Modules
 
-**Key MCP Tool Categories:**
-- **Swarm & Agents**: `swarm_init`, `swarm_scale`, `agent_spawn`, `task_orchestrate`
-- **Sandboxes**: `sandbox_create`, `sandbox_execute`, `sandbox_upload` (cloud execution)
-- **Templates**: `template_list`, `template_deploy` (pre-built project templates)
-- **Neural AI**: `neural_train`, `neural_patterns`, `seraphina_chat` (AI assistant)
-- **GitHub**: `github_repo_analyze`, `github_pr_manage` (repository management)
-- **Real-time**: `execution_stream_subscribe`, `realtime_subscribe` (live monitoring)
-- **Storage**: `storage_upload`, `storage_list` (cloud file management)
+**Routing** (`src/components/routing/`):
+- `SmartRouteGuard` - Role-based access control with journey awareness. Wraps protected routes in `App.tsx`.
+- `SmartDashboardSelector` - Auto-detects user journey type and redirects to the correct dashboard.
 
-**Authentication Required:**
-- Register: `mcp__flow-nexus__user_register` or `npx flow-nexus@latest register`
-- Login: `mcp__flow-nexus__user_login` or `npx flow-nexus@latest login`
-- Access 70+ specialized MCP tools for advanced orchestration
+**Auth** (`src/contexts/AuthContext.tsx`):
+- Provides `useAuth()` hook with `user`, `userJourney`, `signIn`, `signOut`, `determineUserJourney`.
+- `AuthUser` type (from `src/types/auth.ts`) includes role, profile, and journey completion status.
+- Role determination via `getUserRole()` in `src/lib/config.ts` (email-based matching).
 
-## 🚀 Agent Execution Flow with Claude Code
+**Database layer** (`src/lib/database.ts`, ~3000 lines):
+- All Supabase queries are centralised here. Every component uses this module for data access.
+- `callTherapyOperation()` calls the Supabase Edge Function `therapy-portal-operations` for server-side operations requiring elevated permissions.
+- Types defined in `src/types/database.ts` and `src/types/auth.ts`.
+- All tables use Row Level Security (RLS). Never bypass RLS.
 
-### The Correct Pattern:
+**Config** (`src/lib/config.ts`):
+- `publicConfig` - Centralised env var access that works in both Vite browser and Jest/Node environments.
+- `isCoach(email)`, `isAdmin(email)`, `getUserRole(email)` - Role helper functions.
 
-1. **Optional**: Use MCP tools to set up coordination topology
-2. **REQUIRED**: Use Claude Code's Task tool to spawn agents that do actual work
-3. **REQUIRED**: Each agent runs hooks for coordination
-4. **REQUIRED**: Batch all operations in single messages
+**Supabase client** (`src/lib/supabase.ts`):
+- Single `createClient` instance exported and used by database.ts and other modules.
 
-### Example Full-Stack Development:
+### Assessment System
 
-```javascript
-// Single message with all agent spawning via Claude Code's Task tool
-[Parallel Agent Execution]:
-  Task("Backend Developer", "Build REST API with Express. Use hooks for coordination.", "backend-dev")
-  Task("Frontend Developer", "Create React UI. Coordinate with backend via memory.", "coder")
-  Task("Database Architect", "Design PostgreSQL schema. Store schema in memory.", "code-analyzer")
-  Task("Test Engineer", "Write Jest tests. Check memory for API contracts.", "tester")
-  Task("DevOps Engineer", "Setup Docker and CI/CD. Document in memory.", "cicd-engineer")
-  Task("Security Auditor", "Review authentication. Report findings via hooks.", "reviewer")
-  
-  // All todos batched together
-  TodoWrite { todos: [...8-10 todos...] }
-  
-  // All file operations together
-  Write "backend/server.js"
-  Write "frontend/App.jsx"
-  Write "database/schema.sql"
+**Unified Assessment** (`src/components/assessment/EnhancedAssessmentModule.tsx`):
+A single modular assessment with 8 sections (138 total questions):
+- **Core** (required, 76 questions) - 22 relationship domains, Big Five, attachment style
+- **MBTI** (optional, 16 questions) - Personality type via `calculateMBTIType()` in `src/services/analysis-service.ts`
+- **Values** (optional, 8 questions, 8 categories) - Values profile via `calculateValuesProfile()` in `src/services/analysis-service.ts`
+- **Attachment Style**, **Love Languages**, **Emotional Intelligence**, **Family Patterns**, **Stress & Coping** (optional sections)
+
+Both MBTI and Values results write to the `assessment_results` table (discriminated by `result_type` column), NOT to separate `mbti_results`/`values_results` tables.
+
+**Spiritual Analysis** (`src/components/spiritual/`):
+- Vedic astrology, palmistry, numerology, handwriting, voice analysis
+- Each modality uses `supabase.functions.invoke('spiritual-analysis')` via `src/services/aiAnalysisService.ts`
+
+### Compatibility Scoring
+
+Weighted multi-dimensional: MBTI (30%) + Values (25%) + Vedic (20%) + Psychological (15%) + Communication (10%). Results include strengths, challenge areas, communication guide, and 90-day action plan.
+
+### Coach System
+
+`src/components/coach/` - Dashboard for therapists managing couples. Supports habit breaking, emotional regulation, communication skills programs. Progress tracked via `progress_tracking` table.
+
+`src/lib/coaching-engine.ts` - AI-powered coaching plan generation.
+
+### Realtime
+
+`src/lib/realtime/` contains `websocket-manager.ts` and `subscription-manager.ts` for Supabase realtime channels (messaging, progress updates, assessment completion).
+
+### Database (59+ tables)
+
+Core table groups:
+- **Users**: `user_profiles`, `user_consents`
+- **Couples**: `couples`, `couple_members`, `compatibility_partnerships`, `compatibility_invitations`, `compatibility_results`
+- **Assessments**: `assessments`, `assessment_questions`, `assessment_submissions`, `assessment_responses`, `assessment_results`, `domain_scores`
+- **Assessment Results**: `assessment_results` (unified table with `result_type` discriminator for mbti, values, domain scores)
+- **Vedic**: `astrology_birthdata`, `birth_chart_calculations`, `palmistry_submissions`, `numerology_profiles`, `handwriting_submissions`, `voice_submissions` (each with corresponding `_results` tables)
+- **AI Acharya**: `acharya_conversations`, `acharya_sessions`, `acharya_user_context_cache`
+- **Coaching**: `coaches`, `coach_assignments`, `coaching_plans`, `coaching_tasks`, `habit_tracking`, `progress_tracking`
+
+Migrations in `supabase/migrations/`.
+
+## Code Conventions
+
+- **Components**: PascalCase functional components with TypeScript
+- **Files**: PascalCase for components, camelCase for utilities
+- **Styling**: TailwindCSS utility classes only, no custom CSS files
+- **Imports**: `@/` alias maps to `src/` (configured in jest.config.cjs and tsconfig)
+- **Error boundaries**: `ErrorBoundary` component wraps at the route level
+- **Logging**: Use `logger` from `src/lib/logger.ts`
+- **TypeScript**: Strict mode (`noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`)
+
+## Environment Variables
+
+Required in `.env.local` (all client-side vars need `VITE_` prefix):
+```
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_ANON_KEY=...
 ```
 
-## 📋 Agent Coordination Protocol
+## Testing Notes
 
-### Every Agent Spawned via Task Tool MUST:
+- **Jest config**: `jest.config.cjs` - jsdom environment, babel-jest transform, 30s default timeout
+- **Playwright config**: `playwright.config.ts` - global setup/teardown in `tests/e2e/`, 120s timeout
+- **Path aliases in tests**: `@/` -> `src/`, `@tests/` -> `tests/`
+- **Playwright browsers**: Run `npx playwright install` before first E2E run
+- **E2E reports**: `test-results/html-report/`, view with `npm run test:e2e:report`
+- Jest transforms `@supabase` and `lucide-react` from node_modules (see `transformIgnorePatterns`)
 
-**1️⃣ BEFORE Work:**
-```bash
-npx claude-flow@alpha hooks pre-task --description "[task]"
-npx claude-flow@alpha hooks session-restore --session-id "swarm-[id]"
-```
+## Build Configuration
 
-**2️⃣ DURING Work:**
-```bash
-npx claude-flow@alpha hooks post-edit --file "[file]" --memory-key "swarm/[agent]/[step]"
-npx claude-flow@alpha hooks notify --message "[what was done]"
-```
-
-**3️⃣ AFTER Work:**
-```bash
-npx claude-flow@alpha hooks post-task --task-id "[task]"
-npx claude-flow@alpha hooks session-end --export-metrics true
-```
-
-## 🎯 Concurrent Execution Examples
-
-### ✅ CORRECT WORKFLOW: MCP Coordinates, Claude Code Executes
-
-```javascript
-// Step 1: MCP tools set up coordination (optional, for complex tasks)
-[Single Message - Coordination Setup]:
-  mcp__claude-flow__swarm_init { topology: "mesh", maxAgents: 6 }
-  mcp__claude-flow__agent_spawn { type: "researcher" }
-  mcp__claude-flow__agent_spawn { type: "coder" }
-  mcp__claude-flow__agent_spawn { type: "tester" }
-
-// Step 2: Claude Code Task tool spawns ACTUAL agents that do the work
-[Single Message - Parallel Agent Execution]:
-  // Claude Code's Task tool spawns real agents concurrently
-  Task("Research agent", "Analyze API requirements and best practices. Check memory for prior decisions.", "researcher")
-  Task("Coder agent", "Implement REST endpoints with authentication. Coordinate via hooks.", "coder")
-  Task("Database agent", "Design and implement database schema. Store decisions in memory.", "code-analyzer")
-  Task("Tester agent", "Create comprehensive test suite with 90% coverage.", "tester")
-  Task("Reviewer agent", "Review code quality and security. Document findings.", "reviewer")
-  
-  // Batch ALL todos in ONE call
-  TodoWrite { todos: [
-    {id: "1", content: "Research API patterns", status: "in_progress", priority: "high"},
-    {id: "2", content: "Design database schema", status: "in_progress", priority: "high"},
-    {id: "3", content: "Implement authentication", status: "pending", priority: "high"},
-    {id: "4", content: "Build REST endpoints", status: "pending", priority: "high"},
-    {id: "5", content: "Write unit tests", status: "pending", priority: "medium"},
-    {id: "6", content: "Integration tests", status: "pending", priority: "medium"},
-    {id: "7", content: "API documentation", status: "pending", priority: "low"},
-    {id: "8", content: "Performance optimization", status: "pending", priority: "low"}
-  ]}
-  
-  // Parallel file operations
-  Bash "mkdir -p app/{src,tests,docs,config}"
-  Write "app/package.json"
-  Write "app/src/server.js"
-  Write "app/tests/server.test.js"
-  Write "app/docs/API.md"
-```
-
-### ❌ WRONG (Multiple Messages):
-```javascript
-Message 1: mcp__claude-flow__swarm_init
-Message 2: Task("agent 1")
-Message 3: TodoWrite { todos: [single todo] }
-Message 4: Write "file.js"
-// This breaks parallel coordination!
-```
-
-## Performance Benefits
-
-- **84.8% SWE-Bench solve rate**
-- **32.3% token reduction**
-- **2.8-4.4x speed improvement**
-- **27+ neural models**
-
-## Hooks Integration
-
-### Pre-Operation
-- Auto-assign agents by file type
-- Validate commands for safety
-- Prepare resources automatically
-- Optimize topology by complexity
-- Cache searches
-
-### Post-Operation
-- Auto-format code
-- Train neural patterns
-- Update memory
-- Analyze performance
-- Track token usage
-
-### Session Management
-- Generate summaries
-- Persist state
-- Track metrics
-- Restore context
-- Export workflows
-
-## Advanced Features (v2.0.0)
-
-- 🚀 Automatic Topology Selection
-- ⚡ Parallel Execution (2.8-4.4x speed)
-- 🧠 Neural Training
-- 📊 Bottleneck Analysis
-- 🤖 Smart Auto-Spawning
-- 🛡️ Self-Healing Workflows
-- 💾 Cross-Session Memory
-- 🔗 GitHub Integration
-
-## Integration Tips
-
-1. Start with basic swarm init
-2. Scale agents gradually
-3. Use memory for context
-4. Monitor progress regularly
-5. Train patterns from success
-6. Enable hooks automation
-7. Use GitHub tools first
-
-## Support
-
-- Documentation: https://github.com/ruvnet/claude-flow
-- Issues: https://github.com/ruvnet/claude-flow/issues
-- Flow-Nexus Platform: https://flow-nexus.ruv.io (registration required for cloud features)
-
----
-
-Remember: **Claude Flow coordinates, Claude Code creates!**
-
-# important-instruction-reminders
-Do what has been asked; nothing more, nothing less.
-NEVER create files unless they're absolutely necessary for achieving your goal.
-ALWAYS prefer editing an existing file to creating a new one.
-NEVER proactively create documentation files (*.md) or README files. Only create documentation files if explicitly requested by the User.
-Never save working files, text/mds and tests to the root folder.
+Vite produces manual chunks: `react-vendor`, `supabase`, `ui-vendor`, `chart`. Production builds use Terser to strip console logs and debugger statements. Sourcemaps disabled in production. Chunk size warning limit set to 1000KB.

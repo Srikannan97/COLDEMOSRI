@@ -6,6 +6,7 @@ import { callTherapyOperation } from '../../lib/database';
 import { useAuth } from '../../contexts/AuthContext';
 import { logger } from '../../lib/logger';
 import { useComponentLogger } from '../../hooks/useComponentLogger';
+import { analyzeAssessmentResponses } from '../../lib/analysis-service';
 import type { Assessment, Question, Submission, Response } from '../../types/database';
 
 const AssessmentModule: React.FC = () => {
@@ -212,7 +213,25 @@ const AssessmentModule: React.FC = () => {
       
       // Complete submission
       await database.completeSubmission(submission.id);
-      
+
+      // Trigger AI-powered psychological analysis in background
+      if (user?.id) {
+        const responseArray = Object.entries(responses).map(([questionId, value]) => {
+          const question = assessment?.questions?.find(q => q.id === questionId);
+          return {
+            questionId,
+            value: typeof value === 'number' ? value : parseInt(String(value), 10) || 3,
+            domain: (question as any)?.domain || 'general',
+          };
+        });
+        analyzeAssessmentResponses(user.id, responseArray)
+          .then(result => {
+            if (result.success) logger.info('assessment', 'Psychological AI analysis completed');
+            else logger.warn('assessment', 'Psychological AI analysis failed', { error: result.error });
+          })
+          .catch(err => logger.warn('assessment', 'Psychological AI analysis error', { error: err.message }));
+      }
+
       // For couples: Check if both partners have completed
       if (coupleId && coupleId.trim() !== '') {
         const { data: bothCompleted, error: checkError } = await database.supabase

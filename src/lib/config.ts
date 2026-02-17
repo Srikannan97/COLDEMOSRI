@@ -75,8 +75,33 @@ export const validateClientConfig = () => {
 // ========================================
 // SECURITY HELPERS
 // ========================================
+
+// Dynamic coach email cache (populated via refreshCoachList, falls back to hardcoded)
+let _dynamicCoachEmails: string[] | null = null;
+
+/**
+ * Refresh the coach list from the database `coaches` table.
+ * Call on app startup so isCoach() uses live data.
+ */
+export const refreshCoachList = async (): Promise<void> => {
+  try {
+    const { supabase } = await import('./supabase');
+    const { data, error } = await supabase
+      .from('coaches')
+      .select('email')
+      .eq('is_active', true);
+
+    if (!error && data && data.length > 0) {
+      _dynamicCoachEmails = data.map((c: { email: string }) => c.email);
+    }
+  } catch {
+    // Keep hardcoded fallback — table may not exist yet
+  }
+};
+
 export const isCoach = (email: string): boolean => {
-  return publicConfig.auth.coachEmails.includes(email);
+  const emails = _dynamicCoachEmails || publicConfig.auth.coachEmails;
+  return emails.includes(email);
 };
 
 export const isAdmin = (email: string): boolean => {
@@ -90,9 +115,9 @@ export const getUserRole = (email: string): 'admin' | 'coach' | 'couple_creator'
 };
 
 // Validate config on import (skip in test environments)
-if (typeof window !== 'undefined' && 
-    typeof process !== 'undefined' && 
-    process.env.NODE_ENV !== 'test' && 
+if (typeof window !== 'undefined' &&
+    typeof process !== 'undefined' &&
+    process.env.NODE_ENV !== 'test' &&
     !process.env.JEST_WORKER_ID) {
   validateClientConfig();
 }

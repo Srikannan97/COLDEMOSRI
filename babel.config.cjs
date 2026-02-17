@@ -26,7 +26,15 @@ module.exports = {
             node: 'current',
           },
           modules: 'commonjs' // Force CommonJS for Jest
-        }]
+        }],
+        ['@babel/preset-typescript', {
+          allowDeclareFields: true,
+          isTSX: true,
+          allExtensions: true,
+        }],
+      ],
+      plugins: [
+        './tests/babel-import-meta-plugin.cjs',
       ]
     }
   }

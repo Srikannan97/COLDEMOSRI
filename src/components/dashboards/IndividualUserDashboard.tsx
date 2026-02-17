@@ -37,18 +37,21 @@ import PredictionPrivacyControls from '../predictions/PredictionPrivacyControls'
 import PredictionTimelineVisualization from '../predictions/PredictionTimelineVisualization';
 import AcharyaChatWidget from '../chatbot/AcharyaChatWidget';
 import PersonalizationSettings from '../personalization/PersonalizationSettings';
+import JanamPatriReport from '../janampatri/JanamPatriReport';
 import ReturningUserDashboard from '../workflow/ReturningUserDashboard';
 import AnalysisStatusTracker from '../workflow/AnalysisStatusTracker';
 import AnalysisProgressBanner from '../workflow/AnalysisProgressBanner';
 import { analysisManager } from '../../lib/workflow/AgenticAnalysisManager';
 import type { AnalysisWorkflowStatus } from '../../types/workflow';
-import type { 
+import { calculateModalityConfidence, type ModalityConfidence } from '../../lib/confidence-scoring';
+import type {
   IndividualUserProfile,
   IndividualMatchmakingPreferences,
   IndividualPrivacySettings,
   IndividualReadinessIndicators,
   IndividualSpiritualSummary
 } from '../../types/database';
+import type { CompatibilityPartner } from '../../lib/database';
 
 const IndividualUserDashboard: React.FC = () => {
   const { user, signOut, getUserDisplayName } = useAuth();
@@ -69,6 +72,15 @@ const IndividualUserDashboard: React.FC = () => {
   const [privacySettings, setPrivacySettings] = useState<IndividualPrivacySettings | null>(null);
   const [readinessIndicators, setReadinessIndicators] = useState<IndividualReadinessIndicators | null>(null);
   const [spiritualSummary, setSpiritualSummary] = useState<IndividualSpiritualSummary | null>(null);
+
+  // Partner compatibility states
+  const [partners, setPartners] = useState<CompatibilityPartner[]>([]);
+  const [partnerCodeInput, setPartnerCodeInput] = useState('');
+  const [redeemingCode, setRedeemingCode] = useState(false);
+  const [codeRedeemError, setCodeRedeemError] = useState<string | null>(null);
+  const [codeRedeemSuccess, setCodeRedeemSuccess] = useState<string | null>(null);
+  const [modalityConfidence, setModalityConfidence] = useState<ModalityConfidence[]>([]);
+  const [dashboardPredictions, setDashboardPredictions] = useState<any[]>([]);
 
   useEffect(() => {
     if (user?.id) {
@@ -118,7 +130,7 @@ const IndividualUserDashboard: React.FC = () => {
         readinessData,
         spiritualData
       ] = await Promise.all([
-        Promise.race([database.getIndividualUserProfile(user.id), timeoutPromise(3000)]).catch(() => null),
+        Promise.race([database.getUserProfile(user.id), timeoutPromise(3000)]).catch(() => null),
         Promise.race([database.getUserMatchmakingPreferences(user.id), timeoutPromise(3000)]).catch(() => null),
         Promise.race([database.getUserPrivacySettings(user.id), timeoutPromise(3000)]).catch(() => null),
         Promise.race([database.getUserReadinessIndicators(user.id), timeoutPromise(3000)]).catch(() => null),
@@ -179,6 +191,18 @@ const IndividualUserDashboard: React.FC = () => {
       setReadinessIndicators(readinessData);
       setSpiritualSummary(spiritualData);
 
+      // Load compatibility partners
+      try {
+        const partnersData = await Promise.race([
+          database.getCompatibilityPartners(user.id),
+          timeoutPromise(3000)
+        ]).catch(() => []);
+        setPartners(partnersData as CompatibilityPartner[]);
+      } catch {
+        logger.warn('dashboard', 'Failed to load compatibility partners');
+        setPartners([]);
+      }
+
       // Load analysis workflow status with timeout protection
       let statuses: any[] = [];
       try {
@@ -198,6 +222,22 @@ const IndividualUserDashboard: React.FC = () => {
         logger.warn('dashboard', 'Failed to load analysis statuses', { error });
         console.warn('Failed to load analysis statuses:', error);
         statuses = []; // Set empty array as fallback
+      }
+
+      // Load modality confidence scores
+      try {
+        const confidenceData = await calculateModalityConfidence(user.id);
+        setModalityConfidence(confidenceData);
+      } catch {
+        // Non-critical
+      }
+
+      // Load predictions for timeline visualization
+      try {
+        const preds = await database.getUserPersonalPredictions(user.id);
+        setDashboardPredictions(preds || []);
+      } catch {
+        // Non-critical
       }
 
       // Check for incomplete onboarding flow
@@ -268,6 +308,26 @@ const IndividualUserDashboard: React.FC = () => {
     } catch (error) {
       logger.error('auth', 'Logout failed from dashboard', { error, userId: user?.id });
       console.error('Logout failed:', error);
+    }
+  };
+
+  const handleRedeemCode = async () => {
+    if (!user?.id || !partnerCodeInput.trim()) return;
+    setRedeemingCode(true);
+    setCodeRedeemError(null);
+    setCodeRedeemSuccess(null);
+
+    try {
+      await database.redeemCompatibilityCode(user.id, partnerCodeInput.trim());
+      setCodeRedeemSuccess('Code redeemed successfully! Partner added.');
+      setPartnerCodeInput('');
+      // Reload partners
+      const updatedPartners = await database.getCompatibilityPartners(user.id);
+      setPartners(updatedPartners);
+    } catch (err: any) {
+      setCodeRedeemError(err.message || 'Failed to redeem code');
+    } finally {
+      setRedeemingCode(false);
     }
   };
 
@@ -1027,6 +1087,7 @@ const IndividualUserDashboard: React.FC = () => {
     { id: 'workflow-dashboard', label: 'Analysis Journey', icon: Zap, description: 'Complete analysis workflow management' },
     { id: 'personal-analysis', label: 'Personal Analysis', icon: Star, description: 'Your comprehensive analysis results' },
     { id: 'future-insights', label: 'Future Insights', icon: Crystal, description: 'AI-powered personal predictions' },
+    { id: 'janam-patri', label: 'Janam Patri', icon: Star, description: 'Complete birth chart & life report' },
     { id: 'pair-code-management', label: 'Pair Code Center', icon: QrCode, description: 'Generate and manage connection codes' },
     { id: 'partners-hub', label: 'My Partners', icon: Users, description: 'Manage all your partner connections and compatibility results' },
     { id: 'compatibility-gallery', label: 'Compatibility Gallery', icon: Gallery, description: 'Browse anonymous compatibility results' },
@@ -1237,12 +1298,41 @@ const IndividualUserDashboard: React.FC = () => {
             })()}
             
             {activeTab === 'personal-analysis' && (
-              <PersonalAnalysisDisplay 
-                userId={user!.id}
-                profile={profile}
-                spiritualSummary={spiritualSummary}
-                readinessIndicators={readinessIndicators}
-              />
+              <div className="space-y-6">
+                {/* Confidence Badges */}
+                {modalityConfidence.length > 0 && (
+                  <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                      <Shield className="h-5 w-5 text-blue-600" />
+                      Analysis Confidence Scores
+                    </h3>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {modalityConfidence.map((mc) => (
+                        <div key={mc.modality} className="text-center p-3 rounded-lg border border-gray-100 dark:border-gray-700">
+                          <div className={`inline-flex items-center justify-center w-10 h-10 rounded-full mb-2 ${
+                            mc.score >= 80 ? 'bg-green-100 text-green-700' :
+                            mc.score >= 50 ? 'bg-amber-100 text-amber-700' :
+                            mc.score > 0 ? 'bg-red-100 text-red-700' :
+                            'bg-gray-100 text-gray-400'
+                          }`}>
+                            <span className="text-sm font-bold">{mc.score > 0 ? mc.score : '\u2014'}</span>
+                          </div>
+                          <p className="text-xs font-medium text-gray-900 dark:text-white capitalize">{mc.modality}</p>
+                          {mc.recommendation && (
+                            <p className="text-xs text-gray-500 mt-1">{mc.recommendation}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <PersonalAnalysisDisplay
+                  userId={user!.id}
+                  profile={profile}
+                  spiritualSummary={spiritualSummary}
+                  readinessIndicators={readinessIndicators}
+                />
+              </div>
             )}
 
             {activeTab === 'future-insights' && (
@@ -1258,7 +1348,7 @@ const IndividualUserDashboard: React.FC = () => {
                 />
                 
                 <PredictionTimelineVisualization
-                  predictions={[]} // Will be populated with actual predictions
+                  predictions={dashboardPredictions}
                   userId={user!.id}
                   timeRange="1year"
                   showConfidenceIntervals={true}
@@ -1362,61 +1452,106 @@ const IndividualUserDashboard: React.FC = () => {
                       </button>
                     </div>
 
-                    {/* Quick Access to Specific Partners */}
+                    {/* Enter Partner Code */}
+                    <div className="border-t border-gray-200 dark:border-gray-700 pt-6 mb-6">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Enter Partner Code</h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                        Got a code from someone? Enter it below to connect and check compatibility.
+                      </p>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={partnerCodeInput}
+                          onChange={(e) => setPartnerCodeInput(e.target.value.toUpperCase())}
+                          placeholder="Enter pair code (e.g. ABC123)"
+                          className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-gray-700 dark:text-white"
+                          maxLength={20}
+                        />
+                        <button
+                          onClick={handleRedeemCode}
+                          disabled={redeemingCode || !partnerCodeInput.trim()}
+                          className="bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center gap-2"
+                        >
+                          {redeemingCode ? (
+                            <Loader className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                          Connect
+                        </button>
+                      </div>
+                      {codeRedeemError && (
+                        <p className="text-sm text-red-600 mt-2 flex items-center gap-1">
+                          <AlertTriangle className="h-4 w-4" /> {codeRedeemError}
+                        </p>
+                      )}
+                      {codeRedeemSuccess && (
+                        <p className="text-sm text-green-600 mt-2 flex items-center gap-1">
+                          <CheckCircle className="h-4 w-4" /> {codeRedeemSuccess}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Partner List */}
                     <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Partner Analyses</h3>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                        Your Partners ({partners.length})
+                      </h3>
                       <div className="space-y-3">
-                        <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
-                          <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                            <CheckCircle className="h-5 w-5 text-green-600" />
+                        {partners.length === 0 ? (
+                          <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                            <Users className="h-12 w-12 mx-auto mb-3 opacity-40" />
+                            <p className="font-medium">No partners yet</p>
+                            <p className="text-sm">Generate a pair code or enter someone else's code to connect.</p>
                           </div>
-                          <div className="flex-1">
-                            <p className="text-sm font-medium text-gray-900 dark:text-white">
-                              Partner Analysis #47829
-                            </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">89% overall compatibility • 2 hours ago</p>
-                          </div>
-                          <button
-                            onClick={() => navigate('/compatibility/47829')}
-                            className="text-sm text-teal-600 hover:text-teal-700 font-medium px-3 py-1 bg-teal-50 dark:bg-teal-900/30 rounded-lg transition-colors"
-                          >
-                            View Dashboard
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
-                          <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg">
-                            <Clock className="h-5 w-5 text-yellow-600" />
-                          </div>
-                          <div className="flex-1">
-                            <p className="text-sm font-medium text-gray-900 dark:text-white">
-                              Partner Analysis #34521
-                            </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">Analysis in progress • 1 day ago</p>
-                          </div>
-                          <button
-                            onClick={() => navigate('/compatibility/34521')}
-                            className="text-sm text-blue-600 hover:text-blue-700 font-medium px-3 py-1 bg-blue-50 dark:bg-blue-900/30 rounded-lg transition-colors"
-                          >
-                            View Progress
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
-                          <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                            <Plus className="h-5 w-5 text-blue-600" />
-                          </div>
-                          <div className="flex-1">
-                            <p className="text-sm font-medium text-gray-900 dark:text-white">
-                              Add a New Partner
-                            </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">Share your code or enter a partner's code</p>
-                          </div>
-                          <button
-                            onClick={() => setActiveTab('pair-code-management')}
-                            className="text-sm text-purple-600 hover:text-purple-700 font-medium px-3 py-1 bg-purple-50 dark:bg-purple-900/30 rounded-lg transition-colors"
-                          >
-                            Get Started
-                          </button>
-                        </div>
+                        ) : (
+                          partners.map((partner) => (
+                            <div
+                              key={partner.matchId}
+                              className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600"
+                            >
+                              <div className={`p-2 rounded-lg ${
+                                partner.compatibilityScore !== null
+                                  ? 'bg-green-100 dark:bg-green-900/30'
+                                  : partner.analysisStatus === 'processing'
+                                  ? 'bg-yellow-100 dark:bg-yellow-900/30'
+                                  : 'bg-blue-100 dark:bg-blue-900/30'
+                              }`}>
+                                {partner.compatibilityScore !== null ? (
+                                  <CheckCircle className="h-5 w-5 text-green-600" />
+                                ) : partner.analysisStatus === 'processing' ? (
+                                  <Loader className="h-5 w-5 text-yellow-600 animate-spin" />
+                                ) : (
+                                  <Clock className="h-5 w-5 text-blue-600" />
+                                )}
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {partner.partnerName || 'Partner'}
+                                </p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                  {partner.compatibilityScore !== null
+                                    ? `${partner.compatibilityScore}% compatibility`
+                                    : partner.analysisStatus === 'processing'
+                                    ? 'Calculating compatibility...'
+                                    : 'Pending — both need assessments'}
+                                  {' • '}
+                                  {new Date(partner.createdAt).toLocaleDateString()}
+                                </p>
+                              </div>
+                              <button
+                                onClick={() => navigate(`/compatibility/${partner.partnerId}`)}
+                                className={`text-sm font-medium px-3 py-1 rounded-lg transition-colors ${
+                                  partner.compatibilityScore !== null
+                                    ? 'text-teal-600 hover:text-teal-700 bg-teal-50 dark:bg-teal-900/30'
+                                    : 'text-blue-600 hover:text-blue-700 bg-blue-50 dark:bg-blue-900/30'
+                                }`}
+                              >
+                                {partner.compatibilityScore !== null ? 'View Results' : 'View Details'}
+                              </button>
+                            </div>
+                          ))
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1427,6 +1562,11 @@ const IndividualUserDashboard: React.FC = () => {
             {activeTab === 'personalization' && (() => {
               logger.renderCycle('IndividualUserDashboard', 'personalization_render');
               return <PersonalizationSettings />;
+            })()}
+
+            {activeTab === 'janam-patri' && (() => {
+              logger.renderCycle('IndividualUserDashboard', 'janam_patri_render');
+              return <JanamPatriReport userId={user!.id} />;
             })()}
           </div>
         </div>

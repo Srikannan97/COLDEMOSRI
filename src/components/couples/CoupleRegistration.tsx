@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Users, ArrowRight, Copy, Check, UserPlus, Loader, AlertTriangle } from 'lucide-react';
+import { Heart, Users, ArrowRight, Copy, Check, UserPlus, Loader, AlertTriangle, User } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import * as database from '../../lib/database';
 import { useComponentLogger } from '../../hooks/useComponentLogger';
@@ -11,7 +11,7 @@ interface CoupleRegistrationProps {
 
 const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) => {
   const navigate = useNavigate();
-  const [step, setStep] = useState<'choose' | 'create' | 'join'>('choose');
+  const [step, setStep] = useState<'choose-type' | 'choose' | 'create' | 'join' | 'individual'>('individual');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generatedCode, setGeneratedCode] = useState('');
@@ -54,6 +54,80 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
     }
     logger.logState('error', null, error);
   }, [error, logger]);
+
+  const handleIndividualRegistration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    logger.logInteraction('FORM_SUBMIT_INDIVIDUAL', {
+      hasFirstName: !!formData.firstName,
+      hasEmail: !!formData.email,
+    });
+
+    const endTimer = logger.startTimer('INDIVIDUAL_REGISTRATION_PROCESS');
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      if (formData.password !== formData.confirmPassword) {
+        throw new Error('Passwords do not match');
+      }
+      if (formData.password.length < 6) {
+        throw new Error('Password must be at least 6 characters long');
+      }
+      if (!formData.firstName.trim()) {
+        throw new Error('First name is required');
+      }
+
+      // Sign up user
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: formData.email,
+        password: formData.password,
+        options: {
+          data: {
+            firstName: formData.firstName,
+            lastName: formData.lastName || ''
+          }
+        }
+      });
+
+      if (authError) throw authError;
+      if (!authData.user) throw new Error('Failed to create user account');
+
+      logger.logInteraction('INDIVIDUAL_AUTH_SIGNUP_SUCCESS', { userId: authData.user.id });
+
+      // Create user profile
+      await database.createUserProfile(authData.user.id, {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        role: 'couple_creator' // Default role, will be treated as individual
+      });
+
+      // Initialize individual user profile
+      await database.initializeIndividualUserProfile(authData.user.id);
+
+      logger.logInteraction('INDIVIDUAL_PROFILE_CREATED', { userId: authData.user.id });
+
+      // Navigate to onboarding
+      navigate('/onboarding');
+    } catch (error: any) {
+      logger.logError(error, 'INDIVIDUAL_REGISTRATION_FAILED');
+
+      let errorMessage = 'Registration failed. Please try again.';
+      if (error.message?.includes('duplicate key') || error.message?.includes('already exists') || error.message?.includes('User already registered')) {
+        errorMessage = 'This email is already registered. Please sign in instead.';
+      } else if (error.message?.includes('Invalid email')) {
+        errorMessage = 'Please enter a valid email address.';
+      } else if (error.message?.includes('Network') || error.message?.includes('fetch')) {
+        errorMessage = 'Connection error. Please check your internet and try again.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      setError(errorMessage);
+    } finally {
+      endTimer();
+      setIsLoading(false);
+    }
+  };
 
   const handleCreateCouple = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -347,7 +421,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
   };
 
   // Navigation handlers with logging
-  const handleStepChange = (newStep: 'choose' | 'create' | 'join', context: string) => {
+  const handleStepChange = (newStep: 'choose-type' | 'choose' | 'create' | 'join' | 'individual', context: string) => {
     logger.logInteraction('STEP_NAVIGATION', { 
       from: step, 
       to: newStep, 
@@ -365,7 +439,7 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
     navigate(continueUrl);
   };
 
-  if (step === 'choose') {
+  if (step === 'choose-type') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-teal-50 via-white to-rose-50 flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
@@ -376,10 +450,236 @@ const CoupleRegistration: React.FC<CoupleRegistrationProps> = ({ onComplete }) =
               </div>
             </div>
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
-              Welcome to Your Journey
+              Welcome to HeartConnect
             </h1>
             <p className="text-gray-600">
-              Relationship insights work best as a couple. Choose how you'd like to get started.
+              How would you like to get started?
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <button
+              onClick={() => handleStepChange('individual', 'EXPLORE_INDIVIDUAL_BUTTON')}
+              className="w-full bg-teal-600 hover:bg-teal-700 text-white p-4 rounded-xl transition-colors duration-200 flex items-center gap-3 group"
+              aria-label="Explore as individual - create your personal profile and analysis"
+            >
+              <User className="h-5 w-5" />
+              <div className="text-left flex-1">
+                <div className="font-semibold">Explore as Individual</div>
+                <div className="text-sm text-teal-100">Personal analysis, invite others to compare compatibility</div>
+              </div>
+              <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+            </button>
+
+            <button
+              onClick={() => handleStepChange('choose', 'COUPLE_PATH_BUTTON')}
+              className="w-full border-2 border-gray-300 hover:border-teal-600 hover:bg-teal-50 text-gray-700 hover:text-teal-600 p-4 rounded-xl transition-all duration-200 flex items-center gap-3 group"
+              aria-label="Register as a couple for joint compatibility assessment"
+            >
+              <Users className="h-5 w-5" />
+              <div className="text-left flex-1">
+                <div className="font-semibold">Register as Couple</div>
+                <div className="text-sm text-gray-500">Joint assessment with your partner</div>
+              </div>
+              <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
+
+          <div className="mt-8 text-center">
+            <p className="text-sm text-gray-500">
+              Individuals can invite family and friends for compatibility testing later
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 'individual') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-teal-50 via-white to-rose-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
+          <div className="text-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Create Your Account
+            </h2>
+            <p className="text-gray-600">
+              Start your personal analysis journey
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
+          )}
+
+          <form onSubmit={handleIndividualRegistration} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="firstNameInd" className="block text-sm font-medium text-gray-700 mb-2">
+                  First Name *
+                </label>
+                <input
+                  type="text"
+                  id="firstNameInd"
+                  name="firstName"
+                  required
+                  value={formData.firstName}
+                  onChange={handleChange}
+                  disabled={isLoading}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
+                  placeholder="First name"
+                />
+              </div>
+              <div>
+                <label htmlFor="lastNameInd" className="block text-sm font-medium text-gray-700 mb-2">
+                  Last Name
+                </label>
+                <input
+                  type="text"
+                  id="lastNameInd"
+                  name="lastName"
+                  value={formData.lastName}
+                  onChange={handleChange}
+                  disabled={isLoading}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
+                  placeholder="Last name"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="emailInd" className="block text-sm font-medium text-gray-700 mb-2">
+                Email Address *
+              </label>
+              <input
+                type="email"
+                id="emailInd"
+                name="email"
+                required
+                value={formData.email}
+                onChange={handleChange}
+                disabled={isLoading}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
+                placeholder="your@email.com"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="passwordInd" className="block text-sm font-medium text-gray-700 mb-2">
+                Password *
+              </label>
+              <input
+                type="password"
+                id="passwordInd"
+                name="password"
+                required
+                value={formData.password}
+                onChange={handleChange}
+                disabled={isLoading}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
+                placeholder="Create a strong password"
+                minLength={6}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="confirmPasswordInd" className="block text-sm font-medium text-gray-700 mb-2">
+                Confirm Password *
+              </label>
+              <input
+                type="password"
+                id="confirmPasswordInd"
+                name="confirmPassword"
+                required
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                disabled={isLoading}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-900"
+                placeholder="Confirm your password"
+                minLength={6}
+              />
+            </div>
+
+            <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
+              <p className="text-sm text-teal-800">
+                After registration you can:
+              </p>
+              <ul className="text-sm text-teal-700 mt-2 space-y-1">
+                <li>&#x2022; Complete your personal analysis (9 modalities)</li>
+                <li>&#x2022; Invite family and friends to compare compatibility</li>
+                <li>&#x2022; View detailed compatibility dashboards for each person</li>
+                <li>&#x2022; Get AI-powered guidance for relationship improvement</li>
+              </ul>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
+            >
+              {isLoading ? (
+                <>
+                  <Loader className="h-4 w-4 animate-spin" />
+                  Creating Account...
+                </>
+              ) : (
+                <>
+                  Create Account
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center space-y-3">
+            <p className="text-sm text-gray-500">
+              Already have an account?{' '}
+              <button
+                onClick={() => navigate('/')}
+                className="text-teal-600 hover:text-teal-700 font-medium"
+              >
+                Sign in
+              </button>
+            </p>
+            <p className="text-xs text-gray-400">
+              Need couple registration with your partner?{' '}
+              <button
+                onClick={() => handleStepChange('choose', 'SWITCH_TO_COUPLE')}
+                className="text-teal-500 hover:text-teal-600"
+              >
+                Register as couple
+              </button>
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 'choose') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-teal-50 via-white to-rose-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
+          <div className="text-center mb-8">
+            <button
+              onClick={() => handleStepChange('choose-type', 'BACK_TO_TYPE_BUTTON')}
+              className="text-gray-500 hover:text-gray-700 text-sm mb-4 transition-colors"
+            >
+              ← Back
+            </button>
+            <div className="flex justify-center mb-4">
+              <div className="w-16 h-16 bg-teal-600 rounded-full flex items-center justify-center">
+                <Heart className="h-8 w-8 text-white" />
+              </div>
+            </div>
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">
+              Couple Registration
+            </h1>
+            <p className="text-gray-600">
+              Choose how you'd like to get started as a couple.
             </p>
           </div>
 

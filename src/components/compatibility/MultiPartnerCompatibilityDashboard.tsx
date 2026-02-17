@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { WorldClassAssessmentEngine, MultiPartnerCompatibilityAnalysis } from '@/lib/assessments/WorldClassAssessmentEngine';
 import { useAuth } from '@/contexts/AuthContext';
+import * as database from '@/lib/database';
 
 interface PartnerCompatibilityData {
   partnerId: string;
@@ -100,13 +101,13 @@ const MultiPartnerCompatibilityDashboard: React.FC<MultiPartnerCompatibilityDash
   };
 
   const getPartnerIds = async (userId: string): Promise<string[]> => {
-    // Mock implementation - replace with actual database query
-    // This would query the couples table or partner connections table
-    return [
-      'partner-1-id',
-      'partner-2-id',
-      'partner-3-id'
-    ];
+    try {
+      const partners = await database.getCompatibilityPartners(userId);
+      return partners.map(p => p.partnerId);
+    } catch (error) {
+      console.error('Failed to load partner IDs:', error);
+      return [];
+    }
   };
 
   const sortedAndFilteredPartners = partners

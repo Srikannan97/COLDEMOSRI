@@ -14,6 +14,8 @@ import Resources from '../Resources';
 import Contact from '../Contact';
 import Footer from '../Footer';
 import AuthModal from '../AuthModal';
+import { supabase } from '../../lib/supabase';
+import { initializeIndividualUserProfile } from '../../lib/database';
 import { Shield, Target, BarChart3, ArrowRight, CheckCircle, Star, Users as UsersIcon, Clock, Heart, AlertTriangle, Award, TrendingUp } from 'lucide-react';
 
 const CouplesLanding: React.FC = () => {
@@ -50,10 +52,10 @@ const CouplesLanding: React.FC = () => {
 
   const handleGetStarted = () => {
     logger.logInteraction('GET_STARTED_CLICKED', { hasUser: !!user });
-    
+
     if (user) {
       logger.logInteraction('NAVIGATE_TO_DASHBOARD', { userId: user.id });
-      navigate('/dashboard');
+      navigate('/dashboard-selector');
     } else {
       logger.logInteraction('NAVIGATE_TO_REGISTER');
       navigate('/register');
@@ -92,8 +94,32 @@ const CouplesLanding: React.FC = () => {
         console.log('Navigating coach to dashboard');
         navigate('/coach/dashboard');
       } else {
-        console.log('Navigating couple to dashboard');
-        navigate('/dashboard');
+        // Check if user has an individual profile → route to individual dashboard
+        // If no profile exists, create one (every user is treated as individual)
+        supabase
+          .from('individual_user_profiles')
+          .select('id')
+          .eq('user_id', user.id)
+          .maybeSingle()
+          .then(async ({ data }) => {
+            if (data) {
+              console.log('Navigating individual user to individual dashboard');
+              navigate('/individual/dashboard');
+            } else {
+              // Create individual profile for new users
+              try {
+                await initializeIndividualUserProfile(user.id);
+                console.log('Created individual profile, navigating to onboarding');
+                navigate('/onboarding');
+              } catch (err) {
+                console.warn('Failed to create individual profile:', err);
+                navigate('/individual/dashboard');
+              }
+            }
+          })
+          .catch(() => {
+            navigate('/dashboard-selector');
+          });
       }
 
       // Close auth modal if it's open
@@ -145,7 +171,7 @@ const CouplesLanding: React.FC = () => {
                   onClick={handleLogin}
                   className="bg-white/20 hover:bg-white/30 text-white px-4 py-1 rounded-lg text-sm font-medium transition-colors"
                 >
-                  Couple Login
+                  Login
                 </button>
                 <button
                   onClick={() => navigate('/coach/login')}
@@ -498,11 +524,11 @@ const FreeAssessmentSection = () => {
           <div className="flex justify-center gap-6 text-sm">
             <div className="flex items-center gap-1">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="text-teal-800">Singles Welcome</span>
+              <span className="text-gray-800 font-medium">Singles Welcome</span>
             </div>
             <div className="flex items-center gap-1">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="text-teal-800">Relationship Preparation</span>
+              <span className="text-gray-800 font-medium">Relationship Preparation</span>
             </div>
           </div>
         </div>

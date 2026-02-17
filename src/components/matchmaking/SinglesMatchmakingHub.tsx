@@ -29,11 +29,12 @@ import {
   BookOpen
 } from 'lucide-react';
 import * as database from '../../lib/database';
-import type { 
+import type {
   IndividualUserProfile,
   IndividualMatchmakingPreferences,
   IndividualPrivacySettings
 } from '../../types/database';
+import { discoverCompatibleUsers } from '../../lib/discovery-engine';
 
 interface SinglesMatchmakingHubProps {
   userId: string;
@@ -141,110 +142,42 @@ const SinglesMatchmakingHub: React.FC<SinglesMatchmakingHubProps> = ({
       setIsLoading(true);
       setError(null);
 
-      // TODO: Replace with actual database call
-      // const profiles = await database.getMatchingSingles(userId, preferences);
-      
-      // Mock data for anonymous singles profiles
-      const mockProfiles: AnonymousSingleProfile[] = [
-        {
-          id: '1',
-          anonymous_id: 'Anonymous#3847',
-          age_range: '28-32',
-          location_region: 'San Francisco Bay Area',
-          last_active: new Date().toISOString(),
-          overall_compatibility: 94,
-          psychological_compatibility: 91,
-          spiritual_compatibility: 97,
-          lifestyle_compatibility: 88,
-          values_compatibility: 96,
-          personality_highlights: ['Empathetic', 'Creative', 'Adventurous', 'Thoughtful'],
-          values_summary: ['Family-oriented', 'Personal growth', 'Environmental consciousness', 'Authenticity'],
-          interest_categories: ['Hiking', 'Photography', 'Meditation', 'Cooking', 'Travel'],
-          relationship_goals: ['Long-term commitment', 'Emotional intimacy', 'Shared adventures', 'Building together'],
-          spiritual_insights: {
-            palmistry_insight: 89,
-            astrology_insight: 94,
-            numerology_insight: 91,
-            handwriting_insight: 87
-          },
-          looking_for: 'Serious relationship leading to marriage',
-          relationship_readiness: 92,
-          communication_style: 'Direct and compassionate',
-          date_preferences: ['Coffee dates', 'Nature walks', 'Cultural events', 'Home cooking'],
-          connection_available: true,
-          privacy_level: 'limited_info',
-          shared_interests_count: 8,
-          mutual_goals_count: 6,
-          profile_completeness: 96,
-          verification_status: 'verified',
-          response_rate: 85,
-          average_response_time: '4 hours'
-        },
-        {
-          id: '2',
-          anonymous_id: 'Anonymous#5612',
-          age_range: '25-29',
-          location_region: 'Seattle Metropolitan',
-          last_active: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-          overall_compatibility: 87,
-          psychological_compatibility: 89,
-          spiritual_compatibility: 78,
-          lifestyle_compatibility: 92,
-          values_compatibility: 89,
-          personality_highlights: ['Ambitious', 'Caring', 'Intellectual', 'Active'],
-          values_summary: ['Career growth', 'Health & wellness', 'Social justice', 'Continuous learning'],
-          interest_categories: ['Rock climbing', 'Reading', 'Volunteering', 'Board games', 'Fitness'],
-          relationship_goals: ['Partnership', 'Mutual support', 'Shared goals', 'Fun and laughter'],
-          looking_for: 'Committed relationship with growth potential',
-          relationship_readiness: 88,
-          communication_style: 'Analytical and warm',
-          date_preferences: ['Active dates', 'Museums', 'Casual dining', 'Game nights'],
-          connection_available: true,
-          privacy_level: 'open_profile',
-          shared_interests_count: 5,
-          mutual_goals_count: 4,
-          profile_completeness: 89,
-          verification_status: 'verified',
-          response_rate: 92,
-          average_response_time: '2 hours'
-        },
-        {
-          id: '3',
-          anonymous_id: 'Anonymous#2934',
-          age_range: '30-34',
-          location_region: 'Austin Metro Area',
-          last_active: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-          overall_compatibility: 82,
-          psychological_compatibility: 85,
-          spiritual_compatibility: 88,
-          lifestyle_compatibility: 76,
-          values_compatibility: 79,
-          personality_highlights: ['Spiritual', 'Artistic', 'Independent', 'Intuitive'],
-          values_summary: ['Spiritual growth', 'Creative expression', 'Authenticity', 'Connection'],
-          interest_categories: ['Yoga', 'Art', 'Music', 'Spirituality', 'Nature'],
-          relationship_goals: ['Deep connection', 'Spiritual partnership', 'Creative collaboration', 'Inner growth'],
-          spiritual_insights: {
-            palmistry_insight: 92,
-            astrology_insight: 89,
-            numerology_insight: 95,
-            handwriting_insight: 91
-          },
-          looking_for: 'Soulmate connection',
-          relationship_readiness: 85,
-          communication_style: 'Intuitive and deep',
-          date_preferences: ['Art galleries', 'Spiritual events', 'Music venues', 'Nature retreats'],
-          connection_available: true,
-          privacy_level: 'anonymous',
-          shared_interests_count: 7,
-          mutual_goals_count: 5,
-          profile_completeness: 84,
-          verification_status: 'verified',
-          response_rate: 78,
-          average_response_time: '8 hours'
-        }
-      ];
+      // Use discovery engine for compatibility-scored matches
+      const discoveryMatches = await discoverCompatibleUsers(userId, 50);
 
-      setProfiles(mockProfiles);
+      // Transform discovery results to anonymous profile format
+      const realProfiles: AnonymousSingleProfile[] = discoveryMatches.map((match, idx) => ({
+        id: match.userId,
+        anonymous_id: match.displayName !== 'Anonymous'
+          ? match.displayName
+          : `Anonymous#${Math.floor(1000 + Math.random() * 9000)}`,
+        age_range: match.age ? `${match.age - 2}-${match.age + 2}` : 'Not specified',
+        location_region: match.location || 'Not specified',
+        last_active: new Date().toISOString(),
+        overall_compatibility: match.estimatedCompatibility,
+        psychological_compatibility: 0,
+        spiritual_compatibility: 0,
+        lifestyle_compatibility: 0,
+        values_compatibility: 0,
+        personality_highlights: match.matchReasons,
+        values_summary: [],
+        interest_categories: [],
+        relationship_goals: [],
+        looking_for: 'Not specified',
+        relationship_readiness: 0,
+        communication_style: 'Not specified',
+        date_preferences: [],
+        connection_available: true,
+        privacy_level: 'anonymous',
+        shared_interests_count: 0,
+        mutual_goals_count: 0,
+        profile_completeness: match.profileCompleteness,
+        verification_status: 'verified',
+        response_rate: 0,
+        average_response_time: 'N/A'
+      }));
+
+      setProfiles(realProfiles);
 
     } catch (error: any) {
       console.error('Error loading singles profiles:', error);

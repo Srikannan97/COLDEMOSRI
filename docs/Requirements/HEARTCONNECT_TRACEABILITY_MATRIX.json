@@ -1,0 +1,532 @@
+{
+  "metadata": {
+    "title": "HeartConnect Application Traceability Matrix",
+    "version": "1.0",
+    "created": "2025-01-27",
+    "description": "Complete mapping of user actions to codebase implementation",
+    "scope": "All user journeys from UI interaction to database storage"
+  },
+  "user_journeys": [
+    {
+      "journey_id": "user_registration",
+      "journey_name": "User Registration & Onboarding",
+      "user_actions": [
+        {
+          "action_id": "register_new_couple",
+          "user_action": "User clicks 'Create New Account' and fills registration form",
+          "ui_component": "/src/components/couples/CoupleRegistration.tsx",
+          "component_function": "handleCreateCouple",
+          "service_layer": "supabase.auth.signUp + database.createUserProfile",
+          "database_function": "createUserProfile (database.ts:248)",
+          "database_tables": ["auth.users", "couples", "couple_members", "user_profiles"],
+          "edge_functions": "therapy-portal-operations",
+          "data_flow": "Form → CoupleRegistration.handleCreateCouple → supabase.auth.signUp → database.createUserProfile → couples table → couple_members table → therapy-portal-operations edge function"
+        },
+        {
+          "action_id": "join_existing_couple",
+          "user_action": "User enters pair code to join existing couple",
+          "ui_component": "/src/components/couples/CoupleRegistration.tsx",
+          "component_function": "handleJoinCouple",
+          "service_layer": "database.findCoupleByPairCode + supabase.auth.signUp",
+          "database_function": "findCoupleByPairCode, addCoupleMembers",
+          "database_tables": ["auth.users", "couples", "couple_members"],
+          "edge_functions": "therapy-portal-operations",
+          "data_flow": "Pair Code Input → findCoupleByPairCode → signUp → addCoupleMembers → therapy-portal-operations"
+        },
+        {
+          "action_id": "complete_onboarding_profile",
+          "user_action": "User fills birth details and personal information",
+          "ui_component": "/src/components/onboarding/UserOnboardingDashboard.tsx",
+          "component_function": "handleProfileSubmit",
+          "service_layer": "database.updateUserProfile + aiAnalysisService.startAstrologyAnalysis",
+          "database_function": "updateUserProfile",
+          "database_tables": ["user_profiles", "ai_analysis_status", "personal_predictions"],
+          "edge_functions": "spiritual-analysis",
+          "data_flow": "Profile Form → handleProfileSubmit → updateUserProfile → startAstrologyAnalysis → spiritual-analysis edge function → ai_analysis_status table"
+        }
+      ]
+    },
+    {
+      "journey_id": "spiritual_analysis",
+      "journey_name": "Spiritual Analysis Collection",
+      "user_actions": [
+        {
+          "action_id": "astrology_data_collection",
+          "user_action": "User provides birth date, time, and location for astrology analysis",
+          "ui_component": "/src/components/spiritual/SpiritualDataCollection.tsx",
+          "component_function": "handleAstrologySubmit",
+          "service_layer": "aiAnalysisService.startAstrologyAnalysis",
+          "database_function": "insertSpiritualProfile, updateAnalysisStatus",
+          "database_tables": ["user_spiritual_profiles", "ai_analysis_status", "personal_predictions"],
+          "edge_functions": "spiritual-analysis",
+          "data_flow": "Birth Data Form → handleAstrologySubmit → startAstrologyAnalysis → spiritual-analysis → user_spiritual_profiles → personal_predictions"
+        },
+        {
+          "action_id": "palmistry_analysis",
+          "user_action": "User uploads palm photos and answers palmistry questions",
+          "ui_component": "/src/components/spiritual/SpiritualDataCollection.tsx",
+          "component_function": "handlePalmistrySubmit",
+          "service_layer": "aiAnalysisService.startPalmistryAnalysis + supabase.storage.upload",
+          "database_function": "insertPalmistrySubmission",
+          "database_tables": ["palmistry_submissions", "document_attachments", "ai_analysis_status"],
+          "edge_functions": "spiritual-analysis",
+          "data_flow": "Palm Photos → handlePalmistrySubmit → storage.upload → startPalmistryAnalysis → spiritual-analysis → palmistry_submissions"
+        },
+        {
+          "action_id": "numerology_analysis",
+          "user_action": "User provides full name and birth details for numerology",
+          "ui_component": "/src/components/spiritual/SpiritualDataCollection.tsx",
+          "component_function": "handleNumerologySubmit",
+          "service_layer": "aiAnalysisService.startNumerologyAnalysis",
+          "database_function": "insertNumerologyProfile",
+          "database_tables": ["numerology_profiles", "ai_analysis_status", "personal_predictions"],
+          "edge_functions": "spiritual-analysis",
+          "data_flow": "Numerology Form → handleNumerologySubmit → startNumerologyAnalysis → spiritual-analysis → numerology_profiles"
+        }
+      ]
+    },
+    {
+      "journey_id": "dashboard_access",
+      "journey_name": "Dashboard Access & Data Display",
+      "user_actions": [
+        {
+          "action_id": "individual_dashboard_load",
+          "user_action": "Individual user accesses their personal dashboard",
+          "ui_component": "/src/components/dashboards/IndividualUserDashboard.tsx",
+          "component_function": "loadDashboardData",
+          "service_layer": "database.getIndividualUserProfile + aiAnalysisService.getAnalysisResults",
+          "database_function": "getIndividualUserProfile, getPersonalPredictions",
+          "database_tables": ["user_profiles", "personal_predictions", "ai_analysis_status", "palmistry_submissions"],
+          "edge_functions": "ml-predictions, ai-insights",
+          "data_flow": "Dashboard Load → loadDashboardData → getIndividualUserProfile → getAnalysisResults → ml-predictions → display data"
+        },
+        {
+          "action_id": "couples_dashboard_load",
+          "user_action": "Couple accesses their compatibility dashboard",
+          "ui_component": "/src/components/CouplesDashboard.tsx",
+          "component_function": "loadCoupleData",
+          "service_layer": "database.getCoupleData + database.getCoupleMembers",
+          "database_function": "getCoupleData, getCoupleMembers, getRelationshipAnalysis",
+          "database_tables": ["couples", "couple_members", "relationship_analysis", "assessment_results"],
+          "edge_functions": "analytics-engine, ai-correlations",
+          "data_flow": "Couples Dashboard → loadCoupleData → getCoupleData → getRelationshipAnalysis → analytics-engine → display compatibility"
+        },
+        {
+          "action_id": "view_analysis_results",
+          "user_action": "User clicks to view specific analysis results (astrology/palmistry/numerology)",
+          "ui_component": "/src/components/personal/PersonalAnalysisDisplay.tsx",
+          "component_function": "loadAnalysisData",
+          "service_layer": "aiAnalysisService.getAnalysisResults",
+          "database_function": "getAnalysisResults, getPersonalPredictions",
+          "database_tables": ["ai_analysis_status", "personal_predictions", "user_spiritual_profiles"],
+          "edge_functions": "ai-insights",
+          "data_flow": "Analysis View → loadAnalysisData → getAnalysisResults → ai_analysis_status → ai-insights → display results"
+        }
+      ]
+    },
+    {
+      "journey_id": "assessment_taking",
+      "journey_name": "Psychological Assessment Process",
+      "user_actions": [
+        {
+          "action_id": "start_assessment",
+          "user_action": "User begins personality/relationship assessment",
+          "ui_component": "/src/components/assessment/AssessmentModule.tsx",
+          "component_function": "startAssessment",
+          "service_layer": "database.createSubmission",
+          "database_function": "createSubmission",
+          "database_tables": ["submissions", "assessments", "questions"],
+          "edge_functions": "comprehensive-psychological-assessment",
+          "data_flow": "Start Assessment → startAssessment → createSubmission → submissions table → comprehensive-psychological-assessment"
+        },
+        {
+          "action_id": "submit_assessment_response",
+          "user_action": "User answers assessment questions and submits responses",
+          "ui_component": "/src/components/assessment/AssessmentModule.tsx",
+          "component_function": "handleResponseSubmit",
+          "service_layer": "database.saveResponse",
+          "database_function": "saveResponse",
+          "database_tables": ["responses", "submissions"],
+          "edge_functions": "comprehensive-psychological-assessment",
+          "data_flow": "Answer → handleResponseSubmit → saveResponse → responses table → assessment processing"
+        },
+        {
+          "action_id": "complete_assessment",
+          "user_action": "User completes final assessment question and gets results",
+          "ui_component": "/src/components/assessment/AssessmentModule.tsx",
+          "component_function": "completeAssessment",
+          "service_layer": "database.completeSubmission + generateAssessmentResults",
+          "database_function": "completeSubmission, saveAssessmentResults",
+          "database_tables": ["submissions", "assessment_results", "domain_scores"],
+          "edge_functions": "comprehensive-psychological-assessment",
+          "data_flow": "Complete → completeAssessment → completeSubmission → generateResults → assessment_results → display results"
+        }
+      ]
+    },
+    {
+      "journey_id": "matchmaking_compatibility",
+      "journey_name": "Partner Matching & Compatibility Testing",
+      "user_actions": [
+        {
+          "action_id": "generate_pair_code",
+          "user_action": "Individual user generates a pair code to share with potential partners",
+          "ui_component": "/src/components/matchmaking/PairCodeManagementCenter.tsx",
+          "component_function": "generateNewPairCode",
+          "service_layer": "database.createCouple",
+          "database_function": "createCouple",
+          "database_tables": ["couples", "couple_members"],
+          "edge_functions": "matchmaking-security",
+          "data_flow": "Generate Code → generateNewPairCode → createCouple → couples table → pair_code generation"
+        },
+        {
+          "action_id": "test_compatibility",
+          "user_action": "User initiates compatibility test with a potential partner",
+          "ui_component": "/src/components/compatibility/MultiPartnerCompatibilityDashboard.tsx",
+          "component_function": "startCompatibilityTest",
+          "service_layer": "database.calculateCompatibility",
+          "database_function": "calculateCompatibility, getCompatibilityScores",
+          "database_tables": ["compatibility_results", "assessment_results", "user_spiritual_profiles"],
+          "edge_functions": "ai-correlations",
+          "data_flow": "Test Compatibility → startCompatibilityTest → calculateCompatibility → ai-correlations → compatibility_results"
+        },
+        {
+          "action_id": "view_compatibility_results",
+          "user_action": "User views detailed compatibility analysis with a partner",
+          "ui_component": "/src/components/matchmaking/CompatibilityResultsGallery.tsx",
+          "component_function": "loadCompatibilityData",
+          "service_layer": "database.getCompatibilityResults",
+          "database_function": "getCompatibilityResults",
+          "database_tables": ["compatibility_results", "relationship_analysis"],
+          "edge_functions": "ai-insights",
+          "data_flow": "View Results → loadCompatibilityData → getCompatibilityResults → compatibility_results → display analysis"
+        }
+      ]
+    },
+    {
+      "journey_id": "messaging_communication",
+      "journey_name": "Partner Communication & Messaging",
+      "user_actions": [
+        {
+          "action_id": "send_message",
+          "user_action": "User sends a message to their partner",
+          "ui_component": "/src/components/messaging/MessageInterface.tsx",
+          "component_function": "sendMessage",
+          "service_layer": "database.insertMessage + encryption.encryptMessage",
+          "database_function": "insertMessage",
+          "database_tables": ["messages", "couple_members"],
+          "edge_functions": "secure-operations",
+          "data_flow": "Message Input → sendMessage → encryptMessage → insertMessage → secure-operations → messages table"
+        },
+        {
+          "action_id": "view_message_history",
+          "user_action": "User opens message history with partner",
+          "ui_component": "/src/components/messaging/MessageInterface.tsx",
+          "component_function": "loadMessageHistory",
+          "service_layer": "database.getMessages + encryption.decryptMessages",
+          "database_function": "getMessages",
+          "database_tables": ["messages", "couples"],
+          "edge_functions": "secure-operations",
+          "data_flow": "Load History → loadMessageHistory → getMessages → decryptMessages → display messages"
+        }
+      ]
+    },
+    {
+      "journey_id": "predictions_insights",
+      "journey_name": "Future Predictions & Personal Insights",
+      "user_actions": [
+        {
+          "action_id": "view_personal_predictions",
+          "user_action": "User accesses their future predictions and insights",
+          "ui_component": "/src/components/predictions/PersonalFutureInsightsWidget.tsx",
+          "component_function": "loadPredictions",
+          "service_layer": "database.getPersonalPredictions + aiAnalysisService.getPersonalPredictions",
+          "database_function": "getPersonalPredictions",
+          "database_tables": ["personal_predictions", "user_spiritual_profiles", "ai_analysis_status"],
+          "edge_functions": "ml-predictions, realtime-predictions",
+          "data_flow": "View Predictions → loadPredictions → getPersonalPredictions → ml-predictions → display insights"
+        },
+        {
+          "action_id": "update_prediction_privacy",
+          "user_action": "User changes privacy settings for their predictions",
+          "ui_component": "/src/components/predictions/PredictionPrivacyControls.tsx",
+          "component_function": "updatePrivacySettings",
+          "service_layer": "database.updatePrivacySettings",
+          "database_function": "updatePrivacySettings",
+          "database_tables": ["user_privacy_settings", "personal_predictions"],
+          "edge_functions": "secure-operations",
+          "data_flow": "Privacy Update → updatePrivacySettings → user_privacy_settings → secure-operations → apply changes"
+        }
+      ]
+    },
+    {
+      "journey_id": "admin_management",
+      "journey_name": "Administrative Functions",
+      "user_actions": [
+        {
+          "action_id": "admin_dashboard_access",
+          "user_action": "Admin user accesses the administrative dashboard",
+          "ui_component": "/src/components/admin/ComprehensiveAdminDashboard.tsx",
+          "component_function": "loadAdminData",
+          "service_layer": "database.getAdminMetrics + analytics-engine",
+          "database_function": "getAdminMetrics, getUserStatistics",
+          "database_tables": ["user_profiles", "couples", "assessment_results", "system_metrics"],
+          "edge_functions": "analytics-engine",
+          "data_flow": "Admin Dashboard → loadAdminData → getAdminMetrics → analytics-engine → display admin metrics"
+        },
+        {
+          "action_id": "manage_user_accounts",
+          "user_action": "Admin manages user accounts and permissions",
+          "ui_component": "/src/components/admin/UserManagement.tsx",
+          "component_function": "updateUserPermissions",
+          "service_layer": "database.updateUserRole",
+          "database_function": "updateUserRole, updateUserProfile",
+          "database_tables": ["user_profiles", "auth.users"],
+          "edge_functions": "secure-operations",
+          "data_flow": "User Management → updateUserPermissions → updateUserRole → secure-operations → user_profiles update"
+        }
+      ]
+    },
+    {
+      "journey_id": "support_ticketing",
+      "journey_name": "Support Ticket Creation",
+      "user_actions": [
+        {
+          "action_id": "create_support_ticket",
+          "user_action": "User creates a support ticket for help",
+          "ui_component": "/src/components/support/SupportTicketSystem.tsx",
+          "component_function": "createTicket",
+          "service_layer": "database.createSupportTicket + send-contact-email",
+          "database_function": "createSupportTicket",
+          "database_tables": ["support_tickets", "ticket_attachments"],
+          "edge_functions": "send-contact-email",
+          "data_flow": "Support Form → createTicket → createSupportTicket → send-contact-email → support_tickets"
+        },
+        {
+          "action_id": "track_ticket_status",
+          "user_action": "User checks the status of their support ticket",
+          "ui_component": "/src/components/support/TicketTracker.tsx",
+          "component_function": "loadTicketStatus",
+          "service_layer": "database.getTicketStatus",
+          "database_function": "getTicketStatus",
+          "database_tables": ["support_tickets", "ticket_updates"],
+          "edge_functions": "None",
+          "data_flow": "Check Status → loadTicketStatus → getTicketStatus → support_tickets → display status"
+        }
+      ]
+    },
+    {
+      "journey_id": "coaching_interaction",
+      "journey_name": "Professional Coaching Integration",
+      "user_actions": [
+        {
+          "action_id": "coach_dashboard_access",
+          "user_action": "Coach accesses their client management dashboard",
+          "ui_component": "/src/components/coach/CoachDashboard.tsx",
+          "component_function": "loadCoachData",
+          "service_layer": "database.getCoachClients + database.getCoachingPlans",
+          "database_function": "getCoachClients, getCoachingPlans",
+          "database_tables": ["coaches", "coaching_assignments", "coaching_plans", "couples"],
+          "edge_functions": "therapy-portal-operations",
+          "data_flow": "Coach Dashboard → loadCoachData → getCoachClients → coaching_assignments → display clients"
+        },
+        {
+          "action_id": "create_coaching_plan",
+          "user_action": "Coach creates a personalized coaching plan for couple",
+          "ui_component": "/src/components/coach/CoachingPlanCreator.tsx",
+          "component_function": "createCoachingPlan",
+          "service_layer": "database.saveCoachingPlan",
+          "database_function": "saveCoachingPlan, createCoachingTasks",
+          "database_tables": ["coaching_plans", "coaching_tasks", "couples"],
+          "edge_functions": "therapy-portal-operations",
+          "data_flow": "Plan Creation → createCoachingPlan → saveCoachingPlan → coaching_plans → therapy-portal-operations"
+        }
+      ]
+    }
+  ],
+  "database_schema_mapping": {
+    "core_tables": {
+      "auth.users": "Supabase authentication users",
+      "couples": "Partnership records and pair codes",
+      "couple_members": "User assignments to couples",
+      "user_profiles": "Extended user profile information",
+      "assessments": "Assessment questionnaires",
+      "submissions": "Assessment submission tracking",
+      "responses": "Individual question responses",
+      "assessment_results": "Completed assessment outcomes",
+      "domain_scores": "Domain-specific compatibility scores"
+    },
+    "spiritual_analysis_tables": {
+      "user_spiritual_profiles": "User spiritual analysis completion status",
+      "ai_analysis_status": "Status tracking for AI analysis processes",
+      "personal_predictions": "Generated predictions and insights",
+      "palmistry_submissions": "Palm reading data and results",
+      "numerology_profiles": "Numerology analysis data",
+      "astrology_birthdata": "Astrological birth chart information"
+    },
+    "communication_tables": {
+      "messages": "Partner communication messages",
+      "partner_messages": "Encrypted partner messages",
+      "document_attachments": "File uploads and attachments"
+    },
+    "coaching_tables": {
+      "coaches": "Professional coach profiles",
+      "coaching_assignments": "Coach-couple assignments",
+      "coaching_plans": "Personalized coaching plans",
+      "coaching_tasks": "Individual coaching tasks"
+    },
+    "analytics_tables": {
+      "relationship_analysis": "Comprehensive relationship analysis results",
+      "compatibility_results": "Partner compatibility calculations",
+      "progress_tracking": "User progress and engagement tracking"
+    },
+    "support_tables": {
+      "support_tickets": "User support requests",
+      "ticket_attachments": "Support ticket file attachments",
+      "ticket_updates": "Support ticket status updates"
+    }
+  },
+  "edge_functions_mapping": {
+    "spiritual-analysis": {
+      "purpose": "Process astrological, numerological, and palmistry analysis",
+      "triggered_by": ["astrology_data_collection", "numerology_analysis", "palmistry_analysis"],
+      "tables_accessed": ["ai_analysis_status", "personal_predictions", "user_spiritual_profiles"]
+    },
+    "therapy-portal-operations": {
+      "purpose": "Handle secure therapy and coaching operations",
+      "triggered_by": ["register_new_couple", "coach_dashboard_access", "create_coaching_plan"],
+      "tables_accessed": ["couples", "couple_members", "coaching_assignments", "coaching_plans"]
+    },
+    "comprehensive-psychological-assessment": {
+      "purpose": "Process psychological assessments and generate results",
+      "triggered_by": ["start_assessment", "complete_assessment"],
+      "tables_accessed": ["submissions", "responses", "assessment_results", "domain_scores"]
+    },
+    "ml-predictions": {
+      "purpose": "Generate AI-powered relationship predictions",
+      "triggered_by": ["view_personal_predictions", "individual_dashboard_load"],
+      "tables_accessed": ["personal_predictions", "user_spiritual_profiles", "assessment_results"]
+    },
+    "analytics-engine": {
+      "purpose": "Calculate relationship analytics and compatibility scores",
+      "triggered_by": ["couples_dashboard_load", "admin_dashboard_access"],
+      "tables_accessed": ["relationship_analysis", "compatibility_results", "assessment_results"]
+    },
+    "ai-insights": {
+      "purpose": "Generate personalized insights and recommendations",
+      "triggered_by": ["view_analysis_results", "view_compatibility_results"],
+      "tables_accessed": ["ai_analysis_status", "personal_predictions", "compatibility_results"]
+    },
+    "secure-operations": {
+      "purpose": "Handle encrypted messaging and privacy operations",
+      "triggered_by": ["send_message", "update_prediction_privacy", "manage_user_accounts"],
+      "tables_accessed": ["messages", "user_privacy_settings", "user_profiles"]
+    },
+    "send-contact-email": {
+      "purpose": "Send email notifications and communications",
+      "triggered_by": ["create_support_ticket"],
+      "tables_accessed": ["support_tickets"]
+    },
+    "matchmaking-security": {
+      "purpose": "Secure partner matching and pair code management",
+      "triggered_by": ["generate_pair_code"],
+      "tables_accessed": ["couples", "couple_members"]
+    },
+    "realtime-predictions": {
+      "purpose": "Real-time prediction updates and notifications",
+      "triggered_by": ["view_personal_predictions"],
+      "tables_accessed": ["personal_predictions"]
+    },
+    "ai-correlations": {
+      "purpose": "Calculate AI-powered compatibility correlations",
+      "triggered_by": ["test_compatibility"],
+      "tables_accessed": ["compatibility_results", "assessment_results", "user_spiritual_profiles"]
+    }
+  },
+  "service_layer_functions": {
+    "aiAnalysisService": {
+      "file": "/src/services/aiAnalysisService.ts",
+      "key_functions": [
+        "startAstrologyAnalysis",
+        "startPalmistryAnalysis",
+        "startNumerologyAnalysis",
+        "getAnalysisResults",
+        "getPersonalPredictions"
+      ]
+    },
+    "database": {
+      "file": "/src/lib/database.ts",
+      "key_functions": [
+        "createUserProfile",
+        "updateUserProfile",
+        "getCoupleData",
+        "createCouple",
+        "insertMessage",
+        "getAnalysisResults",
+        "saveCoachingPlan"
+      ]
+    },
+    "encryption": {
+      "file": "/src/lib/encryption/",
+      "key_functions": [
+        "encryptMessage",
+        "decryptMessages",
+        "getUserDisplayName"
+      ]
+    }
+  },
+  "identified_gaps": {
+    "missing_database_tables": [
+      "user_privacy_settings - Referenced in prediction privacy controls but not found in schema",
+      "system_metrics - Used in admin dashboard but not defined in types",
+      "ticket_updates - Referenced in support ticket tracking but not in schema"
+    ],
+    "missing_functions": [
+      "calculateCompatibility - Called in compatibility testing but implementation not found",
+      "getAdminMetrics - Used in admin dashboard but not implemented in database.ts",
+      "updatePrivacySettings - Called in privacy controls but not found"
+    ],
+    "edge_function_gaps": [
+      "Some edge functions referenced in code may not be deployed",
+      "Error handling suggests spiritual-analysis function may not be available in all environments"
+    ],
+    "authentication_flow_issues": [
+      "Complex role-based routing with potential edge cases",
+      "Journey determination logic may have inconsistent states"
+    ]
+  },
+  "testing_scenarios": {
+    "user_registration_flow": [
+      "Test couple registration with valid data",
+      "Test joining existing couple with pair code",
+      "Test onboarding completion with birth data",
+      "Verify database records created correctly"
+    ],
+    "spiritual_analysis_flow": [
+      "Test astrology analysis with complete birth data",
+      "Test palmistry upload with image files",
+      "Test numerology calculation with name and date",
+      "Verify edge function processing and results storage"
+    ],
+    "dashboard_loading": [
+      "Test individual dashboard with various data states",
+      "Test couples dashboard with complete profiles",
+      "Verify all service calls return expected data",
+      "Test error handling for missing data"
+    ],
+    "assessment_completion": [
+      "Test full assessment flow from start to results",
+      "Test response saving and submission completion",
+      "Verify assessment results calculation",
+      "Test domain score generation"
+    ]
+  },
+  "api_endpoint_mapping": {
+    "/functions/v1/spiritual-analysis": "POST - Process spiritual analysis requests",
+    "/functions/v1/therapy-portal-operations": "POST - Handle therapy and coaching operations",
+    "/functions/v1/comprehensive-psychological-assessment": "POST - Process psychological assessments",
+    "/functions/v1/ml-predictions": "POST - Generate AI predictions",
+    "/functions/v1/analytics-engine": "POST - Calculate relationship analytics",
+    "/functions/v1/secure-operations": "POST - Handle secure operations",
+    "/functions/v1/send-contact-email": "POST - Send email communications"
+  }
+}

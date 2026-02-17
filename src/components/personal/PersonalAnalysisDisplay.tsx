@@ -398,7 +398,7 @@ const PersonalAnalysisDisplay: React.FC<PersonalAnalysisDisplayProps> = ({
               <p className="text-sm">
                 <span className="font-semibold text-blue-900 dark:text-blue-300">Attachment Style:</span>
                 <span className="ml-2 text-blue-800 dark:text-blue-200 capitalize">
-                  {readinessIndicators.attachment_style.replace('_', ' ')}
+                  {readinessIndicators.attachment_style.replace(/_/g, ' ')}
                 </span>
               </p>
             </div>
@@ -582,7 +582,7 @@ const PersonalAnalysisDisplay: React.FC<PersonalAnalysisDisplayProps> = ({
                   insight.sharing_level === 'anonymous_analysis_only' ? 'bg-yellow-100 text-yellow-700' :
                   'bg-green-100 text-green-700'
                 }`}>
-                  {insight.sharing_level.replace('_', ' ')}
+                  {insight.sharing_level.replace(/_/g, ' ')}
                 </span>
               </div>
             </div>

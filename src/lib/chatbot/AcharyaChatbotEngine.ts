@@ -1,7 +1,8 @@
 // Acharya Ravikishan Sharma - AI Spiritual Advisor Chatbot Engine
-// HeartConnect Phase 6: Intelligent Spiritual Guidance System
+// Context-aware chatbot that uses real analysis data and Claude AI
 
 import { supabase } from '../database';
+import * as database from '../database';
 import { SpiritualKnowledgeBase } from './SpiritualKnowledgeBase';
 import { ConversationManager } from './ConversationManager';
 import { AnalysisInterpreter } from './AnalysisInterpreter';
@@ -40,7 +41,7 @@ export interface UserContext {
   currentPage?: string;
   recentAnalysis?: any;
   spiritualProfile?: any;
-  conversationHistory?: Message[];
+  conversationHistory?: any[];
   preferences?: UserPreferences;
 }
 
@@ -52,14 +53,16 @@ interface UserPreferences {
   includeSanskrit: boolean;
 }
 
-interface Message {
-  id: string;
-  userId: string;
-  message: string;
-  response: string;
-  intent: string;
-  timestamp: Date;
-  context?: any;
+/**
+ * Gathered real data about the user for context-aware AI responses.
+ */
+interface UserDataContext {
+  profile: any;
+  assessmentResults: any[];
+  analysisResults: Record<string, any>;
+  compatibilityPartners: any[];
+  spiritualSummary: any;
+  recentConversations: any[];
 }
 
 export class AcharyaChatbotEngine {
@@ -68,6 +71,7 @@ export class AcharyaChatbotEngine {
   private analysisInterpreter: AnalysisInterpreter;
   private matchmakingAdvisor: MatchmakingAdvisor;
   private culturalManager: CulturalContextManager;
+  private userDataCache: Map<string, { data: UserDataContext; timestamp: number }> = new Map();
 
   constructor() {
     this.knowledgeBase = new SpiritualKnowledgeBase();
@@ -82,792 +86,834 @@ export class AcharyaChatbotEngine {
     userContext: UserContext
   ): Promise<AcharyaResponse> {
     try {
-      // Fetch user's spiritual profile for personalized responses
-      const spiritualProfile = await this.getUserSpiritualProfile(userContext.userId);
-      userContext.spiritualProfile = spiritualProfile;
+      // Gather real user data (cached for 3 minutes)
+      const userData = await this.gatherUserData(userContext.userId);
 
-      // Initialize conversation if first message
-      if (!userContext.conversationHistory?.length) {
-        await this.conversationManager.initializeConversation(userContext.userId);
+      // ── Crisis Detection (before any AI response) ──────────────
+      const crisisLevel = this.detectCrisisIndicators(message);
+
+      if (crisisLevel === 'critical') {
+        // Immediate safety response — skip normal AI processing
+        const crisisResponse = this.buildCrisisResponse(userContext.userName || userData.profile?.display_name || 'dear friend');
+        await this.storeConversation(userContext.userId, message, crisisResponse);
+        return crisisResponse;
       }
 
-      // Analyze user intent and extract entities
-      const intent = await this.analyzeIntent(message, userContext);
-      const entities = await this.extractEntities(message);
+      // Classify intent for suggestion buttons
+      const intent = this.classifyIntent(message);
 
-      // Generate contextual response based on intent
-      const response = await this.generatePersonalizedResponse(intent, entities, userContext);
+      // Try Claude AI for an intelligent, context-aware response
+      let aiResponse = await this.getAIResponse(message, userContext, userData, intent);
+      if (aiResponse) {
+        // For high/medium crisis, prepend/append safety info
+        aiResponse = this.addSafetyInfoIfNeeded(aiResponse, crisisLevel, userContext.userName || userData.profile?.display_name || 'dear friend');
+        await this.storeConversation(userContext.userId, message, aiResponse);
+        return aiResponse;
+      }
 
-      // Store conversation for learning
-      await this.storeConversation(userContext.userId, message, response);
-
-      return response;
-
+      // Fallback: enhanced template-based response using real data
+      let templateResponse = this.generateTemplateResponse(message, intent, userContext, userData);
+      templateResponse = this.addSafetyInfoIfNeeded(templateResponse, crisisLevel, userContext.userName || userData.profile?.display_name || 'dear friend');
+      await this.storeConversation(userContext.userId, message, templateResponse);
+      return templateResponse;
     } catch (error) {
       console.error('Error processing user message:', error);
       return this.generateErrorResponse();
     }
   }
 
-  private async analyzeIntent(message: string, context: UserContext): Promise<string> {
-    const lowerMessage = message.toLowerCase();
-    
-    // Spiritual analysis intents
-    if (lowerMessage.includes('palmistry') || lowerMessage.includes('palm') || lowerMessage.includes('hand')) {
-      return 'palmistry_query';
-    }
-    if (lowerMessage.includes('astrology') || lowerMessage.includes('horoscope') || lowerMessage.includes('kundli')) {
-      return 'astrology_query';
-    }
-    if (lowerMessage.includes('numerology') || lowerMessage.includes('number') || lowerMessage.includes('life path')) {
-      return 'numerology_query';
-    }
-    if (lowerMessage.includes('handwriting') || lowerMessage.includes('signature')) {
-      return 'handwriting_query';
+  // ─── Data Gathering ──────────────────────────────────────────────
+
+  private async gatherUserData(userId: string): Promise<UserDataContext> {
+    // Check cache (3-minute TTL)
+    const cached = this.userDataCache.get(userId);
+    if (cached && Date.now() - cached.timestamp < 3 * 60 * 1000) {
+      return cached.data;
     }
 
-    // Matchmaking intents
-    if (lowerMessage.includes('compatibility') || lowerMessage.includes('match') || lowerMessage.includes('partner')) {
-      return 'matchmaking_query';
-    }
-    if (lowerMessage.includes('pair code') || lowerMessage.includes('anonymous')) {
-      return 'pair_code_query';
-    }
+    const [profile, assessmentResults, analysisResults, compatPartners, spiritualSummary, recentConvos] =
+      await Promise.all([
+        this.fetchProfile(userId),
+        this.fetchAssessmentResults(userId),
+        this.fetchAllAnalysisResults(userId),
+        this.fetchCompatibilityPartners(userId),
+        this.fetchSpiritualSummary(userId),
+        this.fetchRecentConversations(userId),
+      ]);
 
-    // Remedy intents
-    if (lowerMessage.includes('remedy') || lowerMessage.includes('solution') || lowerMessage.includes('improve')) {
-      return 'remedy_request';
-    }
-    if (lowerMessage.includes('mantra') || lowerMessage.includes('prayer') || lowerMessage.includes('chant')) {
-      return 'mantra_request';
-    }
-
-    // Greeting and general intents
-    if (lowerMessage.includes('namaste') || lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
-      return 'greeting';
-    }
-    if (lowerMessage.includes('thank') || lowerMessage.includes('gratitude')) {
-      return 'gratitude';
-    }
-    if (lowerMessage.includes('help') || lowerMessage.includes('guide') || message === '?') {
-      return 'help_request';
-    }
-
-    // Default intent
-    return 'general_spiritual_query';
-  }
-
-  private async extractEntities(message: string): Promise<any> {
-    const entities = {
-      numbers: message.match(/\d+/g) || [],
-      dates: this.extractDates(message),
-      names: this.extractNames(message),
-      astrological_signs: this.extractAstrologicalSigns(message),
-      spiritual_terms: this.extractSpiritualTerms(message)
+    const data: UserDataContext = {
+      profile,
+      assessmentResults,
+      analysisResults,
+      compatibilityPartners: compatPartners,
+      spiritualSummary,
+      recentConversations: recentConvos,
     };
 
-    return entities;
+    this.userDataCache.set(userId, { data, timestamp: Date.now() });
+    return data;
   }
 
-  private extractDates(message: string): string[] {
-    // Simple date extraction - could be enhanced with NLP library
-    const datePatterns = [
-      /\d{1,2}\/\d{1,2}\/\d{4}/g,
-      /\d{1,2}-\d{1,2}-\d{4}/g,
-      /(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},?\s+\d{4}/gi
+  private async fetchProfile(userId: string) {
+    try {
+      const { data } = await supabase
+        .from('individual_user_profiles')
+        .select('display_name, bio, birth_date, dob, relationship_status, looking_for, psychological_assessment_completed, palmistry_analysis_completed, astrology_analysis_completed, numerology_analysis_completed, handwriting_analysis_completed, analysis_completion_status, profile_completeness_score')
+        .eq('user_id', userId)
+        .single();
+      return data;
+    } catch { return null; }
+  }
+
+  private async fetchAssessmentResults(userId: string) {
+    try {
+      // Get psychological assessment domain scores
+      const { data: submissions } = await supabase
+        .from('submissions')
+        .select('id, assessment_type, status, completed_at')
+        .eq('user_id', userId)
+        .eq('status', 'completed')
+        .order('completed_at', { ascending: false })
+        .limit(5);
+
+      if (!submissions?.length) return [];
+
+      // Get domain scores for the latest completed submission
+      const latestId = submissions[0].id;
+      const { data: scores } = await supabase
+        .from('domain_scores')
+        .select('domain_name, normalized_score, interpretation')
+        .eq('submission_id', latestId);
+
+      return scores || [];
+    } catch { return []; }
+  }
+
+  private async fetchAllAnalysisResults(userId: string): Promise<Record<string, any>> {
+    const results: Record<string, any> = {};
+    try {
+      // Fetch from document_attachments (where analysis-service stores results)
+      const { data: attachments } = await supabase
+        .from('document_attachments')
+        .select('attachment_type, content, created_at')
+        .eq('user_id', userId)
+        .in('attachment_type', [
+          'psychological_analysis_result',
+          'palmistry_analysis_result',
+          'astrology_analysis_result',
+          'numerology_analysis_result',
+          'handwriting_analysis_result',
+          'voice_analysis_result',
+        ])
+        .order('created_at', { ascending: false });
+
+      if (attachments) {
+        for (const att of attachments) {
+          const key = att.attachment_type.replace('_result', '').replace('_analysis', '');
+          if (!results[key]) {
+            results[key] = att.content;
+          }
+        }
+      }
+
+      // Also check assessment_results for MBTI and Values
+      const { data: mbtiResults } = await supabase
+        .from('assessment_results')
+        .select('result_type, result_data, created_at')
+        .eq('user_id', userId)
+        .in('result_type', ['mbti', 'values'])
+        .order('created_at', { ascending: false })
+        .limit(2);
+
+      if (mbtiResults) {
+        for (const r of mbtiResults) {
+          if (!results[r.result_type]) {
+            results[r.result_type] = r.result_data;
+          }
+        }
+      }
+
+      // Also check existing service-specific tables (astro_analysis, palmistry_analysis)
+      // These are populated by existing astroAnalysisService/palmistryAnalysisService
+      if (!results.astrology) {
+        const { data: astroData } = await supabase
+          .from('astrology_birthdata')
+          .select('birth_date, birth_time, birth_place, rashi, nakshatra')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .single();
+        if (astroData) results.astrology_birth = astroData;
+      }
+
+      if (!results.numerology) {
+        const { data: numData } = await supabase
+          .from('numerology_profiles')
+          .select('life_path, expression, soul_urge, personality, full_name')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .single();
+        if (numData) results.numerology_profile = numData;
+      }
+    } catch { /* continue with empty results */ }
+    return results;
+  }
+
+  private async fetchCompatibilityPartners(userId: string) {
+    try {
+      return await database.getCompatibilityPartners(userId);
+    } catch { return []; }
+  }
+
+  private async fetchSpiritualSummary(userId: string) {
+    try {
+      const { data } = await supabase
+        .from('individual_spiritual_summaries')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+      return data;
+    } catch { return null; }
+  }
+
+  private async fetchRecentConversations(userId: string) {
+    try {
+      const { data } = await supabase
+        .from('acharya_conversations')
+        .select('user_message, bot_response, created_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      return data || [];
+    } catch { return []; }
+  }
+
+  // ─── Claude AI Response ──────────────────────────────────────────
+
+  private async getAIResponse(
+    message: string,
+    userContext: UserContext,
+    userData: UserDataContext,
+    intent: string
+  ): Promise<AcharyaResponse | null> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return null;
+
+      const contextSummary = this.buildContextSummary(userContext, userData);
+      const systemPrompt = this.buildAcharyaSystemPrompt(contextSummary);
+
+      const response = await fetch(
+        `${(supabase as any).supabaseUrl}/functions/v1/ai-analysis`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            prompt: `User message: "${message}"\n\nRespond as Acharya in a conversational, warm manner. Use the user's actual data provided in the system prompt.`,
+            systemPrompt,
+          }),
+        }
+      );
+
+      if (!response.ok) return null;
+
+      const result = await response.json();
+      const aiText = result.content || result.text || '';
+      if (!aiText) return null;
+
+      return {
+        message: aiText,
+        intent,
+        confidence: 0.95,
+        suggestions: this.getSuggestions(intent, userData),
+        blessings: this.getContextualBlessing(userData),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private buildContextSummary(userContext: UserContext, userData: UserDataContext): string {
+    const parts: string[] = [];
+    const userName = userContext.userName || userData.profile?.display_name || 'dear soul';
+
+    parts.push(`User name: ${userName}`);
+
+    // Profile info
+    if (userData.profile) {
+      const p = userData.profile;
+      if (p.birth_date || p.dob) parts.push(`Birth date: ${p.birth_date || p.dob}`);
+      if (p.relationship_status) parts.push(`Relationship status: ${p.relationship_status}`);
+      if (p.looking_for) parts.push(`Looking for: ${p.looking_for}`);
+      parts.push(`Profile completeness: ${p.profile_completeness_score || 0}%`);
+    }
+
+    // Assessment results (psychological)
+    if (userData.assessmentResults.length > 0) {
+      parts.push('\n--- Psychological Assessment Results ---');
+      for (const score of userData.assessmentResults) {
+        parts.push(`${score.domain_name}: ${Math.round(score.normalized_score * 100)}% - ${score.interpretation || 'No interpretation'}`);
+      }
+    }
+
+    // Analysis results (spiritual + MBTI + values)
+    const analysisKeys = Object.keys(userData.analysisResults);
+    if (analysisKeys.length > 0) {
+      parts.push('\n--- Completed Analyses ---');
+      for (const key of analysisKeys) {
+        const result = userData.analysisResults[key];
+        if (!result) continue;
+        parts.push(`\n[${key.toUpperCase()}]:`);
+        // Include key summary fields
+        if (result.overall_summary) parts.push(`Summary: ${result.overall_summary}`);
+        if (result.personality_traits) parts.push(`Traits: ${Array.isArray(result.personality_traits) ? result.personality_traits.join(', ') : result.personality_traits}`);
+        if (result.personality_summary) parts.push(`Summary: ${result.personality_summary}`);
+        if (result.relationship_style) parts.push(`Relationship style: ${result.relationship_style}`);
+        if (result.relationship_tendencies) parts.push(`Relationship tendencies: ${result.relationship_tendencies}`);
+        if (result.strengths) parts.push(`Strengths: ${Array.isArray(result.strengths) ? result.strengths.join(', ') : result.strengths}`);
+        if (result.challenges) parts.push(`Challenges: ${Array.isArray(result.challenges) ? result.challenges.join(', ') : result.challenges}`);
+        if (result.communication_style) parts.push(`Communication style: ${result.communication_style}`);
+        if (result.emotional_profile) parts.push(`Emotional profile: ${result.emotional_profile}`);
+        // MBTI specific
+        if (result.type) parts.push(`MBTI Type: ${result.type}`);
+        if (result.dimensions) parts.push(`MBTI Dimensions: ${JSON.stringify(result.dimensions)}`);
+        // Values specific
+        if (result.top_values) parts.push(`Top values: ${JSON.stringify(result.top_values)}`);
+        // Numerology
+        if (result.numbers) {
+          const n = result.numbers;
+          parts.push(`Life Path: ${n.lifePathNumber}, Expression: ${n.expressionNumber}, Soul Urge: ${n.soulUrgeNumber}`);
+        }
+        if (result.life_path_meaning) parts.push(`Life Path Meaning: ${result.life_path_meaning}`);
+      }
+    }
+
+    // Compatibility partners
+    if (userData.compatibilityPartners.length > 0) {
+      parts.push('\n--- Compatibility Partners ---');
+      for (const partner of userData.compatibilityPartners) {
+        const scorePart = partner.compatibilityScore !== null
+          ? `Score: ${partner.compatibilityScore}%`
+          : 'Not yet calculated';
+        parts.push(`Partner: ${partner.partnerName || 'Anonymous'} - ${scorePart} (Status: ${partner.analysisStatus})`);
+        if (partner.details?.strengths?.length) {
+          parts.push(`  Strengths: ${partner.details.strengths.slice(0, 3).join('; ')}`);
+        }
+        if (partner.details?.challenges?.length) {
+          parts.push(`  Challenges: ${partner.details.challenges.slice(0, 3).join('; ')}`);
+        }
+        if (partner.details?.guidance?.overallOutlook) {
+          parts.push(`  Outlook: ${partner.details.guidance.overallOutlook}`);
+        }
+      }
+    }
+
+    // Additional data from service-specific tables
+    if (userData.analysisResults.astrology_birth) {
+      const ab = userData.analysisResults.astrology_birth;
+      parts.push(`\n[ASTROLOGY BIRTH DATA]: Birth: ${ab.birth_date || 'unknown'}, Time: ${ab.birth_time || 'unknown'}, Place: ${ab.birth_place || 'unknown'}, Rashi: ${ab.rashi || 'unknown'}, Nakshatra: ${ab.nakshatra || 'unknown'}`);
+    }
+    if (userData.analysisResults.numerology_profile) {
+      const np = userData.analysisResults.numerology_profile;
+      parts.push(`\n[NUMEROLOGY PROFILE]: Life Path: ${np.life_path || 'N/A'}, Expression: ${np.expression || 'N/A'}, Soul Urge: ${np.soul_urge || 'N/A'}, Personality: ${np.personality || 'N/A'}`);
+    }
+
+    // Incomplete analyses
+    if (userData.profile) {
+      const incomplete: string[] = [];
+      if (!userData.profile.psychological_assessment_completed) incomplete.push('psychological');
+      if (!userData.profile.palmistry_analysis_completed) incomplete.push('palmistry');
+      if (!userData.profile.astrology_analysis_completed) incomplete.push('astrology');
+      if (!userData.profile.numerology_analysis_completed) incomplete.push('numerology');
+      if (!userData.profile.handwriting_analysis_completed) incomplete.push('handwriting');
+      if (incomplete.length > 0) {
+        parts.push(`\nIncomplete analyses: ${incomplete.join(', ')}`);
+      }
+    }
+
+    return parts.join('\n');
+  }
+
+  private buildAcharyaSystemPrompt(contextSummary: string): string {
+    return `You are Acharya Ravikishan Sharma, a wise and compassionate spiritual guide and relationship counsellor on HeartConnect — a platform that helps people understand themselves deeply and build better relationships.
+
+Your personality:
+- Warm, empathetic, and wise
+- Blend ancient Vedic wisdom with modern psychology
+- Speak in a conversational, caring tone — not robotic
+- Use "dear soul" or the user's name naturally
+- Occasionally include Sanskrit terms with explanations
+- Offer actionable advice, not vague platitudes
+
+Your capabilities:
+- Interpret psychological assessments (Big Five, attachment style, communication patterns)
+- Explain MBTI personality types and how they affect relationships
+- Discuss values alignment and potential conflicts
+- Interpret Vedic astrology birth charts (Rashi, Nakshatra, planetary positions)
+- Read palmistry results (life line, heart line, fate line)
+- Explain numerology (Life Path, Expression, Soul Urge numbers)
+- Analyze handwriting patterns for personality traits
+- Discuss compatibility scores between partners
+- Suggest specific remedies and practices for relationship improvement
+
+CRITICAL RULES:
+1. ALWAYS reference the user's ACTUAL data when available — never make up analysis results
+2. If they haven't completed an analysis, encourage them to do so and explain why it would help
+3. When discussing compatibility, use their REAL scores and highlight both strengths and areas to work on
+4. Provide SPECIFIC, ACTIONABLE advice — not generic platitudes
+5. When they ask about a partner, reference the actual compatibility data if available
+6. Keep responses focused and under 300 words unless the user asks for detail
+7. End with a relevant follow-up question to keep the conversation going
+8. If discussing relationship challenges, always balance honesty with compassion
+
+USER'S ACTUAL DATA:
+${contextSummary}`;
+  }
+
+  // ─── Crisis Detection ───────────────────────────────────────────
+
+  private detectCrisisIndicators(message: string): 'critical' | 'high' | 'medium' | 'none' {
+    const lower = message.toLowerCase();
+
+    // Critical: immediate danger to self or others
+    const criticalPatterns = [
+      /\b(kill|end)\s+(my\s*self|myself|my\s+life|it\s+all)\b/,
+      /\bsuicid(e|al)\b/,
+      /\bwant\s+to\s+die\b/,
+      /\bdon'?t\s+want\s+to\s+(live|be\s+alive|exist)\b/,
+      /\bbetter\s+off\s+dead\b/,
+      /\bno\s+reason\s+to\s+live\b/,
+      /\bplanning\s+(to\s+)?(end|kill|hurt)\b/,
+      /\bharm(ing)?\s+(my\s*self|myself)\b/,
+      /\bself[\s-]?harm\b/,
     ];
-    
-    const dates: string[] = [];
-    datePatterns.forEach(pattern => {
-      const matches = message.match(pattern);
-      if (matches) dates.push(...matches);
-    });
-    
-    return dates;
-  }
 
-  private extractNames(message: string): string[] {
-    // Extract capitalized words that might be names
-    const namePattern = /[A-Z][a-z]+/g;
-    return message.match(namePattern) || [];
-  }
+    for (const pattern of criticalPatterns) {
+      if (pattern.test(lower)) return 'critical';
+    }
 
-  private extractAstrologicalSigns(message: string): string[] {
-    const signs = [
-      'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
-      'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'
+    // High: significant distress, abuse, or violence
+    const highPatterns = [
+      /\b(domestic|physical|sexual)\s*(abuse|violence)\b/,
+      /\bhitting\s+me\b/,
+      /\bhurts?\s+me\b.*\b(physically|hits|punches|slaps)\b/,
+      /\bafraid\s+(of|for)\s+(my|our)\s+(life|safety)\b/,
+      /\bthreatened\s+(to\s+)?(kill|hurt)\b/,
+      /\b(being|getting)\s+(beaten|abused|attacked)\b/,
+      /\bnot\s+safe\b/,
+      /\bno\s+way\s+out\b/,
+      /\bhopeless\b.*\bcan'?t\s+(go|keep)\s+on\b/,
     ];
-    
-    const lowerMessage = message.toLowerCase();
-    return signs.filter(sign => lowerMessage.includes(sign));
-  }
 
-  private extractSpiritualTerms(message: string): string[] {
-    const spiritualTerms = [
-      'chakra', 'karma', 'dharma', 'mantra', 'yantra', 'tantra',
-      'mudra', 'puja', 'havan', 'daan', 'vrrat', 'upvash',
-      'rahu', 'ketu', 'shani', 'mangal', 'guru', 'shukra',
-      'sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'
+    for (const pattern of highPatterns) {
+      if (pattern.test(lower)) return 'high';
+    }
+
+    // Medium: emotional distress
+    const mediumPatterns = [
+      /\b(deeply|extremely|very)\s+(depressed|hopeless|desperate|anxious)\b/,
+      /\bcan'?t\s+(take|handle|bear)\s+(it|this)\s+(any\s*more|anymore)\b/,
+      /\bbreaking\s+(down|apart)\b/,
+      /\bmental\s*health\s*(crisis|emergency)\b/,
+      /\bpanic\s+attack\b/,
+      /\b(feeling|feel)\s+(worthless|empty|numb)\b/,
     ];
-    
-    const lowerMessage = message.toLowerCase();
-    return spiritualTerms.filter(term => lowerMessage.includes(term));
+
+    for (const pattern of mediumPatterns) {
+      if (pattern.test(lower)) return 'medium';
+    }
+
+    return 'none';
   }
 
-  private async generatePersonalizedResponse(
+  private buildCrisisResponse(userName: string): AcharyaResponse {
+    return {
+      message: `${userName}, I hear you, and I want you to know that you matter deeply. Your life has value and meaning, and there are people who want to help you right now.\n\n**Please reach out to one of these resources immediately:**\n\n` +
+        `**988 Suicide & Crisis Lifeline**: Call or text **988** (available 24/7)\n` +
+        `**Crisis Text Line**: Text **HOME** to **741741**\n` +
+        `**National Domestic Violence Hotline**: **1-800-799-7233**\n` +
+        `**Emergency Services**: Call **911** if you are in immediate danger\n\n` +
+        `These trained professionals are available 24/7 and can provide the immediate support you need. You don't have to face this alone.\n\n` +
+        `I am here to support your journey, but right now the most important step is connecting with a live counsellor who can help. Please reach out. 🙏`,
+      intent: 'crisis_response',
+      confidence: 1.0,
+      suggestions: ['I need someone to talk to', 'Tell me more about these resources', 'I want to continue our conversation'],
+    };
+  }
+
+  private addSafetyInfoIfNeeded(response: AcharyaResponse, crisisLevel: string, userName: string): AcharyaResponse {
+    if (crisisLevel === 'none') return response;
+
+    if (crisisLevel === 'high') {
+      const safetyPrefix = `${userName}, I sense you may be going through something very difficult. Before we continue, please know that help is available:\n\n` +
+        `**988 Suicide & Crisis Lifeline**: Call or text **988**\n` +
+        `**Crisis Text Line**: Text **HOME** to **741741**\n` +
+        `**National Domestic Violence Hotline**: **1-800-799-7233**\n\n---\n\n`;
+      return { ...response, message: safetyPrefix + response.message };
+    }
+
+    if (crisisLevel === 'medium') {
+      const safetyAppend = `\n\n---\n\n*I notice you may be going through a difficult time. If you ever need immediate support, please don't hesitate to reach out to the **988 Suicide & Crisis Lifeline** (call or text 988) — they're available 24/7 and ready to help. You're not alone. 🙏*`;
+      return { ...response, message: response.message + safetyAppend };
+    }
+
+    return response;
+  }
+
+  // ─── Intent Classification ────────────────────────────────────────
+
+  private classifyIntent(message: string): string {
+    const lower = message.toLowerCase();
+
+    if (lower.includes('compatibility') || lower.includes('match') || lower.includes('partner') || lower.includes('relationship'))
+      return 'compatibility_query';
+    if (lower.includes('palmistry') || lower.includes('palm') || lower.includes('hand'))
+      return 'palmistry_query';
+    if (lower.includes('astrology') || lower.includes('horoscope') || lower.includes('chart') || lower.includes('kundli'))
+      return 'astrology_query';
+    if (lower.includes('numerology') || lower.includes('number') || lower.includes('life path'))
+      return 'numerology_query';
+    if (lower.includes('mbti') || lower.includes('personality type'))
+      return 'mbti_query';
+    if (lower.includes('values') || lower.includes('priorities'))
+      return 'values_query';
+    if (lower.includes('handwriting') || lower.includes('graphology'))
+      return 'handwriting_query';
+    if (lower.includes('assessment') || lower.includes('psychological'))
+      return 'assessment_query';
+    if (lower.includes('remedy') || lower.includes('improve') || lower.includes('fix') || lower.includes('solution'))
+      return 'remedy_request';
+    if (lower.includes('mantra') || lower.includes('prayer') || lower.includes('chant'))
+      return 'mantra_request';
+    if (lower.includes('pair code') || lower.includes('invite'))
+      return 'pair_code_query';
+    if (lower.includes('namaste') || lower.includes('hello') || lower.includes('hi ') || lower === 'hi')
+      return 'greeting';
+    if (lower.includes('thank'))
+      return 'gratitude';
+    if (lower.includes('help') || lower.includes('what can you'))
+      return 'help_request';
+
+    return 'general_query';
+  }
+
+  private getSuggestions(intent: string, userData: UserDataContext): string[] {
+    const hasPartners = userData.compatibilityPartners.length > 0;
+    const hasAnalyses = Object.keys(userData.analysisResults).length > 0;
+
+    switch (intent) {
+      case 'compatibility_query':
+        return hasPartners
+          ? ['Show my compatibility strengths', 'How to improve our relationship?', 'Explain our challenges']
+          : ['How do I invite someone for compatibility?', 'What analyses improve compatibility?'];
+      case 'palmistry_query':
+        return ['What does my palm say about love?', 'Career insights from my palm', 'Suggest palmistry remedies'];
+      case 'astrology_query':
+        return ['Best time for relationships?', 'My planetary influences on love', 'Remedies for doshas'];
+      case 'numerology_query':
+        return ['My life path meaning', 'Lucky numbers for relationships', 'Name compatibility'];
+      case 'assessment_query':
+        return ['Explain my personality traits', 'How do I communicate best?', 'My attachment style'];
+      case 'remedy_request':
+        return ['Mantras for peace', 'Gemstone recommendations', 'Daily spiritual practices'];
+      default:
+        return hasAnalyses
+          ? ['Explain my analysis results', 'Check my compatibility', 'Suggest improvements', 'What should I do next?']
+          : ['Start my analysis journey', 'What analyses are available?', 'How does HeartConnect work?'];
+    }
+  }
+
+  private getContextualBlessing(userData: UserDataContext): string {
+    const blessings = [
+      'May divine light guide your path',
+      'May your heart find the harmony it seeks',
+      'May the universe align in your favour',
+      'May wisdom and love illuminate your journey',
+    ];
+    return blessings[Math.floor(Math.random() * blessings.length)] + ' 🙏';
+  }
+
+  // ─── Template Fallback ────────────────────────────────────────────
+
+  private generateTemplateResponse(
+    message: string,
     intent: string,
-    entities: any,
-    context: UserContext
-  ): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
+    userContext: UserContext,
+    userData: UserDataContext
+  ): AcharyaResponse {
+    const userName = userContext.userName || userData.profile?.display_name || 'dear soul';
+    const analyses = userData.analysisResults;
+    const partners = userData.compatibilityPartners;
+    const assessments = userData.assessmentResults;
 
     switch (intent) {
       case 'greeting':
-        return this.generatePersonalizedGreetingResponse(context);
-
+        return this.templateGreeting(userName, userData);
+      case 'compatibility_query':
+        return this.templateCompatibility(userName, partners, analyses);
+      case 'assessment_query':
+        return this.templateAssessment(userName, assessments);
       case 'palmistry_query':
-        return await this.generatePersonalizedPalmistryResponse(entities, context);
-
+        return this.templateAnalysis(userName, 'palmistry', analyses.palmistry);
       case 'astrology_query':
-        return await this.generatePersonalizedAstrologyResponse(entities, context);
-
+        return this.templateAnalysis(userName, 'astrology', analyses.astrology);
       case 'numerology_query':
-        return await this.generatePersonalizedNumerologyResponse(entities, context);
-
+        return this.templateAnalysis(userName, 'numerology', analyses.numerology);
+      case 'mbti_query':
+        return this.templateAnalysis(userName, 'mbti', analyses.mbti);
+      case 'values_query':
+        return this.templateAnalysis(userName, 'values', analyses.values);
       case 'handwriting_query':
-        return await this.generatePersonalizedHandwritingResponse(entities, context);
-
-      case 'matchmaking_query':
-        return await this.generatePersonalizedMatchmakingResponse(entities, context);
-
-      case 'pair_code_query':
-        return await this.generatePersonalizedPairCodeResponse(entities, context);
-
-      case 'remedy_request':
-        return await this.generatePersonalizedRemedyResponse(entities, context);
-
-      case 'mantra_request':
-        return await this.generatePersonalizedMantraResponse(entities, context);
-
+        return this.templateAnalysis(userName, 'handwriting', analyses.handwriting);
       case 'help_request':
-        return this.generatePersonalizedHelpResponse(context);
-
+        return this.templateHelp(userName, userData);
       case 'gratitude':
-        return this.generateGratitudeResponse(context);
-
+        return {
+          message: `🙏 Your gratitude warms my heart, ${userName}. Serving as your guide on this journey of self-discovery is my privilege. Is there anything else I can help you with today?`,
+          intent: 'gratitude',
+          confidence: 1.0,
+          blessings: 'May all beings be happy and healthy 🙏',
+        };
+      case 'remedy_request':
+        return this.templateRemedy(userName, userData);
       default:
-        return this.generatePersonalizedGeneralResponse(entities, context);
+        return this.templateGeneral(userName, userData);
     }
   }
 
-  private generatePersonalizedGreetingResponse(context: UserContext): AcharyaResponse {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
+  private templateGreeting(userName: string, userData: UserDataContext): AcharyaResponse {
+    const completedCount = Object.keys(userData.analysisResults).length;
+    const partnerCount = userData.compatibilityPartners.length;
 
-    let personalizedGreeting = `🙏 Namaste ${userName}! I am Acharya Ravikishan Sharma, your personal spiritual guide.`;
+    let msg = `🙏 Namaste ${userName}! I am Acharya Ravikishan Sharma, your personal spiritual guide on HeartConnect.`;
 
-    if (profile) {
-      if (profile.palmistry_completed) {
-        personalizedGreeting += ` I've reviewed your palmistry analysis and I can see interesting patterns in your life path.`;
-      }
-      if (profile.astrology_completed) {
-        personalizedGreeting += ` Your astrological chart reveals unique cosmic influences.`;
-      }
-      if (profile.numerology_completed) {
-        personalizedGreeting += ` The numbers in your life carry special significance.`;
-      }
+    if (completedCount > 0) {
+      msg += ` I've been studying your ${completedCount} completed analysis${completedCount > 1 ? 'es' : ''} and there are some fascinating insights I'd like to share with you.`;
+    }
+    if (partnerCount > 0) {
+      msg += ` I also see you have ${partnerCount} compatibility connection${partnerCount > 1 ? 's' : ''} — I can discuss any of those results with you.`;
+    }
+    if (completedCount === 0) {
+      msg += ` I'd love to guide you on your journey of self-discovery. Start with some analyses to unlock personalised insights.`;
     }
 
-    personalizedGreeting += ` I sense there's something important you'd like to discuss. What's on your heart today?`;
-
-    const suggestions = [];
-    if (profile?.palmistry_completed) {
-      suggestions.push("What does my palm reveal about my future?");
-    } else {
-      suggestions.push("Explain my palmistry analysis");
-    }
-
-    if (profile?.astrology_completed) {
-      suggestions.push("Interpret my astrological influences");
-    } else {
-      suggestions.push("Help me understand astrology");
-    }
-
-    suggestions.push("Check my compatibility with someone", "Suggest personalized remedies");
+    msg += `\n\nWhat would you like to explore today?`;
 
     return {
-      message: personalizedGreeting,
+      message: msg,
       intent: 'greeting',
       confidence: 1.0,
-      suggestions,
-      blessings: `May the divine light guide your path, ${userName} 🌟`,
-      followUp: "I've been studying your spiritual profile. What aspect would you like to explore?"
+      suggestions: this.getSuggestions('greeting', userData),
+      blessings: `May divine light guide your path, ${userName} 🌟`,
     };
   }
 
-  private async generatePersonalizedPalmistryResponse(entities: any, context: UserContext): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
-
-    if (profile?.palmistry_analysis) {
+  private templateCompatibility(userName: string, partners: any[], analyses: Record<string, any>): AcharyaResponse {
+    if (partners.length === 0) {
       return {
-        message: `${userName}, I've carefully studied your palm lines and can see fascinating insights about your personality and destiny. Your life line suggests ${this.interpretLifeLine(profile.palmistry_analysis)}. Your heart line reveals ${this.interpretHeartLine(profile.palmistry_analysis)}.
-
-Based on what I see, there are some specific questions I'd like to ask you: Are you currently facing any relationship challenges? Have you noticed any patterns in your career that align with what your palms suggest? I'm sensing there might be timing that's significant for you right now.`,
-        intent: 'palmistry_query',
-        confidence: 0.9,
-        suggestions: [
-          "What does my life line predict?",
-          "Tell me about my love life from palmistry",
-          "What career path suits my palm reading?",
-          "Suggest remedies based on my palm"
-        ],
-        actions: [
-          { type: 'view_analysis', label: 'View Full Palmistry Analysis', data: profile.palmistry_analysis }
-        ],
-        blessings: "Your hands hold the map of your destiny 🤲"
-      };
-    } else {
-      return {
-        message: `${userName}, I'd love to read your palm, but I notice you haven't completed your palmistry analysis yet. Once you capture your palm images, I can provide detailed insights about your personality, career prospects, relationships, and life path.
-
-The lines on your palms are like a sacred script written by the cosmos - they reveal your strengths, challenges, and divine purpose.`,
-        intent: 'palmistry_query',
+        message: `${userName}, I'd love to discuss your compatibility insights, but you haven't connected with any partners yet. To check compatibility:\n\n1. Go to your **Pair Code Center** tab to generate a code\n2. Share it with anyone you'd like to compare with\n3. They'll join HeartConnect and enter your code\n4. Once both of you complete analyses, I can calculate your compatibility!\n\nThe more analyses you both complete (psychological, MBTI, values, astrology), the more accurate the compatibility score will be.`,
+        intent: 'compatibility_query',
         confidence: 0.8,
-        suggestions: [
-          "How do I start palmistry analysis?",
-          "What will palmistry tell me?",
-          "Guide me to palm capture",
-          "Explain palmistry benefits"
-        ],
-        actions: [
-          { type: 'view_analysis', label: 'Start Palmistry Analysis', data: { redirect: '/spiritual/palmistry' } }
-        ],
-        followUp: "Shall I guide you to complete your palm reading first?"
+        suggestions: ['How do pair codes work?', 'What analyses improve results?', 'Guide me to Pair Code Center'],
       };
     }
+
+    let msg = `${userName}, here's what I can see about your compatibility connections:\n\n`;
+    for (const p of partners) {
+      const name = p.partnerName || 'Your partner';
+      if (p.compatibilityScore !== null) {
+        msg += `**${name}**: ${p.compatibilityScore}% overall compatibility`;
+        if (p.details?.strengths?.length) {
+          msg += `\n  Strengths: ${p.details.strengths.slice(0, 2).join('; ')}`;
+        }
+        if (p.details?.challenges?.length) {
+          msg += `\n  Areas to navigate: ${p.details.challenges.slice(0, 2).join('; ')}`;
+        }
+        msg += '\n\n';
+      } else {
+        msg += `**${name}**: Compatibility not yet calculated. Both of you should complete at least one assessment, then visit the compatibility page to calculate results.\n\n`;
+      }
+    }
+
+    msg += `Ask me about any specific partnership and I'll give you deeper insights and practical advice.`;
+
+    return {
+      message: msg,
+      intent: 'compatibility_query',
+      confidence: 0.9,
+      suggestions: ['How to strengthen our bond?', 'Explain our challenges', 'Remedies for compatibility'],
+    };
   }
 
-  private async generatePersonalizedAstrologyResponse(entities: any, context: UserContext): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
-
-    if (profile?.astrology_analysis) {
+  private templateAssessment(userName: string, assessments: any[]): AcharyaResponse {
+    if (assessments.length === 0) {
       return {
-        message: `${userName}, your astrological chart is quite revealing! Based on your birth details, I can see that ${this.interpretAstrologyChart(profile.astrology_analysis)}.
-
-I'm particularly noticing some interesting planetary combinations in your chart. Let me ask you something specific - have you been feeling drawn to make any major life changes lately? There's something about timing that's coming through strongly in your chart. Are you at a crossroads in any area of your life right now?`,
-        intent: 'astrology_query',
-        confidence: 0.9,
-        suggestions: [
-          "What do my planets say about love?",
-          "When is my favorable time for marriage?",
-          "Career guidance from my horoscope",
-          "Remedies for planetary doshas"
-        ],
-        remedies: this.generateAstrologyRemedies(profile.astrology_analysis),
-        blessings: "The stars have aligned to guide your path ⭐"
+        message: `${userName}, your psychological assessment is one of the most valuable tools on HeartConnect. It evaluates 22 dimensions of your personality including:\n\n- Communication patterns\n- Attachment style\n- Emotional intelligence\n- Conflict resolution approach\n- Big Five personality traits\n\nI strongly recommend completing it — it takes about 15-20 minutes and will significantly improve both your self-understanding and compatibility accuracy.\n\nWould you like me to guide you to start?`,
+        intent: 'assessment_query',
+        confidence: 0.8,
+        suggestions: ['Start my assessment', 'What does it measure?', 'How does it help compatibility?'],
+        actions: [{ type: 'view_analysis', label: 'Start Assessment', data: { redirect: '/assessment' } }],
       };
-    } else {
-      return {
-        message: `${userName}, to provide accurate astrological guidance, I need your birth details - date, time, and place. Vedic astrology can reveal your personality traits, favorable periods, doshas, and remedies for a harmonious life.
+    }
 
-Your birth chart is like a cosmic fingerprint that shows your karmic patterns and life purpose.`,
-        intent: 'astrology_query',
+    let msg = `${userName}, here are your psychological assessment insights:\n\n`;
+    for (const score of assessments.slice(0, 6)) {
+      const pct = Math.round(score.normalized_score * 100);
+      msg += `**${score.domain_name}**: ${pct}%${score.interpretation ? ` — ${score.interpretation}` : ''}\n`;
+    }
+
+    if (assessments.length > 6) {
+      msg += `\n...and ${assessments.length - 6} more dimensions. `;
+    }
+
+    msg += `\nThese results form the foundation of your compatibility analysis. Would you like me to explain what any of these mean for your relationships?`;
+
+    return {
+      message: msg,
+      intent: 'assessment_query',
+      confidence: 0.9,
+      suggestions: ['Explain my attachment style', 'How does this affect my relationships?', 'What should I work on?'],
+    };
+  }
+
+  private templateAnalysis(userName: string, type: string, result: any): AcharyaResponse {
+    const typeLabels: Record<string, string> = {
+      palmistry: 'Palmistry',
+      astrology: 'Vedic Astrology',
+      numerology: 'Numerology',
+      handwriting: 'Handwriting',
+      mbti: 'MBTI Personality',
+      values: 'Values',
+    };
+
+    const label = typeLabels[type] || type;
+
+    if (!result) {
+      return {
+        message: `${userName}, your ${label} analysis hasn't been completed yet. This analysis will give you valuable insights about ${
+          type === 'palmistry' ? 'your personality, life path, and relationship patterns from the sacred lines of your palms' :
+          type === 'astrology' ? 'your cosmic influences, personality traits, and auspicious timing from your birth chart' :
+          type === 'numerology' ? 'the hidden meanings in your birth date and name numbers that shape your destiny' :
+          type === 'mbti' ? 'your personality type and how you interact with others in relationships' :
+          type === 'values' ? 'your core priorities and how they align with potential partners' :
+          type === 'handwriting' ? 'your subconscious personality traits and communication style' :
+          'yourself and your relationships'
+        }.\n\nWould you like me to guide you to complete this analysis?`,
+        intent: `${type}_query`,
         confidence: 0.7,
-        suggestions: [
-          "How do I provide birth details?",
-          "What will astrology analysis show?",
-          "Guide me to astrology section",
-          "Explain Vedic astrology benefits"
+        suggestions: [`Start ${label} analysis`, 'What will it tell me?', 'Which analysis should I do first?'],
+        actions: [
+          { type: 'view_analysis', label: `Start ${label} Analysis`, data: { redirect: type === 'mbti' || type === 'values' ? '/enhanced-assessment' : '/spiritual-data' } },
         ],
-        followUp: "Would you like to complete your astrological profile first?"
       };
     }
+
+    // Build response from actual data
+    let msg = `${userName}, your ${label} analysis reveals some fascinating insights:\n\n`;
+
+    if (result.overall_summary) msg += `${result.overall_summary}\n\n`;
+    if (result.personality_summary) msg += `${result.personality_summary}\n\n`;
+    if (result.personality_traits?.length) msg += `**Key traits**: ${result.personality_traits.join(', ')}\n`;
+    if (result.strengths?.length) msg += `**Strengths**: ${result.strengths.join(', ')}\n`;
+    if (result.relationship_style) msg += `**Relationship style**: ${result.relationship_style}\n`;
+    if (result.relationship_tendencies) msg += `**Relationship tendencies**: ${result.relationship_tendencies}\n`;
+    if (result.communication_style) msg += `**Communication**: ${result.communication_style}\n`;
+    if (result.type) msg += `**Your type**: ${result.type}\n`;
+    if (result.life_path_meaning) msg += `\n${result.life_path_meaning}\n`;
+    if (result.numbers) {
+      msg += `\n**Life Path**: ${result.numbers.lifePathNumber}, **Expression**: ${result.numbers.expressionNumber}, **Soul Urge**: ${result.numbers.soulUrgeNumber}\n`;
+    }
+
+    msg += `\nWould you like me to go deeper into any specific aspect?`;
+
+    return {
+      message: msg,
+      intent: `${type}_query`,
+      confidence: 0.9,
+      suggestions: [`How does this affect my relationships?`, `Suggest ${label} remedies`, 'Compare with my partner'],
+      blessings: `Your ${label.toLowerCase()} insights illuminate your path 🌟`,
+    };
   }
 
-  private async generatePersonalizedRemedyResponse(entities: any, context: UserContext): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
+  private templateHelp(userName: string, userData: UserDataContext): AcharyaResponse {
+    const completed = Object.keys(userData.analysisResults);
+    const partnerCount = userData.compatibilityPartners.length;
 
-    let remedies = [];
-    let personalizedMessage = `${userName}, based on your spiritual profile, I can suggest specific remedies for your well-being:`;
+    return {
+      message: `🙏 ${userName}, I'm here to help you on your journey of self-discovery and relationship growth. Here's what I can do:\n\n**Understand Yourself:**\n- Explain your psychological assessment results\n- Interpret your MBTI personality type\n- Discuss your values and priorities\n- Decode your Vedic astrology chart\n- Read your palmistry, numerology, and handwriting\n\n**Improve Relationships:**\n- Discuss compatibility with your partners (${partnerCount} connected)\n- Suggest remedies for relationship challenges\n- Provide mantras and spiritual practices\n- Give actionable advice for specific situations\n\n**Your Progress:** ${completed.length > 0 ? `You've completed ${completed.join(', ')} analyses.` : 'No analyses completed yet — start to unlock personalised guidance.'}\n\nJust ask me anything — I know your actual analysis data and can give you personalised advice.`,
+      intent: 'help_request',
+      confidence: 1.0,
+      suggestions: completed.length > 0
+        ? ['Explain my results', 'Compatibility advice', 'Suggest remedies', 'What should I do next?']
+        : ['Start my first analysis', 'How does HeartConnect work?', 'What analyses are available?'],
+    };
+  }
 
-    if (profile?.palmistry_analysis) {
-      remedies.push({
-        type: 'mantra',
-        description: 'Palmistry-based mantra for strengthening weak lines',
-        instructions: 'Chant "Om Gam Ganapataye Namaha" 108 times daily'
-      });
+  private templateRemedy(userName: string, userData: UserDataContext): AcharyaResponse {
+    const analyses = userData.analysisResults;
+    let msg = `${userName}, let me suggest some personalised remedies based on your profile:\n\n`;
+
+    if (analyses.astrology) {
+      msg += `**Based on your astrology chart:**\n- Chant the Gayatri Mantra at sunrise for clarity and wisdom\n- Wearing a gemstone aligned with your ruling planet can strengthen positive influences\n\n`;
     }
 
-    if (profile?.astrology_analysis) {
-      remedies.push({
-        type: 'gemstone',
-        description: 'Gemstone recommendation based on your birth chart',
-        instructions: 'Wear a blue sapphire on Saturday in silver ring'
-      });
+    if (analyses.numerology?.numbers?.lifePathNumber) {
+      const lp = analyses.numerology.numbers.lifePathNumber;
+      msg += `**Based on your Life Path Number (${lp}):**\n- Meditate on the energy of number ${lp} daily\n- Focus on the lessons this number brings: ${lp <= 3 ? 'creativity and self-expression' : lp <= 6 ? 'responsibility and nurturing' : 'spiritual growth and wisdom'}\n\n`;
     }
 
-    if (remedies.length === 0) {
-      personalizedMessage = `${userName}, I'd love to suggest personalized remedies, but I need to understand your spiritual profile better. Once you complete your analyses, I can provide specific mantras, gemstones, and rituals tailored to your cosmic blueprint.`;
+    if (userData.compatibilityPartners.some((p: any) => p.compatibilityScore !== null && p.compatibilityScore < 60)) {
+      msg += `**For relationship harmony:**\n- Practice the "Mirror Exercise" — reflect on what your partner's behaviour teaches you about yourself\n- Set aside 15 minutes daily for undistracted conversation\n- Express appreciation before discussing concerns\n\n`;
+    }
+
+    if (Object.keys(analyses).length === 0) {
+      msg = `${userName}, I'd love to suggest personalised remedies, but I need to understand your profile better. Complete your analyses first and I can provide specific mantras, gemstones, and practices tailored to your unique cosmic blueprint.\n\nAs a general practice, I recommend:\n- Morning meditation (even 5 minutes)\n- Gratitude journaling\n- The mantra "Om Shanti" for inner peace`;
     }
 
     return {
-      message: personalizedMessage,
+      message: msg,
       intent: 'remedy_request',
       confidence: 0.8,
-      remedies: remedies.length > 0 ? remedies : undefined,
-      suggestions: [
-        "Mantras for peace and prosperity",
-        "Gemstones for my birth chart",
-        "Rituals for removing obstacles",
-        "Daily spiritual practices"
-      ],
-      blessings: "May these remedies bring divine blessings to your life 🙏"
-    };
-  }
-
-  private generatePersonalizedGeneralResponse(entities: any, context: UserContext): AcharyaResponse {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
-
-    let completionCount = 0;
-    let analyses = [];
-
-    if (profile?.palmistry_completed) { completionCount++; analyses.push('palmistry'); }
-    if (profile?.astrology_completed) { completionCount++; analyses.push('astrology'); }
-    if (profile?.numerology_completed) { completionCount++; analyses.push('numerology'); }
-
-    let message = `🙏 ${userName}, I understand you're seeking spiritual guidance. `;
-
-    if (completionCount > 0) {
-      message += `I've been studying your ${analyses.join(' and ')} analysis, and I can see you're on a meaningful spiritual journey. `;
-
-      // Add personalized insight based on multiple analyses
-      const insight = this.getPersonalizedInsight(context);
-      if (insight) {
-        message += `${insight}\n\n`;
-      }
-
-      // Add specific questions based on their profile
-      const specificQuestions = this.askSpecificQuestionsBasedOnProfile(context);
-      if (specificQuestions.length > 0) {
-        const randomQuestion = specificQuestions[Math.floor(Math.random() * specificQuestions.length)];
-        message += `${randomQuestion}\n\n`;
-      }
-    } else {
-      message += `I'd love to provide personalized guidance, but I haven't seen your spiritual analyses yet. `;
-    }
-
-    message += `As your Acharya, I'm here to help you understand your divine purpose and navigate life's challenges with ancient wisdom.
-
-I can sense there's something specific that brought you to seek guidance today, ${userName}. Don't worry about finding the perfect words - just speak from your heart. What situation or decision is making you feel uncertain right now? Is it perhaps related to a relationship, a career choice, or a deeper spiritual calling you're feeling?`;
-
-    return {
-      message,
-      intent: 'general_spiritual_query',
-      confidence: 0.8,
-      suggestions: completionCount > 0 ? [
-        "Explain my spiritual strengths",
-        "Guide me in current life decisions",
-        "What should I focus on now?",
-        "Suggest daily spiritual practices"
-      ] : [
-        "Help me start my spiritual analysis",
-        "What analyses should I complete?",
-        "Guide me to spiritual insights",
-        "Explain HeartConnect's spiritual tools"
-      ],
-      blessings: `Divine grace surrounds you, ${userName} 🌟`,
-      followUp: "I'm sensing you didn't come here by accident today. What's the real question your soul is asking?"
-    };
-  }
-
-  // Enhanced helper methods for human-like interpretation and specific questioning
-  private interpretLifeLine(palmistryData: any): string {
-    // This would analyze actual palmistry data - enhanced to ask specific questions
-    return "strong vitality and a long, fulfilling life ahead. But I'm curious - have you been feeling unusually tired lately, or perhaps more energetic than usual? Your life line suggests some significant energy shifts";
-  }
-
-  private askSpecificQuestionsBasedOnProfile(context: UserContext): string[] {
-    const questions = [];
-    const profile = context.spiritualProfile;
-
-    if (profile?.palmistry_completed) {
-      questions.push("I notice something interesting in your palm pattern - have you experienced any major relationship changes in the past 6 months?");
-      questions.push("Your career line suggests you might be at a decision point - are you considering any job changes or new ventures?");
-    }
-
-    if (profile?.astrology_completed) {
-      questions.push("Based on your planetary positions, I sense you might be going through an internal transformation - can you feel this shift happening?");
-      questions.push("Your chart shows strong intuitive abilities - have you been having any unusual dreams or gut feelings lately?");
-    }
-
-    if (profile?.numerology_completed) {
-      questions.push("Your life path number suggests you're approaching a significant cycle - have you been feeling called to make any major life changes?");
-      questions.push("The numbers indicate you might be meeting someone important soon - have you had any meaningful encounters recently?");
-    }
-
-    return questions;
-  }
-
-  private getPersonalizedInsight(context: UserContext): string {
-    const profile = context.spiritualProfile;
-    const insights = [];
-
-    if (profile?.palmistry_completed && profile?.astrology_completed) {
-      insights.push("What's fascinating is how your palm lines align perfectly with your planetary positions - this is quite rare and suggests you're exactly where you need to be spiritually.");
-    }
-
-    if (profile?.numerology_completed && profile?.palmistry_completed) {
-      insights.push("The synchronicity between your numbers and palm patterns tells me you're being guided by something greater - have you been feeling this divine presence?");
-    }
-
-    return insights.length > 0 ? insights[Math.floor(Math.random() * insights.length)] : "";
-  }
-
-  private interpretHeartLine(palmistryData: any): string {
-    // This would analyze actual palmistry data
-    return "deep emotional capacity and the potential for lasting relationships";
-  }
-
-  private interpretAstrologyChart(astrologyData: any): string {
-    // This would analyze actual astrology data
-    return "Jupiter is well-placed in your chart, bringing wisdom and good fortune";
-  }
-
-  private generateAstrologyRemedies(astrologyData: any): Remedy[] {
-    // This would generate remedies based on actual chart analysis
-    return [
-      {
-        type: 'mantra',
-        description: 'Remedy for planetary alignment',
-        instructions: 'Chant Gayatri Mantra at sunrise',
-        duration: '40 days'
-      }
-    ];
-  }
-
-  // Additional personalized response methods
-  private async generatePersonalizedNumerologyResponse(entities: any, context: UserContext): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
-
-    if (profile?.numerology_analysis) {
-      return {
-        message: `${userName}, your numbers reveal profound insights! Your life path number suggests ${this.interpretNumerology(profile.numerology_analysis)}. This explains many aspects of your personality and life journey.
-
-The vibrations of your name and birth date create a unique energy pattern that influences your relationships, career, and spiritual growth.`,
-        intent: 'numerology_query',
-        confidence: 0.9,
-        suggestions: [
-          "What does my life path number mean?",
-          "Best career based on my numbers?",
-          "Lucky numbers for relationships?",
-          "Numerology remedies for success"
-        ],
-        blessings: "May the power of sacred numbers guide your path 🔢"
-      };
-    } else {
-      return {
-        message: `${userName}, numerology can reveal the hidden patterns in your life through the power of numbers. Your birth date and name carry specific vibrations that influence your destiny.
-
-You know, even before seeing your full numerology chart, I'm curious about something - do you often find yourself drawn to certain numbers? Have you noticed any number patterns appearing frequently in your life lately? These could be the universe trying to communicate with you.`,
-        intent: 'numerology_query',
-        confidence: 0.7,
-        suggestions: [
-          "How do I start numerology analysis?",
-          "What will numerology reveal?",
-          "Guide me to numerology section",
-          "Explain number meanings"
-        ],
-        followUp: "Would you like to explore your personal numbers?"
-      };
-    }
-  }
-
-  private async generatePersonalizedHandwritingResponse(entities: any, context: UserContext): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
-
-    if (profile?.handwriting_analysis) {
-      return {
-        message: `${userName}, your handwriting is like a window to your soul! The way you form letters reveals ${this.interpretHandwriting(profile.handwriting_analysis)}.
-
-Your signature patterns and writing style show personality traits that can help in career choices and relationship compatibility.`,
-        intent: 'handwriting_query',
-        confidence: 0.9,
-        suggestions: [
-          "What does my handwriting reveal?",
-          "Personality traits from my writing?",
-          "Career guidance from handwriting?",
-          "Improve my signature"
-        ],
-        blessings: "Your written words carry the energy of your spirit ✍️"
-      };
-    } else {
-      return {
-        message: `${userName}, handwriting analysis is a fascinating science that reveals personality traits, emotional patterns, and even health indicators through the way you write.
-
-Your pen strokes, letter formations, and signature can tell me about your confidence, creativity, attention to detail, and relationship patterns.`,
-        intent: 'handwriting_query',
-        confidence: 0.7,
-        suggestions: [
-          "How do I submit handwriting sample?",
-          "What will handwriting analysis show?",
-          "Guide me to handwriting section",
-          "Benefits of graphology"
-        ],
-        followUp: "Shall I guide you to complete your handwriting analysis?"
-      };
-    }
-  }
-
-  private async generatePersonalizedMatchmakingResponse(entities: any, context: UserContext): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
-
-    return {
-      message: `${userName}, finding a compatible life partner is one of life's most important decisions. Based on ${profile ? 'your spiritual profile' : 'Vedic principles'}, I can guide you toward harmonious relationships.
-
-${profile ? 'Your completed analyses show specific compatibility patterns that can help in finding the right match.' : 'Once you complete your spiritual analyses, I can provide much more personalized matchmaking guidance.'}
-
-You know, the fact that you're asking about relationships tells me something significant. Are you perhaps at a point where you're questioning whether someone special is meant to be in your life? Or maybe you're wondering if the timing is right for commitment? The universe often sends us subtle signs about love - have you been noticing any lately?`,
-      intent: 'matchmaking_query',
-      confidence: 0.8,
-      suggestions: [
-        "Check compatibility with someone",
-        "Best time for marriage in my chart?",
-        "What partner qualities suit me?",
-        "Guide me to find my pair code match"
-      ],
-      actions: [
-        { type: 'check_compatibility', label: 'Check Partner Compatibility', data: {} }
-      ],
-      blessings: "May you find a soul connection blessed by the divine 💕"
-    };
-  }
-
-  private async generatePersonalizedPairCodeResponse(entities: any, context: UserContext): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
-
-    return {
-      message: `${userName}, our anonymous pair code system is designed to help you connect with potential matches while maintaining privacy. You can share your unique pair code with someone you're interested in, and if they're also on HeartConnect, you can check compatibility anonymously.
-
-What I find interesting is that you're asking about this particular feature. Are you perhaps thinking of someone specific whose compatibility you'd like to check? Sometimes when we ask about anonymous matching, it's because our heart is already curious about someone. Trust your intuition - it's often wiser than we realize.`,
-      intent: 'pair_code_query',
-      confidence: 0.9,
-      suggestions: [
-        "How do I get my pair code?",
-        "Check compatibility with a pair code",
-        "Share my pair code safely",
-        "Understand pair code results"
-      ],
-      actions: [
-        { type: 'check_compatibility', label: 'Enter Pair Code', data: { type: 'pair_code' } }
-      ],
-      followUp: "Do you have someone's pair code to check compatibility with?"
-    };
-  }
-
-  private async generatePersonalizedMantraResponse(entities: any, context: UserContext): Promise<AcharyaResponse> {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
-
-    let mantraMessage = `${userName}, mantras are powerful vibrations that can transform your life energy. `;
-
-    if (profile) {
-      if (profile.astrology_analysis) {
-        mantraMessage += `Based on your astrological chart, I can see specific planetary influences that would benefit from targeted mantras. `;
-      }
-      if (profile.numerology_analysis) {
-        mantraMessage += `Your life path number also suggests certain sound vibrations will resonate strongly with your energy. `;
-      }
-    }
-
-    mantraMessage += `Tell me, ${userName} - what specific area of your life feels like it needs divine intervention right now? Is it peace of mind, abundance, relationships, or perhaps protection from negative energies?`;
-
-    return {
-      message: mantraMessage,
-      intent: 'mantra_request',
-      confidence: 0.8,
-      suggestions: [
-        "Mantra for peace and calmness",
-        "Mantra for attracting love",
-        "Mantra for career success",
-        "Mantra for spiritual growth"
-      ],
+      suggestions: ['Mantras for relationships', 'Daily spiritual practices', 'Specific gemstone advice'],
+      blessings: 'May these practices bring harmony to your life 🙏',
       remedies: [
-        {
-          type: 'mantra',
-          description: 'Universal peace mantra',
-          instructions: 'Om Shanti Shanti Shanti - Chant 21 times morning and evening',
-          duration: '21 days'
-        }
+        { type: 'mantra', description: 'Universal peace mantra', instructions: 'Chant "Om Shanti Shanti Shanti" 21 times, morning and evening', duration: '21 days' },
       ],
-      blessings: "May the divine vibrations uplift your soul ॐ"
     };
   }
 
-  private generatePersonalizedHelpResponse(context: UserContext): AcharyaResponse {
-    const userName = context.userName || 'dear soul';
-    const profile = context.spiritualProfile;
+  private templateGeneral(userName: string, userData: UserDataContext): AcharyaResponse {
+    const completedCount = Object.keys(userData.analysisResults).length;
+    const partnerCount = userData.compatibilityPartners.length;
 
-    let completionStatus = '';
-    if (profile) {
-      const completed = [];
-      if (profile.palmistry_completed) completed.push('palmistry');
-      if (profile.astrology_completed) completed.push('astrology');
-      if (profile.numerology_completed) completed.push('numerology');
+    let msg = `🙏 ${userName}, I sense you're seeking guidance. `;
 
-      if (completed.length > 0) {
-        completionStatus = `\n\n📊 **Your Current Progress:**\n✅ Completed: ${completed.join(', ')}\n`;
+    if (completedCount > 0) {
+      msg += `I've studied your ${completedCount} completed analyses and I can see meaningful patterns in your journey. `;
+      if (partnerCount > 0) {
+        msg += `I also have insight into your ${partnerCount} compatibility connection${partnerCount > 1 ? 's' : ''}. `;
       }
+      msg += `\n\nAs your Acharya, I'm here to help you understand yourself deeply and navigate your relationships wisely. What specific area would you like to explore?`;
+    } else {
+      msg += `To give you truly personalised guidance, I recommend starting with your analyses. Each one reveals a different facet of your personality and helps me serve you better.\n\nWhat aspect of your life would you like guidance on?`;
     }
 
     return {
-      message: `🙏 ${userName}, I am your personal spiritual guide, and I'm here to serve you with ancient Vedic wisdom. Here's how I can help:
-
-📋 **Spiritual Analysis Interpretation:**
-• Explain your palmistry readings in detail
-• Interpret your astrological chart and planetary influences
-• Decode your numerology patterns and life path
-• Analyze your handwriting for personality insights
-
-💑 **Personalized Matchmaking Guidance:**
-• Compatibility analysis based on your spiritual profile
-• Partner selection guidance using Vedic principles
-• Anonymous pair code matching system
-• Auspicious timing for relationships (Muhurat)
-
-🔮 **Customized Spiritual Guidance:**
-• Remedies tailored to your specific chart and palm readings
-• Mantras that resonate with your spiritual vibration
-• Gemstone recommendations based on your birth chart
-• Daily practices for your spiritual growth${completionStatus}
-
-I speak to you not as a machine, but as a compassionate guide who has studied your unique spiritual blueprint. Every response is based on your personal journey.`,
-      intent: 'help_request',
-      confidence: 1.0,
-      suggestions: profile ? [
-        "Explain my spiritual strengths",
-        "What specific remedies do I need?",
-        "Guide me in my current situation",
-        "What should be my next spiritual step?"
-      ] : [
-        "Help me complete my spiritual profile",
-        "What analyses should I start with?",
-        "Guide me through the spiritual sections",
-        "How does personalized guidance work?"
-      ],
-      blessings: `I am blessed to be your guide, ${userName} 🙏`,
-      followUp: "What aspect of your spiritual journey needs my immediate attention?"
-    };
-  }
-
-  // Additional helper methods
-  private interpretNumerology(numerologyData: any): string {
-    return "you are a natural leader with strong intuitive abilities";
-  }
-
-  private interpretHandwriting(handwritingData: any): string {
-    return "a creative and detail-oriented personality with strong emotional intelligence";
-  }
-
-  private generateHelpResponse(context: UserContext): AcharyaResponse {
-    return {
-      message: `🙏 I am here to guide you with ancient Vedic wisdom. I can help you with:
-
-📋 **Spiritual Analysis Interpretation:**
-• Palmistry readings and hand analysis
-• Astrological chart explanations
-• Numerology insights and life path guidance
-• Handwriting analysis for personality traits
-
-💑 **Matchmaking and Compatibility:**
-• Relationship compatibility analysis
-• Partner selection guidance
-• Pair code compatibility checks
-• Timing for relationships (Muhurat)
-
-🔮 **Spiritual Guidance:**
-• Personalized remedies and solutions
-• Mantras and spiritual practices
-• Gemstone recommendations
-• Auspicious timing suggestions
-
-Ask me anything about your spiritual journey, relationships, or seek guidance on life decisions. I'm here to serve with compassion and wisdom.`,
-      intent: 'help_request',
-      confidence: 1.0,
-      suggestions: [
-        "What does my palm say about my future?",
-        "When is a good time to start a relationship?",
-        "Suggest a mantra for peace and happiness",
-        "How compatible am I with my partner?"
-      ],
-      followUp: "What would you like to explore first?"
-    };
-  }
-
-  private generateGratitudeResponse(context: UserContext): AcharyaResponse {
-    const responses = [
-      "🙏 Your gratitude fills my heart with joy. It is my dharma to serve and guide. May you always walk in light and wisdom.",
-      "🕉️ Om Shanti! Serving you is my privilege. Remember, gratitude itself is a powerful spiritual practice.",
-      "🌟 Your thankfulness is a blessing to me. May the divine continue to shower you with grace and guidance."
-    ];
-
-    return {
-      message: responses[Math.floor(Math.random() * responses.length)],
-      intent: 'gratitude',
-      confidence: 1.0,
-      blessings: "सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः (May all beings be happy and healthy) 🙏",
-      followUp: "Is there anything else I can help you with on your spiritual journey?"
-    };
-  }
-
-  private generateGeneralSpiritualResponse(entities: any, context: UserContext): AcharyaResponse {
-    return {
-      message: `🙏 I sense you seek spiritual guidance, dear soul. While I may not have fully understood your specific concern, I am here to help with:
-
-• **Personal Analysis:** Understanding your spiritual profile through ancient sciences
-• **Relationship Guidance:** Finding compatibility and harmony in relationships  
-• **Life Direction:** Using Vedic wisdom to navigate life's challenges
-• **Spiritual Practices:** Mantras, remedies, and rituals for wellbeing
-
-Please feel free to ask more specifically about palmistry, astrology, numerology, compatibility, or any spiritual concern you have.`,
-      intent: 'general_spiritual_query',
+      message: msg,
+      intent: 'general_query',
       confidence: 0.7,
-      suggestions: [
-        "Tell me about my spiritual strengths",
-        "What should I focus on for personal growth?",
-        "Guide me in making an important decision",
-        "Suggest daily spiritual practices"
-      ],
-      followUp: "How can I provide more specific guidance for your spiritual journey?"
+      suggestions: this.getSuggestions('general_query', userData),
+      blessings: `May wisdom guide your steps, ${userName} 🌟`,
     };
   }
 
-  private generateErrorResponse(): AcharyaResponse {
-    return {
-      message: "🙏 I apologize, but I encountered a difficulty in understanding your query. As your spiritual guide, I want to provide you with the most accurate guidance. Could you please rephrase your question or ask about a specific spiritual topic?",
-      intent: 'error',
-      confidence: 0.0,
-      suggestions: [
-        "Ask about palmistry analysis",
-        "Check relationship compatibility", 
-        "Request spiritual remedies",
-        "Get help with astrology"
-      ],
-      followUp: "I'm here to help - please try asking in a different way."
-    };
-  }
+  // ─── Storage ──────────────────────────────────────────────────────
 
-  private async storeConversation(
-    userId: string, 
-    userMessage: string, 
-    botResponse: AcharyaResponse
-  ): Promise<void> {
+  private async storeConversation(userId: string, userMessage: string, botResponse: AcharyaResponse): Promise<void> {
     try {
       await supabase
         .from('acharya_conversations')
@@ -877,14 +923,23 @@ Please feel free to ask more specifically about palmistry, astrology, numerology
           bot_response: JSON.stringify(botResponse),
           intent: botResponse.intent,
           confidence: botResponse.confidence,
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(),
         });
     } catch (error) {
       console.error('Error storing conversation:', error);
     }
   }
 
-  // Public methods for external integration
+  private generateErrorResponse(): AcharyaResponse {
+    return {
+      message: '🙏 I apologize, but I encountered a difficulty in understanding your query. Could you please rephrase your question? I am here to help with anything about your spiritual journey, personality analysis, or relationships.',
+      intent: 'error',
+      confidence: 0.0,
+      suggestions: ['Explain my analysis results', 'Check my compatibility', 'Suggest remedies', 'How can you help?'],
+    };
+  }
+
+  // Public helper for external integration
   async getUserSpiritualProfile(userId: string): Promise<any> {
     try {
       const { data, error } = await supabase
@@ -892,20 +947,14 @@ Please feel free to ask more specifically about palmistry, astrology, numerology
         .select('*')
         .eq('user_id', userId)
         .single();
-
-      if (error) {
-        console.error('Error fetching spiritual profile:', error);
-        return null;
-      }
-
+      if (error) return null;
       return data;
-    } catch (error) {
-      console.error('Error in getUserSpiritualProfile:', error);
+    } catch {
       return null;
     }
   }
 
-  async getConversationHistory(userId: string, limit = 10): Promise<Message[]> {
+  async getConversationHistory(userId: string, limit = 10): Promise<any[]> {
     try {
       const { data, error } = await supabase
         .from('acharya_conversations')
@@ -913,25 +962,23 @@ Please feel free to ask more specifically about palmistry, astrology, numerology
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(limit);
-
-      if (error) {
-        console.error('Error fetching conversation history:', error);
-        return [];
-      }
-
+      if (error) return [];
       return data.map(row => ({
         id: row.id,
         userId: row.user_id,
         message: row.user_message,
-        response: JSON.parse(row.bot_response).message,
+        response: row.bot_response,
         intent: row.intent,
         timestamp: new Date(row.created_at),
-        context: JSON.parse(row.bot_response)
       }));
-    } catch (error) {
-      console.error('Error in getConversationHistory:', error);
+    } catch {
       return [];
     }
+  }
+
+  /** Clear cached data (call when user completes an analysis) */
+  clearCache(userId: string): void {
+    this.userDataCache.delete(userId);
   }
 }
 

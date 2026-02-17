@@ -1,75 +1,53 @@
-# 📚 HeartConnect Project Documentation
+# HeartConnect Documentation
 
-## 🎯 **Project Overview**
-
-HeartConnect is a comprehensive AI-powered relationship analysis and compatibility platform that combines psychological assessments, spiritual insights (Vedic astrology, palmistry, numerology), and predictive analytics to help individuals and couples understand their relationships and find compatible partners.
-
-### **🔗 Quick Navigation**
-
-| Section | Description | Key Documents |
-|---------|-------------|--------------|
-| **[01-Overview](./01-overview/)** | Executive summaries, project status, business requirements | Project Status, Executive Summary, BRD |
-| **[02-Architecture](./02-architecture/)** | Technical architecture, database design, system documentation | **TECHNICAL_USER_JOURNEY_MAPPING** (Master), Database Schema |
-| **[03-Development](./03-development/)** | Development guides, setup instructions, coding standards | Environment Setup, API Integration, Components |
-| **[04-Operations](./04-operations/)** | Deployment, testing, security, maintenance | Production Deployment, Testing Strategy, Security |
-| **[05-Reference](./05-reference/)** | Quick references, troubleshooting, FAQs | Developer Quick Start, API Reference |
+**Live Production**: https://connect.poojabharat.com
 
 ---
 
-## 🚀 **Master Technical Reference**
+## Documentation Index
 
-**📖 [TECHNICAL_USER_JOURNEY_MAPPING.md](./02-architecture/TECHNICAL_USER_JOURNEY_MAPPING.md)**
-> **THE AUTHORITATIVE TECHNICAL DOCUMENT** - Complete user flows, database schema (211+ tables), edge functions, and technical architecture.
+### Requirements/
+| Document | Description |
+|----------|-------------|
+| [PROJECT_OVERVIEW.md](./Requirements/PROJECT_OVERVIEW.md) | Executive summary, business model, strategic roadmap |
+| [PRODUCT_REQUIREMENTS_DOCUMENT.md](./Requirements/PRODUCT_REQUIREMENTS_DOCUMENT.md) | 50 requirements, 169 acceptance criteria |
+| [PRODUCT_VISION_AND_USE_CASES.md](./Requirements/PRODUCT_VISION_AND_USE_CASES.md) | User journeys and product scenarios |
+| [GOVERNANCE_AND_OPERATIONS.md](./Requirements/GOVERNANCE_AND_OPERATIONS.md) | Governance and operational excellence framework |
+| [HEARTCONNECT_TRACEABILITY_MATRIX.csv](./Requirements/HEARTCONNECT_TRACEABILITY_MATRIX.csv) | Requirements-to-features traceability |
 
----
+### Design/
+| Document | Description |
+|----------|-------------|
+| [TECHNICAL_USER_JOURNEY_MAPPING.md](./Design/TECHNICAL_USER_JOURNEY_MAPPING.md) | Master technical reference: architecture, user flows, component mapping |
+| [API_DOCUMENTATION.md](./Design/API_DOCUMENTATION.md) | Edge functions, endpoints, integration patterns |
+| [DEPLOYMENT_GUIDE.md](./Design/DEPLOYMENT_GUIDE.md) | Production deployment and maintenance procedures |
 
-## ⚡ **Quick Start Paths**
+### Database/
+| Document | Description |
+|----------|-------------|
+| [DATABASE_SCHEMA.md](./Database/DATABASE_SCHEMA.md) | Complete schema documentation (59+ tables) |
+| [QUICK_REFERENCE.md](./Database/QUICK_REFERENCE.md) | Quick SQL lookups, common queries, troubleshooting |
+| [Database_backup.sql](./Database/Database_backup.sql) | Production database backup |
 
-### **For Developers**
-1. 📋 [Project Status](./01-overview/PROJECT_STATUS.md) - Current state and priorities
-2. 🛠️ [Environment Setup](./03-development/ENVIRONMENT_SETUP.md) - Local development setup
-3. 🏗️ [Technical Architecture](./02-architecture/TECHNICAL_USER_JOURNEY_MAPPING.md) - Complete technical reference
-4. 🧪 [Testing Strategy](./04-operations/TESTING_STRATEGY.md) - Quality assurance approach
-
-### **For Stakeholders**
-1. 📊 [Executive Summary](./01-overview/EXECUTIVE_SUMMARY.md) - Project overview and progress
-2. 📋 [Business Requirements](./01-overview/BUSINESS_REQUIREMENTS.md) - Product specifications
-3. 🚀 [Production Status](./04-operations/PRODUCTION_READINESS.md) - Deployment readiness
-
-### **For Operations Team**
-1. 🚀 [Deployment Guide](./04-operations/DEPLOYMENT_GUIDE.md) - Production deployment
-2. 🔒 [Security Guide](./04-operations/SECURITY_GUIDE.md) - Security implementation
-3. 🛠️ [Maintenance Guide](./04-operations/MAINTENANCE_GUIDE.md) - Ongoing operations
-
----
-
-## 📊 **Project Statistics**
-
-- **Total Database Tables**: 211+ tables across 24 functional categories
-- **Edge Functions**: 16+ server-side functions
-- **User Journey Types**: Individual, Couples, Professional/Coach
-- **Analysis Types**: Psychological, Spiritual (Astrology, Palmistry, Numerology), Predictive AI
-- **Architecture**: React TypeScript + Supabase + Railway deployment
-
----
-
-## 🔍 **Document Authority Hierarchy**
-
-1. **📖 TECHNICAL_USER_JOURNEY_MAPPING.md** - Master technical reference (ALL technical details)
-2. **📊 Project Status Documents** - Current state and progress tracking
-3. **🏗️ Architecture Documents** - System design and technical decisions
-4. **🛠️ Development Guides** - Implementation and development practices
-5. **⚙️ Operations Guides** - Deployment, testing, and maintenance
+### Testing/
+| Document | Description |
+|----------|-------------|
+| [TESTING_GUIDE.md](./Testing/TESTING_GUIDE.md) | Testing strategy and quality assurance framework |
+| [AUTOMATION_AND_TEST_MANAGEMENT.md](./Testing/AUTOMATION_AND_TEST_MANAGEMENT.md) | CI/CD automation and test management |
+| [MANUAL_TESTING_GUIDE.md](./Testing/MANUAL_TESTING_GUIDE.md) | Manual testing procedures and checklists |
+| [AI_ACHARYA_SYSTEM_ANALYSIS.md](./Testing/AI_ACHARYA_SYSTEM_ANALYSIS.md) | AI Acharya system analysis |
+| [ACHARYA_QUICK_REFERENCE.md](./Testing/ACHARYA_QUICK_REFERENCE.md) | AI Acharya quick reference |
 
 ---
 
-## 📝 **Documentation Standards**
+## Quick Start by Role
 
-- **Single Source of Truth**: TECHNICAL_USER_JOURNEY_MAPPING.md for all technical details
-- **Clear Hierarchy**: 5 main categories with specific purposes
-- **Living Documents**: Regular updates with version tracking
-- **Professional Quality**: Consistent formatting and comprehensive coverage
+**Engineers**: Start with [Technical Architecture](./Design/TECHNICAL_USER_JOURNEY_MAPPING.md), then [Database Schema](./Database/DATABASE_SCHEMA.md) and [API Docs](./Design/API_DOCUMENTATION.md).
+
+**QA/Testing**: Start with [Testing Guide](./Testing/TESTING_GUIDE.md), then [Manual Testing](./Testing/MANUAL_TESTING_GUIDE.md).
+
+**Product/Business**: Start with [Project Overview](./Requirements/PROJECT_OVERVIEW.md), then [PRD](./Requirements/PRODUCT_REQUIREMENTS_DOCUMENT.md).
 
 ---
 
-*Last Updated: September 2025 | Documentation Version: 2.0 | Consolidated Structure*
+*Last updated: February 2026*
