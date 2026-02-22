@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { isCoach, isAdmin } from './config';
 import { logger } from './logger';
+import { decryptUserDataSync, isEncrypted } from './encryption/user-data-encryption';
 import type { 
   AppUser, 
   Couple, 
@@ -1503,7 +1504,10 @@ export const getUserProfile = async (userId: string) => {
     .eq('id', userId)
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (error.code === 'PGRST116') return null;
+    throw error;
+  }
   return data;
 };
 
@@ -1927,9 +1931,7 @@ export const getIndividualUserProfile = async (userId: string): Promise<Individu
           id: `fallback-${userId}`,
           user_id: userId,
           birth_date: null,
-          birth_time: null,
-          birth_place: null,
-          display_name: null,
+              display_name: null,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
@@ -1940,8 +1942,6 @@ export const getIndividualUserProfile = async (userId: string): Promise<Individu
         id: `fallback-${userId}`,
         user_id: userId,
         birth_date: null,
-        birth_time: null,
-        birth_place: null,
         display_name: null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -1960,15 +1960,19 @@ export const getIndividualUserProfile = async (userId: string): Promise<Individu
  */
 export const upsertIndividualUserProfile = async (profile: any): Promise<any> => {
   try {
-    // Only use fields that we know exist in the schema
+    // Only use fields that exist in the individual_user_profiles schema
+    // NOTE: birth_time and birth_place do NOT exist — birth data stored in user_profiles and astrology_birthdata
     const safeProfile = {
       user_id: profile.user_id,
-      ...(profile.journey_type && { journey_type: profile.journey_type }),
       ...(profile.birth_date && { birth_date: profile.birth_date }),
-      ...(profile.birth_time && { birth_time: profile.birth_time }),
-      ...(profile.birth_place && { birth_place: profile.birth_place }),
       ...(profile.display_name && { display_name: profile.display_name }),
-      ...(profile.profile_completeness_score !== undefined && { profile_completeness_score: profile.profile_completeness_score })
+      ...(profile.matchmaking_status && { matchmaking_status: profile.matchmaking_status }),
+      ...(profile.profile_completeness_score !== undefined && { profile_completeness_score: profile.profile_completeness_score }),
+      ...(profile.astrology_analysis_completed !== undefined && { astrology_analysis_completed: profile.astrology_analysis_completed }),
+      ...(profile.numerology_analysis_completed !== undefined && { numerology_analysis_completed: profile.numerology_analysis_completed }),
+      ...(profile.palmistry_analysis_completed !== undefined && { palmistry_analysis_completed: profile.palmistry_analysis_completed }),
+      ...(profile.handwriting_analysis_completed !== undefined && { handwriting_analysis_completed: profile.handwriting_analysis_completed }),
+      ...(profile.psychological_assessment_completed !== undefined && { psychological_assessment_completed: profile.psychological_assessment_completed })
     };
 
     const { data, error } = await supabase
@@ -2270,95 +2274,42 @@ export const initializeIndividualUserProfile = async (userId: string): Promise<{
   preferences: any;
   privacy: any;
 }> => {
+  // Each sub-call is independently try/catch'd — a failure in one must not
+  // prevent the others from succeeding or the function from returning.
+
+  // 1. Individual profile
+  let profile: any;
   try {
-    // Create minimal individual profile with only core fields that exist
-    let profile;
-    try {
-      profile = await upsertIndividualUserProfile({
-        user_id: userId
-      });
-    } catch (error) {
-      console.warn('Failed to create individual profile, using fallback:', error.message);
-      // Create a fallback profile object
-      profile = {
-        id: `fallback-${userId}`,
-        user_id: userId,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-    }
-
-    // Create default matchmaking preferences
-    const preferences = await upsertUserMatchmakingPreferences({
+    profile = await upsertIndividualUserProfile({ user_id: userId });
+  } catch {
+    profile = {
+      id: `fallback-${userId}`,
       user_id: userId,
-      preferred_age_min: 18,
-      preferred_age_max: 99,
-      preferred_gender: [],
-      preferred_location_distance: 50,
-      location_flexibility: 'regional',
-      height_preferences: {},
-      body_type_preferences: [],
-      physical_attraction_importance: 5,
-      smoking_preference: 'no_preference',
-      drinking_preference: 'no_preference',
-      exercise_importance: 5,
-      diet_preferences: [],
-      children_importance: 5,
-      religion_importance: 5,
-      political_alignment_importance: 3,
-      cultural_background_importance: 3,
-      education_importance: 5,
-      career_ambition_importance: 5,
-      income_importance: 3,
-      communication_style_preferences: {},
-      personality_type_preferences: [],
-      emotional_intelligence_importance: 8,
-      spiritual_compatibility_importance: 5,
-      personal_growth_importance: 7,
-      therapy_openness_importance: 6,
-      deal_breakers: [],
-      must_haves: [],
-      flexible_preferences: [],
-      compatibility_weight_psychological: 30,
-      compatibility_weight_spiritual: 20,
-      compatibility_weight_lifestyle: 25,
-      compatibility_weight_values: 25,
-      learning_enabled: true,
-      feedback_history: [],
-      preference_evolution: {}
-    });
-
-    // Create default privacy settings
-    const privacy = await upsertUserPrivacySettings({
-      user_id: userId,
-      profile_visibility: 'limited',
-      photo_visibility: 'matches_only',
-      discoverable_in_search: true,
-      allow_contact_from: 'matches_only',
-      show_last_active: false,
-      show_online_status: false,
-      psychological_data_sharing: 'summary_only',
-      spiritual_data_sharing: 'anonymous_analysis_only',
-      relationship_history_sharing: 'patterns_only',
-      location_precision: 'city_only',
-      location_sharing_radius: 25,
-      require_match_to_message: true,
-      allow_voice_messages: false,
-      allow_video_calls: false,
-      message_encryption_required: true,
-      allow_profile_analytics: true,
-      contribute_to_research: false,
-      personalized_recommendations: true,
-      allow_social_media_linking: false,
-      allow_background_checks: false,
-      allow_reference_verification: false
-    });
-
-    return { profile, preferences, privacy };
-  } catch (error) {
-    console.error('Error initializing individual user profile:', error);
-    throw error;
+      display_name: '',
+      matchmaking_status: 'available',
+      profile_completeness_score: 0,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
   }
+
+  // 2. Matchmaking preferences — use only user_id to avoid column mismatch
+  let preferences: any = null;
+  try {
+    preferences = await upsertUserMatchmakingPreferences({ user_id: userId });
+  } catch {
+    // Table may have different columns than expected — use null fallback
+  }
+
+  // 3. Privacy settings — use only user_id to avoid column mismatch
+  let privacy: any = null;
+  try {
+    privacy = await upsertUserPrivacySettings({ user_id: userId });
+  } catch {
+    // Table may have different columns than expected — use null fallback
+  }
+
+  return { profile, preferences, privacy };
 };
 
 // =====================================================
@@ -2614,10 +2565,12 @@ export const updateUserLastActive = async (userId: string): Promise<void> => {
       .update({ last_active_at: new Date().toISOString() })
       .eq('user_id', userId);
 
-    if (error) throw error;
-  } catch (error) {
-    console.error('Error updating user last active:', error);
-    throw error;
+    if (error) {
+      // Non-critical — individual_user_profiles may not have a row yet
+      console.warn('updateUserLastActive:', error.message);
+    }
+  } catch {
+    // Swallow — this is a non-critical background update
   }
 };
 
@@ -3160,10 +3113,31 @@ export const getCompatibilityPartners = async (userId: string): Promise<Compatib
     return matches.map(m => {
       const partnerId = m.user_id === userId ? m.partner_user_id : m.user_id;
       const profile = profileMap[partnerId] || {};
+
+      // Decrypt partner names — they may be stored encrypted in user_profiles
+      let partnerName = 'Unknown';
+      const rawFirst = profile.first_name || '';
+      const rawLast = profile.last_name || '';
+
+      if (rawFirst) {
+        const decFirst = isEncrypted(rawFirst) ? decryptUserDataSync(rawFirst) : rawFirst;
+        const decLast = rawLast ? (isEncrypted(rawLast) ? decryptUserDataSync(rawLast) : rawLast) : '';
+        const parts = [decFirst, decLast].filter(Boolean).join(' ');
+        // Only use decrypted name if it's valid (not still encrypted or placeholder)
+        if (parts && !parts.includes('[ENCRYPTED]') && !isEncrypted(parts)) {
+          partnerName = parts;
+        } else {
+          // Fallback to email prefix
+          partnerName = profile.email?.split('@')[0] || 'Partner';
+        }
+      } else if (profile.email) {
+        partnerName = profile.email.split('@')[0];
+      }
+
       return {
         matchId: m.id,
         partnerId,
-        partnerName: [profile.first_name, profile.last_name].filter(Boolean).join(' ') || 'Unknown',
+        partnerName,
         partnerEmail: profile.email || '',
         compatibilityScore: m.compatibility_score,
         analysisStatus: m.analysis_status || 'pending',

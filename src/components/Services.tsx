@@ -7,7 +7,7 @@ const Services = () => {
       icon: Target,
       title: 'Free Comprehensive Assessment',
       description: 'Complete 40-question evaluation covering all aspects of relationship health.',
-      features: ['10 relationship domains', 'Instant results', 'Expert analysis', 'Personalized recommendations']
+      features: ['10 relationship domains', 'Instant results', 'Expert analysis', 'Personalised recommendations']
     },
     {
       icon: Heart,
@@ -19,7 +19,7 @@ const Services = () => {
       icon: Users,
       title: 'Expert Coach Guidance',
       description: 'Professional relationship coaches with 10+ years experience review your results.',
-      features: ['Certified professionals', 'Personalized recommendations', 'Ongoing support', 'Proven success methods']
+      features: ['Certified professionals', 'Personalised recommendations', 'Ongoing support', 'Proven success methods']
     },
     {
       icon: BarChart3,
@@ -29,7 +29,7 @@ const Services = () => {
     },
     {
       icon: MessageCircle,
-      title: 'Personalized Coaching Plans',
+      title: 'Personalised Coaching Plans',
       description: 'AI-generated coaching recommendations tailored to your specific relationship needs.',
       features: ['Custom task assignments', 'Progress tracking', 'Partner communication', 'Milestone celebrations']
     },

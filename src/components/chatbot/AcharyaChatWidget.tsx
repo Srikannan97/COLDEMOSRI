@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MessageCircle, X, Send, User, Sparkles, Heart, Star } from 'lucide-react';
 import { acharyaChatbotEngine, AcharyaResponse, UserContext } from '../../lib/chatbot/AcharyaChatbotEngine';
 import { useAuth } from '../../contexts/AuthContext';
+import { getUserDisplayName } from '../../lib/encryption/user-data-encryption';
 
 interface Message {
   id: string;
@@ -41,7 +42,7 @@ const AcharyaChatWidget: React.FC<AcharyaChatWidgetProps> = ({
       const welcomeMessage: Message = {
         id: '1',
         type: 'acharya',
-        content: `🙏 Namaste ${user?.email?.split('@')[0] || 'dear soul'}! I am Acharya Ravikishan Sharma, your personal spiritual guide. I've been carefully studying your spiritual journey and analyzing your unique energy patterns. Based on what I've observed about your path so far, I sense there are important insights waiting to be revealed. What specific aspect of your spiritual journey would you like to explore together today?`,
+        content: `🙏 Namaste ${user ? getUserDisplayName(user) : 'dear soul'}! I am Acharya Ravikishan Sharma, your personal spiritual guide. I've been carefully studying your spiritual journey and analysing your unique energy patterns. Based on what I've observed about your path so far, I sense there are important insights waiting to be revealed. What specific aspect of your spiritual journey would you like to explore together today?`,
         timestamp: new Date(),
         blessings: "May divine light guide your path 🌟"
       };
@@ -80,7 +81,7 @@ const AcharyaChatWidget: React.FC<AcharyaChatWidgetProps> = ({
           userEmail: user.email || '',
           currentPage: window.location.pathname,
           conversationHistory: messages,
-          userName: user.email?.split('@')[0] || 'dear soul'
+          userName: user ? getUserDisplayName(user) : 'dear soul'
         };
 
         const response: AcharyaResponse = await acharyaChatbotEngine.processUserMessage(

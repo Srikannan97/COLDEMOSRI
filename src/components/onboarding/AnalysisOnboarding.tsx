@@ -187,9 +187,9 @@ const AnalysisOnboarding: React.FC<AnalysisOnboardingProps> = ({
             <div className="w-16 h-16 bg-gradient-to-r from-purple-400 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Sparkles className="w-8 h-8 text-white" />
             </div>
-            <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Personalized Insights</h4>
+            <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Personalised Insights</h4>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Get customized relationship advice, communication tips, and compatibility 
+              Get customised relationship advice, communication tips, and compatibility 
               factors specific to your combined analysis results.
             </p>
           </div>

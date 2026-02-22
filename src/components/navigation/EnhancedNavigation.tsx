@@ -102,7 +102,7 @@ const EnhancedNavigation: React.FC<EnhancedNavigationProps> = ({
       children: [
         {
           id: 'pair-codes',
-          label: 'Pair Code Center',
+          label: 'Pair Code Centre',
           path: '/pair-codes',
           icon: QrCode,
           description: 'Generate connection codes'

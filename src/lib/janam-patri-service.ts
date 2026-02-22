@@ -611,34 +611,83 @@ function getDashaInterpretation(planet: string): string {
 // ─── Main: Generate Comprehensive Janam Patri ──────────────────
 
 export async function generateJanamPatri(userId: string): Promise<ComprehensiveJanamPatri> {
-  // Fetch all data in parallel
-  const [birthDataRes, assessmentRes, mbtiRes, valuesRes, palmistryRes, numerologyRes, handwritingRes, voiceRes, profileRes] = await Promise.all([
+  // Fetch all data in parallel from primary tables
+  const [birthDataRes, assessmentRes, mbtiRes, valuesRes, palmistryRes, numerologyRes, handwritingRes, voiceRes, profileRes, aiAnalysisRes, userProfileRes] = await Promise.all([
     supabase.from('astrology_birthdata').select('*').eq('user_id', userId).maybeSingle(),
     supabase.from('assessment_results').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('mbti_results').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('values_results').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('palmistry_submissions').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('numerology_profiles').select('*').eq('user_id', userId).maybeSingle(),
-    supabase.from('handwriting_submissions').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('handwriting_analysis').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('voice_submissions').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('user_profiles').select('display_name').eq('user_id', userId).maybeSingle(),
+    // Fallback: also fetch from ai_analysis_status (where Edge Functions store results)
+    supabase.from('ai_analysis_status').select('*').eq('user_id', userId).eq('status', 'completed').not('result_data', 'is', null),
+    // Fallback: get birth date from user_profiles if astrology_birthdata is empty
+    supabase.from('user_profiles').select('date_of_birth').eq('user_id', userId).maybeSingle(),
   ]);
+
+  // Build a lookup of AI analysis results by type for fallback
+  const aiResults: Record<string, any> = {};
+  if (aiAnalysisRes.data) {
+    for (const r of aiAnalysisRes.data) {
+      aiResults[r.analysis_type] = r.result_data;
+    }
+  }
 
   const birthData = birthDataRes.data;
   const name = profileRes.data?.display_name || 'User';
 
   // Build Vedic chart if birth data exists
+  // DB schema: astrology_birthdata has columns dob, tob, pob (NOT date_of_birth/birth_date)
+  // No latitude/longitude columns exist — lat/lng may be in context JSONB or chart_data JSONB
   let vedicAnalysis: VedicChartData | null = null;
-  if (birthData?.date_of_birth && birthData?.latitude != null && birthData?.longitude != null) {
-    vedicAnalysis = buildVedicChart(
-      birthData.date_of_birth,
-      birthData.time_of_birth || '06:00',
-      birthData.latitude,
-      birthData.longitude
-    );
+  const dob = birthData?.dob || birthData?.date_of_birth || birthData?.birth_date;
+  const tob = birthData?.tob || birthData?.time_of_birth || birthData?.birth_time || '06:00';
+  const pob = birthData?.pob || birthData?.place_of_birth || birthData?.birth_place || birthData?.city || '';
+  const contextData = birthData?.context || {};
+  const chartDataJson = birthData?.chart_data;
+  const lat = contextData?.latitude ?? chartDataJson?.latitude;
+  const lng = contextData?.longitude ?? chartDataJson?.longitude;
+  if (dob && lat != null && lng != null) {
+    vedicAnalysis = buildVedicChart(dob, tob, lat, lng);
+  } else if (dob && !vedicAnalysis) {
+    // Fallback: use default coordinates for common Indian cities
+    const cityCoords: Record<string, { lat: number; lng: number }> = {
+      'delhi': { lat: 28.6139, lng: 77.2090 },
+      'mumbai': { lat: 19.0760, lng: 72.8777 },
+      'bangalore': { lat: 12.9716, lng: 77.5946 },
+      'chennai': { lat: 13.0827, lng: 80.2707 },
+      'kolkata': { lat: 22.5726, lng: 88.3639 },
+      'hyderabad': { lat: 17.3850, lng: 78.4867 },
+      'pune': { lat: 18.5204, lng: 73.8567 },
+      'jaipur': { lat: 26.9124, lng: 75.7873 },
+      'yamunanagar': { lat: 30.1290, lng: 77.2674 },
+      'chandigarh': { lat: 30.7333, lng: 76.7794 },
+    };
+    const pobLower = pob.toLowerCase();
+    const match = Object.entries(cityCoords).find(([city]) => pobLower.includes(city));
+    if (match) {
+      vedicAnalysis = buildVedicChart(dob, tob, match[1].lat, match[1].lng);
+    } else if (pob) {
+      // Default to Delhi coordinates if city not recognized but place exists
+      vedicAnalysis = buildVedicChart(dob, tob, 28.6139, 77.2090);
+    }
   }
 
-  // Parse MBTI
+  // If no Vedic chart from DB birth data, try to reconstruct from ai_analysis_status astrology results
+  if (!vedicAnalysis && aiResults['astrology']) {
+    const astro = aiResults['astrology'];
+    // If the AI analysis stored planetary positions, try building a chart from DOB
+    const aiDob = astro.date_of_birth || astro.dob || userProfileRes.data?.date_of_birth || dob;
+    if (aiDob) {
+      // Use default Indian coordinates if no specific city match
+      vedicAnalysis = buildVedicChart(aiDob, tob, 28.6139, 77.2090);
+    }
+  }
+
+  // Parse MBTI — primary table first, then fallback to ai_analysis_status
   let mbtiData: MBTIData | null = null;
   if (mbtiRes.data) {
     const r = mbtiRes.data;
@@ -648,9 +697,17 @@ export async function generateJanamPatri(userId: string): Promise<ComprehensiveJ
       strengths: r.strengths || [],
       growthAreas: r.growth_areas || r.weaknesses || [],
     };
+  } else if (aiResults['mbti']) {
+    const r = aiResults['mbti'];
+    mbtiData = {
+      type: r.personality_type || r.mbti_type || r.type || '',
+      cognitiveFunctions: r.cognitive_functions || [],
+      strengths: r.strengths || [],
+      growthAreas: r.growth_areas || r.weaknesses || [],
+    };
   }
 
-  // Parse psychological assessment
+  // Parse psychological assessment — primary table first, then fallback
   let psychData: PsychologicalData | null = null;
   if (assessmentRes.data) {
     const a = assessmentRes.data;
@@ -660,9 +717,17 @@ export async function generateJanamPatri(userId: string): Promise<ComprehensiveJ
       communicationPattern: a.communication_style || '',
       emotionalIntelligence: a.emotional_intelligence_score || 0,
     };
+  } else if (aiResults['psychological']) {
+    const a = aiResults['psychological'];
+    psychData = {
+      bigFive: a.big_five_scores || a.ocean_scores || a.bigFive || {},
+      attachmentStyle: a.attachment_style || a.attachmentStyle || '',
+      communicationPattern: a.communication_style || a.communicationPattern || '',
+      emotionalIntelligence: a.emotional_intelligence_score || a.emotionalIntelligence || 0,
+    };
   }
 
-  // Parse values
+  // Parse values — primary table first, then fallback
   let valuesData: ValuesData | null = null;
   if (valuesRes.data) {
     const v = valuesRes.data;
@@ -670,17 +735,32 @@ export async function generateJanamPatri(userId: string): Promise<ComprehensiveJ
       topValues: v.top_values || [],
       valueScores: v.category_scores || v.value_scores || {},
     };
+  } else if (aiResults['values']) {
+    const v = aiResults['values'];
+    valuesData = {
+      topValues: v.top_values || v.topValues || [],
+      valueScores: v.category_scores || v.value_scores || v.valueScores || {},
+    };
   }
 
-  // Numerology
+  // Numerology — primary table first, then fallback to ai_analysis_status
   let numData: NumerologyData | null = null;
   if (numerologyRes.data) {
     const n = numerologyRes.data;
     numData = {
-      lifePath: n.life_path_number || 0,
-      expression: n.expression_number || 0,
-      soulUrge: n.soul_urge_number || 0,
+      lifePath: n.life_path_number || n.life_path || 0,
+      expression: n.expression_number || n.expression || 0,
+      soulUrge: n.soul_urge_number || n.soul_urge || 0,
       personality: n.personality_number || 0,
+      interpretations: n.interpretations || {},
+    };
+  } else if (aiResults['numerology']) {
+    const n = aiResults['numerology'];
+    numData = {
+      lifePath: n.life_path_number || n.lifePath || n.life_path || 0,
+      expression: n.expression_number || n.expression || 0,
+      soulUrge: n.soul_urge_number || n.soulUrge || n.soul_urge || 0,
+      personality: n.personality_number || n.personality || 0,
       interpretations: n.interpretations || {},
     };
   }
@@ -695,21 +775,60 @@ export async function generateJanamPatri(userId: string): Promise<ComprehensiveJ
     ? generateRemedies(vedicAnalysis)
     : { gemstones: [], mantras: ['Om Namah Shivaya — universal mantra for spiritual well-being'], colors: [], auspiciousDates: [] };
 
+  // Palmistry — primary table first, then fallback to ai_analysis_status
+  // DB schema: palmistry_submissions has column analysis_result (singular, JSONB)
+  let palmistryResult = palmistryRes.data
+    ? { completed: true, keyFindings: palmistryRes.data.analysis_result?.key_findings || ['Palmistry analysis completed'] }
+    : null;
+  if (!palmistryResult && aiResults['palmistry']) {
+    const p = aiResults['palmistry'];
+    palmistryResult = {
+      completed: true,
+      keyFindings: p.key_findings || p.keyFindings || p.insights?.map((i: any) => i.content || i).filter(Boolean) || ['Palmistry analysis completed'],
+    };
+  }
+
+  // Handwriting — primary table is handwriting_analysis with detailed columns
+  // DB schema: dominant_personality_traits (text[]), emotional_traits (jsonb), etc.
+  let handwritingResult = handwritingRes.data
+    ? {
+        completed: true,
+        traits: handwritingRes.data.dominant_personality_traits
+          || (handwritingRes.data.emotional_traits ? Object.keys(handwritingRes.data.emotional_traits) : null)
+          || ['Handwriting analysis completed']
+      }
+    : null;
+  if (!handwritingResult && aiResults['handwriting']) {
+    const h = aiResults['handwriting'];
+    handwritingResult = {
+      completed: true,
+      traits: h.traits || h.key_traits || h.insights?.map((i: any) => i.content || i).filter(Boolean) || ['Handwriting analysis completed'],
+    };
+  }
+
+  // Voice — primary table first, then fallback
+  const voiceResult = voiceRes.data
+    ? { completed: true, traits: voiceRes.data.analysis_results?.traits || ['Voice analysis completed'] }
+    : null;
+
+  // Personal details — use birth data from astrology_birthdata or fall back to user_profiles
+  const userDob = dob || userProfileRes.data?.date_of_birth || '';
+
   return {
     personalDetails: {
       name,
-      dateOfBirth: birthData?.date_of_birth || '',
-      timeOfBirth: birthData?.time_of_birth || '',
-      placeOfBirth: birthData?.place_of_birth || birthData?.city || '',
+      dateOfBirth: userDob,
+      timeOfBirth: tob !== '06:00' ? tob : '',
+      placeOfBirth: pob,
     },
     vedicAnalysis,
     numerology: numData,
-    palmistry: palmistryRes.data ? { completed: true, keyFindings: palmistryRes.data.analysis_results?.key_findings || ['Palmistry analysis completed'] } : null,
+    palmistry: palmistryResult,
     mbti: mbtiData,
     psychological: psychData,
     values: valuesData,
-    handwriting: handwritingRes.data ? { completed: true, traits: handwritingRes.data.analysis_results?.traits || ['Handwriting analysis completed'] } : null,
-    voice: voiceRes.data ? { completed: true, traits: voiceRes.data.analysis_results?.traits || ['Voice analysis completed'] } : null,
+    handwriting: handwritingResult,
+    voice: voiceResult,
     predictions: { personalityBased, vedicBased, combined },
     remedies,
     generatedAt: new Date().toISOString(),

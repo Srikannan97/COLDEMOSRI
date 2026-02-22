@@ -86,10 +86,10 @@ const PersonalizationSettings: React.FC<PersonalizationSettingsProps> = ({ onClo
     <div className="max-w-4xl mx-auto p-6">
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          Personalization Settings
+          Personalisation Settings
         </h2>
         <p className="text-gray-600 dark:text-gray-400">
-          Customize your HeartConnect experience based on your preferences
+          Customise your HeartConnect experience based on your preferences
         </p>
       </div>
 

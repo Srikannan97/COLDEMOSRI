@@ -715,10 +715,10 @@ ${contextSummary}`;
   private templateCompatibility(userName: string, partners: any[], analyses: Record<string, any>): AcharyaResponse {
     if (partners.length === 0) {
       return {
-        message: `${userName}, I'd love to discuss your compatibility insights, but you haven't connected with any partners yet. To check compatibility:\n\n1. Go to your **Pair Code Center** tab to generate a code\n2. Share it with anyone you'd like to compare with\n3. They'll join HeartConnect and enter your code\n4. Once both of you complete analyses, I can calculate your compatibility!\n\nThe more analyses you both complete (psychological, MBTI, values, astrology), the more accurate the compatibility score will be.`,
+        message: `${userName}, I'd love to discuss your compatibility insights, but you haven't connected with any partners yet. To check compatibility:\n\n1. Go to your **Pair Code Centre** tab to generate a code\n2. Share it with anyone you'd like to compare with\n3. They'll join HeartConnect and enter your code\n4. Once both of you complete analyses, I can calculate your compatibility!\n\nThe more analyses you both complete (psychological, MBTI, values, astrology), the more accurate the compatibility score will be.`,
         intent: 'compatibility_query',
         confidence: 0.8,
-        suggestions: ['How do pair codes work?', 'What analyses improve results?', 'Guide me to Pair Code Center'],
+        suggestions: ['How do pair codes work?', 'What analyses improve results?', 'Guide me to Pair Code Centre'],
       };
     }
 

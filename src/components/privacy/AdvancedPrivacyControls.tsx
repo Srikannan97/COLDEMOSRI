@@ -178,8 +178,8 @@ const AdvancedPrivacyControls: React.FC = () => {
       {
         id: 'personalization',
         category: 'data_usage',
-        name: 'Experience Personalization',
-        description: 'Customize interface and recommendations based on your preferences',
+        name: 'Experience Personalisation',
+        description: 'Customise interface and recommendations based on your preferences',
         icon: <Settings className="w-5 h-5" />,
         enabled: true,
         required: false,

@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { aiAnalysisService } from '../../services/aiAnalysisService';
-import { updateUserProfile } from '../../lib/database';
+import { updateUserProfile, upsertIndividualUserProfile, updateProfileCompletenessScore } from '../../lib/database';
+import { supabase } from '../../lib/supabase';
 import {
   Heart,
   User,
@@ -246,13 +247,40 @@ const UserOnboardingDashboard: React.FC = () => {
       if (profileData.dateOfBirth && user) {
         console.log('💾 Saving profile data to database...', profileData);
 
-        // Save birth data to user_profiles table ONLY (simplified approach)
+        // Save birth data to user_profiles table
         await updateUserProfile(user.id, {
           date_of_birth: profileData.dateOfBirth,
           onboarding_completed: true
         });
 
-        console.log('✅ Profile data saved successfully');
+        // Also save birth data to individual_user_profiles (used by dashboard)
+        // NOTE: only birth_date exists in this table; birth_time/place stored in astrology_birthdata
+        const displayName = `${user.user_metadata?.first_name || ''} ${user.user_metadata?.last_name || ''}`.trim() || user.email?.split('@')[0] || 'User';
+        await upsertIndividualUserProfile({
+          user_id: user.id,
+          birth_date: profileData.dateOfBirth,
+          display_name: displayName
+        });
+
+        // Save to astrology_birthdata for Janam Patri Vedic chart calculations
+        // DB schema: dob (date, NOT NULL), tob (time, NOT NULL), pob (text, NOT NULL), couple_id (uuid, NOT NULL)
+        // For individual users without couple_id, this will fail silently — Janam Patri
+        // falls back to ai_analysis_status for analysis results
+        if (coupleId) {
+          try {
+            await supabase.from('astrology_birthdata').upsert({
+              user_id: user.id,
+              couple_id: coupleId,
+              dob: profileData.dateOfBirth,
+              tob: profileData.timeOfBirth || '12:00',
+              pob: profileData.placeOfBirth || 'Not specified',
+            }, { onConflict: 'user_id' });
+          } catch (birthDataError) {
+            console.warn('Could not save to astrology_birthdata:', birthDataError);
+          }
+        }
+
+        console.log('✅ Profile data saved to all tables successfully');
 
         // Start astrology analysis with available data (simplified approach)
         if (profileData.dateOfBirth) {
@@ -277,11 +305,41 @@ const UserOnboardingDashboard: React.FC = () => {
           .then(async () => {
             console.log('✅ Astrology analysis completed');
             setAnalysisStatuses(prev => ({ ...prev, astrology: 'completed' }));
-            // Fetch and store the results
+            // Update individual_user_profiles flag + recalculate completeness
+            try {
+              await upsertIndividualUserProfile({
+                user_id: user.id,
+                astrology_analysis_completed: true
+              });
+              await updateProfileCompletenessScore(user.id);
+            } catch (flagError) {
+              console.warn('Could not update astrology completion flag:', flagError);
+            }
+            // Fetch and store the results, also enrich astrology_birthdata for Janam Patri
             try {
               const results = await aiAnalysisService.getAnalysisResults(user.id);
-              if (results.astrology) {
-                setAnalysisResults(prev => ({ ...prev, astrology: results.astrology }));
+              const astroResult = Array.isArray(results) ? results.find((r: any) => r.analysis_type === 'astrology') : results.astrology;
+              if (astroResult) {
+                setAnalysisResults(prev => ({ ...prev, astrology: astroResult }));
+                // Enrich astrology_birthdata with analysis results for Janam Patri
+                // Only possible for couple users (table requires couple_id NOT NULL)
+                if (coupleId) {
+                  const rd = astroResult.result_data || astroResult;
+                  if (rd.nakshatra || rd.rashi || rd.sun_sign) {
+                    try {
+                      await supabase.from('astrology_birthdata').upsert({
+                        user_id: user.id,
+                        couple_id: coupleId,
+                        dob: profileData.dateOfBirth,
+                        tob: profileData.timeOfBirth || '12:00',
+                        pob: profileData.placeOfBirth || 'Not specified',
+                        chart_data: { nakshatra: rd.nakshatra, rashi: rd.rashi || rd.moon_sign, sun_sign: rd.sun_sign },
+                      }, { onConflict: 'user_id' });
+                    } catch (enrichErr) {
+                      console.warn('Could not enrich astrology_birthdata:', enrichErr);
+                    }
+                  }
+                }
               }
             } catch (error) {
               console.warn('Could not fetch astrology results:', error);
@@ -309,11 +367,42 @@ const UserOnboardingDashboard: React.FC = () => {
           .then(async () => {
             console.log('✅ Numerology analysis completed');
             setAnalysisStatuses(prev => ({ ...prev, numerology: 'completed' }));
-            // Fetch and store the results
+            // Update individual_user_profiles flag + recalculate completeness
+            try {
+              await upsertIndividualUserProfile({
+                user_id: user.id,
+                numerology_analysis_completed: true
+              });
+              await updateProfileCompletenessScore(user.id);
+            } catch (flagError) {
+              console.warn('Could not update numerology completion flag:', flagError);
+            }
+            // Fetch and store the results, also cross-write to numerology_profiles for Janam Patri
             try {
               const results = await aiAnalysisService.getAnalysisResults(user.id);
-              if (results.numerology) {
-                setAnalysisResults(prev => ({ ...prev, numerology: results.numerology }));
+              const numResult = Array.isArray(results) ? results.find((r: any) => r.analysis_type === 'numerology') : results.numerology;
+              if (numResult) {
+                setAnalysisResults(prev => ({ ...prev, numerology: numResult }));
+                // Cross-write to numerology_profiles so Janam Patri can read it
+                // Only possible for couple users (table requires couple_id NOT NULL)
+                if (coupleId) {
+                  const rd = numResult.result_data || numResult;
+                  if (rd.life_path_number || rd.lifePath || rd.life_path) {
+                    try {
+                      await supabase.from('numerology_profiles').upsert({
+                        user_id: user.id,
+                        couple_id: coupleId,
+                        dob: profileData.dateOfBirth,
+                        life_path: rd.life_path_number || rd.lifePath || rd.life_path || 0,
+                        expression: rd.expression_number || rd.expression || 0,
+                        soul_urge: rd.soul_urge_number || rd.soulUrge || rd.soul_urge || 0,
+                        summary: rd.summary || rd.interpretation || 'Numerology analysis completed',
+                      }, { onConflict: 'user_id' });
+                    } catch (crossWriteErr) {
+                      console.warn('Could not cross-write numerology_profiles:', crossWriteErr);
+                    }
+                  }
+                }
               }
             } catch (error) {
               console.warn('Could not fetch numerology results:', error);

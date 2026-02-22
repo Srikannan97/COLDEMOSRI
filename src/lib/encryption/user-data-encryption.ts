@@ -224,7 +224,9 @@ export function getUserDisplayName(user: any, userProfile?: any): string {
     firstName = decryptUserDataSync(userProfile.display_name);
   }
 
-  if (firstName && firstName.trim() && firstName !== user.user_metadata?.first_name) {
+  // Return decrypted name only if it's valid (not still encrypted or a placeholder)
+  if (firstName && firstName.trim() && !isEncrypted(firstName) &&
+      !firstName.includes('[ENCRYPTED]') && !firstName.includes('[encrypted]')) {
     return firstName;
   }
 

@@ -240,38 +240,45 @@ const IndividualUserDashboard: React.FC = () => {
         // Non-critical
       }
 
-      // Check for incomplete onboarding flow
-      const hasIncompleteFlow = checkIncompleteOnboardingFlow();
-      if (hasIncompleteFlow) {
-        setShowIncompleteOnboarding(true);
-        logger.info('dashboard', 'Detected incomplete onboarding flow', {
-          userId: user.id,
-          profileCompleteness: profile?.profile_completeness_score,
-          hasConsents: !!(sessionStorage.getItem('consentsCompleted')),
-          hasSpiritual: !!(spiritualData && (spiritualData.has_astrology || spiritualData.has_palmistry))
-        });
+      // Check for incomplete onboarding flow (non-critical)
+      try {
+        const hasIncompleteFlow = checkIncompleteOnboardingFlow();
+        if (hasIncompleteFlow) {
+          setShowIncompleteOnboarding(true);
+          logger.info('dashboard', 'Detected incomplete onboarding flow', {
+            userId: user.id,
+            profileCompleteness: profile?.profile_completeness_score,
+            hasConsents: !!(sessionStorage.getItem('consentsCompleted')),
+            hasSpiritual: !!(spiritualData && (spiritualData.has_astrology || spiritualData.has_palmistry))
+          });
+        }
+      } catch {
+        // Non-critical — onboarding check failure should not break dashboard
       }
 
-      // Update last active timestamp
+      // Update last active timestamp (non-critical)
       try {
         await database.updateUserLastActive(user.id);
-      } catch (error) {
-        logger.warn('dashboard', 'Failed to update last active timestamp', { error });
+      } catch {
         // Non-critical, continue with dashboard loading
       }
-      
-      logger.trackFlowStep('dashboard_load', 'data_load_complete');
-      logger.endUserFlow('dashboard_load', 'success', {
-        profileCompleteness: profileData?.profile_completeness_score,
-        hasAnalysisStatus: statuses.length > 0
-      });
-      
-      logger.analyticsEvent('dashboard_loaded', {
-        userId: user.id,
-        profileCompleteness: profileData?.profile_completeness_score,
-        matchmakingStatus: profileData?.matchmaking_status,
-        isReturningUser: statuses.length > 0
-      });
+
+      try {
+        logger.trackFlowStep('dashboard_load', 'data_load_complete');
+        logger.endUserFlow('dashboard_load', 'success', {
+          profileCompleteness: profileData?.profile_completeness_score,
+          hasAnalysisStatus: statuses.length > 0
+        });
+
+        logger.analyticsEvent('dashboard_loaded', {
+          userId: user.id,
+          profileCompleteness: profileData?.profile_completeness_score,
+          matchmakingStatus: profileData?.matchmaking_status,
+          isReturningUser: statuses.length > 0
+        });
+      } catch {
+        // Logger failure should never break dashboard
+      }
 
     } catch (error: any) {
       logger.error('dashboard', 'Error loading dashboard data', { 
@@ -419,7 +426,7 @@ const IndividualUserDashboard: React.FC = () => {
               )}
             </div>
             <h4 className="font-semibold text-gray-900 dark:text-white mb-1">
-              {profile?.display_name || user?.profile?.first_name || 'Complete Profile'}
+              {getUserDisplayName() || 'Complete Profile'}
             </h4>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
               {profile?.location_city && profile?.location_state 
@@ -512,7 +519,7 @@ const IndividualUserDashboard: React.FC = () => {
             <QrCode className="w-8 h-8 text-purple-600 group-hover:scale-110 transition-transform" />
             <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-purple-600 transition-colors" />
           </div>
-          <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Pair Code Center</h4>
+          <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Pair Code Centre</h4>
           <p className="text-sm text-gray-600 dark:text-gray-400">Generate codes to connect with matches</p>
         </button>
 
@@ -973,7 +980,7 @@ const IndividualUserDashboard: React.FC = () => {
 
       {/* Recommendations */}
       <div className="bg-gradient-to-r from-teal-50 to-blue-50 dark:from-teal-900/20 dark:to-blue-900/20 rounded-2xl p-6 border border-teal-200 dark:border-teal-800">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Personalized Recommendations</h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Personalised Recommendations</h3>
         <div className="space-y-3">
           {profile && profile.profile_completeness_score < 80 && (
             <div className="flex items-start gap-3 p-3 bg-white dark:bg-gray-800 rounded-lg">
@@ -1088,10 +1095,10 @@ const IndividualUserDashboard: React.FC = () => {
     { id: 'personal-analysis', label: 'Personal Analysis', icon: Star, description: 'Your comprehensive analysis results' },
     { id: 'future-insights', label: 'Future Insights', icon: Crystal, description: 'AI-powered personal predictions' },
     { id: 'janam-patri', label: 'Janam Patri', icon: Star, description: 'Complete birth chart & life report' },
-    { id: 'pair-code-management', label: 'Pair Code Center', icon: QrCode, description: 'Generate and manage connection codes' },
+    { id: 'pair-code-management', label: 'Pair Code Centre', icon: QrCode, description: 'Generate and manage connection codes' },
     { id: 'partners-hub', label: 'My Partners', icon: Users, description: 'Manage all your partner connections and compatibility results' },
     { id: 'compatibility-gallery', label: 'Compatibility Gallery', icon: Gallery, description: 'Browse anonymous compatibility results' },
-    { id: 'personalization', label: 'Personalization', icon: Settings, description: 'Customize your experience and preferences' },
+    { id: 'personalization', label: 'Personalisation', icon: Settings, description: 'Customise your experience and preferences' },
   ];
 
   return (
@@ -1168,7 +1175,7 @@ const IndividualUserDashboard: React.FC = () => {
               <div className="flex items-center gap-2 text-sm">
                 <User className="h-4 w-4 text-gray-500" />
                 <span className="text-gray-600 dark:text-gray-400">
-                  {profile?.display_name || getUserDisplayName()}
+                  {getUserDisplayName()}
                 </span>
                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(profile?.matchmaking_status)}`}>
                   {profile?.matchmaking_status || 'Not Set'}
@@ -1269,7 +1276,7 @@ const IndividualUserDashboard: React.FC = () => {
                       Welcome to Your Analysis Journey!
                     </h3>
                     <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-2xl mx-auto">
-                      Start your personalized analysis journey with our AI-powered insights. 
+                      Start your personalised analysis journey with our AI-powered insights. 
                       Each analysis runs in the background, so you can continue with other activities while we process your results.
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">

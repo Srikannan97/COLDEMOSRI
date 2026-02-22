@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { safeDecrypt } from '../../lib/encryption/user-data-encryption';
 import {
   BarChart3,
   Star,
@@ -286,7 +287,7 @@ const ReturningUserDashboard: React.FC<ReturningUserDashboardProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-              Welcome back, {profile?.display_name || 'User'}!
+              Welcome back, {safeDecrypt(profile?.display_name || '') || 'User'}!
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
               {analysisProgress?.completed_analyses === analysisProgress?.total_analyses
