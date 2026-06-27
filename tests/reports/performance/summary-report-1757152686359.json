@@ -1,0 +1,155 @@
+{
+  "reportType": "summary",
+  "generatedAt": 1757152686359,
+  "period": "24h",
+  "metrics": {
+    "summary": {
+      "totalRequests": 15000,
+      "averageResponseTime": 450,
+      "errorRate": 2.1,
+      "uptime": 99.8,
+      "activeUsers": 1250
+    },
+    "charts": {
+      "responseTime": [
+        {
+          "timestamp": 1757152681359,
+          "value": 237.27713849546495
+        },
+        {
+          "timestamp": 1757152682359,
+          "value": 686.8288922111626
+        },
+        {
+          "timestamp": 1757152683359,
+          "value": 634.8391873341261
+        },
+        {
+          "timestamp": 1757152684359,
+          "value": 333.6400491835511
+        },
+        {
+          "timestamp": 1757152685359,
+          "value": 309.17503929695215
+        }
+      ],
+      "throughput": [
+        {
+          "timestamp": 1757152681359,
+          "value": 667.1079682823835
+        },
+        {
+          "timestamp": 1757152682359,
+          "value": 1319.822410843064
+        },
+        {
+          "timestamp": 1757152683359,
+          "value": 1028.1226021088555
+        },
+        {
+          "timestamp": 1757152684359,
+          "value": 1055.561156566971
+        },
+        {
+          "timestamp": 1757152685359,
+          "value": 1141.8026939727624
+        }
+      ],
+      "errorRate": [
+        {
+          "timestamp": 1757152681359,
+          "value": 0.16703150327562533
+        },
+        {
+          "timestamp": 1757152682359,
+          "value": 2.100580436191073
+        },
+        {
+          "timestamp": 1757152683359,
+          "value": 7.360277836791953
+        },
+        {
+          "timestamp": 1757152684359,
+          "value": 4.2609070462287235
+        },
+        {
+          "timestamp": 1757152685359,
+          "value": 9.9208595440932
+        }
+      ],
+      "memoryUsage": [
+        {
+          "timestamp": 1757152681359,
+          "value": 103.45681541410728
+        },
+        {
+          "timestamp": 1757152682359,
+          "value": 174.76206623390206
+        },
+        {
+          "timestamp": 1757152683359,
+          "value": 115.36521690531536
+        },
+        {
+          "timestamp": 1757152684359,
+          "value": 95.41442926637207
+        },
+        {
+          "timestamp": 1757152685359,
+          "value": 105.50072468224316
+        }
+      ]
+    },
+    "alerts": [
+      {
+        "type": "warning",
+        "message": "Response time spike detected",
+        "timestamp": 1757152626359
+      },
+      {
+        "type": "info",
+        "message": "System performance is stable",
+        "timestamp": 1757152656359
+      }
+    ],
+    "systemHealth": {
+      "overall": "good",
+      "components": {
+        "database": "good",
+        "api": "warning",
+        "cache": "good",
+        "storage": "good"
+      }
+    }
+  },
+  "keyMetrics": {
+    "totalRequests": 15000,
+    "averageResponseTime": 450,
+    "errorRate": 2.1,
+    "uptime": 99.8,
+    "activeUsers": 1250
+  },
+  "topAlerts": [
+    {
+      "type": "warning",
+      "message": "Response time spike detected",
+      "timestamp": 1757152626359
+    },
+    {
+      "type": "info",
+      "message": "System performance is stable",
+      "timestamp": 1757152656359
+    }
+  ],
+  "recommendations": [
+    "Monitor response time spikes",
+    "Consider scaling database connections",
+    "Review error patterns"
+  ],
+  "formatting": {
+    "type": "summary",
+    "sections": 7,
+    "wordCount": 2055,
+    "readableFormat": true
+  }
+}

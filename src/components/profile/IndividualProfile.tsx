@@ -51,11 +51,10 @@ const IndividualProfile: React.FC<IndividualProfileProps> = ({ onComplete }) => 
       setLoading(true);
       setError(null);
       
-      // Load user profile data (use individual profile to get birth_date)
-      const profile = await database.getIndividualUserProfile(user.id);
+      // Load user profile data
+      const profile = await database.getUserProfile(user.id);
       setProfileData(profile || {
         id: user.id,
-        user_id: user.id,
         email: user.email,
         first_name: '',
         last_name: '',
@@ -65,7 +64,6 @@ const IndividualProfile: React.FC<IndividualProfileProps> = ({ onComplete }) => 
         bio: '',
         interests: [],
         profile_photo_url: '',
-        birth_date: '',
         created_at: new Date().toISOString()
       });
       

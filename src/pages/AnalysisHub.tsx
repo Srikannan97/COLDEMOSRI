@@ -416,7 +416,7 @@ const AnalysisHub: React.FC = () => {
               </div>
               <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Relationship Guidance</h4>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Personalised advice on communication styles, conflict resolution, and relationship growth
+                Personalized advice on communication styles, conflict resolution, and relationship growth
               </p>
             </div>
             

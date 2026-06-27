@@ -5,7 +5,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MessageCircle, X, Send, User, Sparkles, Heart, Star } from 'lucide-react';
 import { acharyaChatbotEngine, AcharyaResponse, UserContext } from '../../lib/chatbot/AcharyaChatbotEngine';
 import { useAuth } from '../../contexts/AuthContext';
-import { getUserDisplayName } from '../../lib/encryption/user-data-encryption';
 
 interface Message {
   id: string;
@@ -42,7 +41,7 @@ const AcharyaChatWidget: React.FC<AcharyaChatWidgetProps> = ({
       const welcomeMessage: Message = {
         id: '1',
         type: 'acharya',
-        content: `🙏 Namaste ${user ? getUserDisplayName(user) : 'dear soul'}! I am Acharya Ravikishan Sharma, your personal spiritual guide. I've been carefully studying your spiritual journey and analysing your unique energy patterns. Based on what I've observed about your path so far, I sense there are important insights waiting to be revealed. What specific aspect of your spiritual journey would you like to explore together today?`,
+        content: "🙏 Namaste! I am Acharya Ravikishan Sharma, your spiritual guide. I'm here to help you with spiritual analysis, matchmaking guidance, and Vedic wisdom. How may I assist you today?",
         timestamp: new Date(),
         blessings: "May divine light guide your path 🌟"
       };
@@ -78,10 +77,8 @@ const AcharyaChatWidget: React.FC<AcharyaChatWidgetProps> = ({
       setTimeout(async () => {
         const userContext: UserContext = {
           userId: user.id,
-          userEmail: user.email || '',
           currentPage: window.location.pathname,
-          conversationHistory: messages,
-          userName: user ? getUserDisplayName(user) : 'dear soul'
+          conversationHistory: messages
         };
 
         const response: AcharyaResponse = await acharyaChatbotEngine.processUserMessage(
@@ -270,7 +267,7 @@ const AcharyaChatWidget: React.FC<AcharyaChatWidgetProps> = ({
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyPress={handleKeyPress}
                 placeholder="Ask Acharya for guidance..."
-                className="flex-1 p-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-900 bg-white placeholder-gray-500 font-medium"
+                className="flex-1 p-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                 disabled={isLoading}
               />
               <button

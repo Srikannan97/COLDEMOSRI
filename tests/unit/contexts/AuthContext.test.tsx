@@ -1,75 +1,37 @@
 /**
  * Unit tests for AuthContext
- * Tests authentication state management, user sessions, and auth methods
+ * Tests authentication state management, user sessions, and security features
  */
 
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { AuthProvider, useAuth } from '../../../src/contexts/AuthContext';
-import { supabase } from '../../../src/lib/supabase';
-
-// Mock logger to suppress console output
-jest.mock('../../../src/lib/logger', () => ({
-  logger: {
-    info: jest.fn(),
-    error: jest.fn(),
-    warn: jest.fn(),
-    debug: jest.fn(),
-    authEvent: jest.fn(),
-    performance: jest.fn()
-  }
-}));
-
-// Mock config
-jest.mock('../../../src/lib/config', () => ({
-  getUserRole: jest.fn(() => 'individual_user'),
-  isCoach: jest.fn(() => false),
-  isAdmin: jest.fn(() => false)
-}));
-
-// Mock database
-jest.mock('../../../src/lib/database', () => ({
-  createUserProfile: jest.fn().mockResolvedValue({ data: null, error: null })
-}));
-
-// Mock encryption
-jest.mock('../../../src/lib/encryption/user-data-encryption', () => ({
-  getUserDisplayName: jest.fn(() => 'Test User')
-}));
 
 // Mock Supabase
-jest.mock('../../../src/lib/supabase', () => ({
-  supabase: {
+jest.mock('../../../src/lib/supabase', () => {
+  const mockSupabase = {
     auth: {
       getSession: jest.fn(),
       onAuthStateChange: jest.fn(),
       signUp: jest.fn(),
       signInWithPassword: jest.fn(),
-      signOut: jest.fn()
+      signOut: jest.fn(),
+      resetPasswordForEmail: jest.fn(),
+      updateUser: jest.fn()
     },
-    from: jest.fn()
-  }
-}));
-
-// Typed reference to the mocked supabase client
-const mockSupabase = supabase as any;
-
-// Helper to create flexible query chain mocks
-function mockQueryChain(resolvedValue: { data: any; error: any }) {
-  const chain: any = {};
-  chain.select = jest.fn().mockReturnValue(chain);
-  chain.eq = jest.fn().mockReturnValue(chain);
-  chain.not = jest.fn().mockReturnValue(chain);
-  chain.order = jest.fn().mockResolvedValue(resolvedValue);
-  chain.single = jest.fn().mockResolvedValue(resolvedValue);
-  chain.maybeSingle = jest.fn().mockResolvedValue(resolvedValue);
-  chain.insert = jest.fn().mockReturnValue(chain);
-  chain.upsert = jest.fn().mockReturnValue(chain);
-  return chain;
-}
+    from: jest.fn(),
+    storage: {
+      from: jest.fn()
+    }
+  };
+  
+  return {
+    supabase: mockSupabase
+  };
+});
 
 describe('AuthContext', () => {
   const mockUser = {
@@ -94,61 +56,50 @@ describe('AuthContext', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.useFakeTimers();
-
-    // Default: no session on mount (simplifies tests)
+    
+    // Default successful auth state
     mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: null },
+      data: { session: mockSession },
       error: null
     });
 
-    // Default: auth state change listener
-    mockSupabase.auth.onAuthStateChange.mockImplementation(() => {
-      return { data: { subscription: { unsubscribe: jest.fn() } } };
+    mockSupabase.auth.onAuthStateChange.mockImplementation((callback) => {
+      // Immediately call callback with signed in state
+      callback('SIGNED_IN', mockSession);
+      
+      return {
+        data: { subscription: { unsubscribe: jest.fn() } }
+      };
     });
 
-    // Default: successful database operations
-    const chain = mockQueryChain({
-      data: { id: mockUser.id, user_id: mockUser.id, email: mockUser.email },
-      error: null
+    // Mock successful database operations
+    mockSupabase.from.mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        eq: jest.fn().mockResolvedValue({
+          data: [{ id: 'profile-123', user_id: mockUser.id }],
+          error: null
+        })
+      }),
+      insert: jest.fn().mockResolvedValue({ data: null, error: null }),
+      upsert: jest.fn().mockResolvedValue({ data: null, error: null })
     });
-    mockSupabase.from.mockReturnValue(chain);
   });
 
   afterEach(() => {
-    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
-  describe('Context Usage', () => {
-    it('throws error when used outside provider', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  describe('Provider Initialization', () => {
+    it('initializes with loading state', async () => {
+      // Mock pending session
+      mockSupabase.auth.getSession.mockReturnValue(new Promise(() => {}));
 
       const TestComponent = () => {
-        useAuth();
-        return <div>Test</div>;
-      };
-
-      expect(() => {
-        render(<TestComponent />);
-      }).toThrow('useAuth must be used within an AuthProvider');
-
-      consoleSpy.mockRestore();
-    });
-
-    it('provides all required context values', async () => {
-      const TestComponent = () => {
-        const auth = useAuth();
+        const { user, loading } = useAuth();
         return (
           <div>
-            <div data-testid="loading">{typeof auth.loading}</div>
-            <div data-testid="signIn">{typeof auth.signIn}</div>
-            <div data-testid="signUp">{typeof auth.signUp}</div>
-            <div data-testid="signOut">{typeof auth.signOut}</div>
-            <div data-testid="refreshUser">{typeof auth.refreshUser}</div>
-            <div data-testid="determineUserJourney">{typeof auth.determineUserJourney}</div>
-            <div data-testid="updateUserJourney">{typeof auth.updateUserJourney}</div>
-            <div data-testid="getUserDisplayName">{typeof auth.getUserDisplayName}</div>
+            <div data-testid="loading">{loading.toString()}</div>
+            <div data-testid="user">{user ? user.email : 'No user'}</div>
           </div>
         );
       };
@@ -159,39 +110,11 @@ describe('AuthContext', () => {
         </AuthProvider>
       );
 
-      await waitFor(() => {
-        expect(screen.getByTestId('loading')).toHaveTextContent('boolean');
-        expect(screen.getByTestId('signIn')).toHaveTextContent('function');
-        expect(screen.getByTestId('signUp')).toHaveTextContent('function');
-        expect(screen.getByTestId('signOut')).toHaveTextContent('function');
-        expect(screen.getByTestId('refreshUser')).toHaveTextContent('function');
-        expect(screen.getByTestId('determineUserJourney')).toHaveTextContent('function');
-        expect(screen.getByTestId('updateUserJourney')).toHaveTextContent('function');
-        expect(screen.getByTestId('getUserDisplayName')).toHaveTextContent('function');
-      });
-    });
-  });
-
-  describe('Provider Initialization', () => {
-    it('starts in loading state', () => {
-      // Keep getSession pending
-      mockSupabase.auth.getSession.mockReturnValue(new Promise(() => {}));
-
-      const TestComponent = () => {
-        const { loading } = useAuth();
-        return <div data-testid="loading">{loading.toString()}</div>;
-      };
-
-      render(
-        <AuthProvider>
-          <TestComponent />
-        </AuthProvider>
-      );
-
       expect(screen.getByTestId('loading')).toHaveTextContent('true');
+      expect(screen.getByTestId('user')).toHaveTextContent('No user');
     });
 
-    it('sets loading false when no session', async () => {
+    it('loads existing session on mount', async () => {
       const TestComponent = () => {
         const { user, loading } = useAuth();
         return (
@@ -210,27 +133,25 @@ describe('AuthContext', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('loading')).toHaveTextContent('false');
-        expect(screen.getByTestId('user')).toHaveTextContent('No user');
+        expect(screen.getByTestId('user')).toHaveTextContent(mockUser.email);
       });
+
+      expect(mockSupabase.auth.getSession).toHaveBeenCalled();
     });
 
-    it('loads user when session exists', async () => {
+    it('handles session loading errors', async () => {
       mockSupabase.auth.getSession.mockResolvedValue({
-        data: { session: mockSession },
-        error: null
-      });
-
-      mockSupabase.auth.onAuthStateChange.mockImplementation((callback: any) => {
-        callback('SIGNED_IN', mockSession);
-        return { data: { subscription: { unsubscribe: jest.fn() } } };
+        data: { session: null },
+        error: new Error('Session load failed')
       });
 
       const TestComponent = () => {
-        const { user, loading } = useAuth();
+        const { user, loading, error } = useAuth();
         return (
           <div>
             <div data-testid="loading">{loading.toString()}</div>
             <div data-testid="user">{user ? user.email : 'No user'}</div>
+            <div data-testid="error">{error || 'No error'}</div>
           </div>
         );
       };
@@ -242,8 +163,9 @@ describe('AuthContext', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId('user')).toHaveTextContent(mockUser.email);
-      }, { timeout: 5000 });
+        expect(screen.getByTestId('error')).toHaveTextContent('Session load failed');
+        expect(screen.getByTestId('loading')).toHaveTextContent('false');
+      });
     });
   });
 
@@ -260,26 +182,29 @@ describe('AuthContext', () => {
 
       const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
 
-      let signUpResult: any;
       await act(async () => {
-        signUpResult = await result.current.signUp(
-          'newuser@example.com',
-          'password123',
-          { first_name: 'New', last_name: 'User' }
-        );
+        const response = await result.current.signUp({
+          email: 'newuser@example.com',
+          password: 'password123',
+          firstName: 'New',
+          lastName: 'User'
+        });
+        expect(response.success).toBe(true);
       });
 
-      expect(signUpResult).toBeDefined();
       expect(mockSupabase.auth.signUp).toHaveBeenCalledWith({
         email: 'newuser@example.com',
         password: 'password123',
         options: {
-          data: { first_name: 'New', last_name: 'User' }
+          data: {
+            first_name: 'New',
+            last_name: 'User'
+          }
         }
       });
     });
 
-    it('throws on signup errors', async () => {
+    it('handles signup errors', async () => {
       mockSupabase.auth.signUp.mockResolvedValue({
         data: { user: null, session: null },
         error: { message: 'Email already registered' }
@@ -288,13 +213,14 @@ describe('AuthContext', () => {
       const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
 
       await act(async () => {
-        try {
-          await result.current.signUp('existing@example.com', 'password123', {});
-          // Should not reach here
-          expect(true).toBe(false);
-        } catch (e: any) {
-          expect(e.message).toBe('Email already registered');
-        }
+        const response = await result.current.signUp({
+          email: 'existing@example.com',
+          password: 'password123',
+          firstName: 'Test',
+          lastName: 'User'
+        });
+        expect(response.success).toBe(false);
+        expect(response.error).toBe('Email already registered');
       });
     });
 
@@ -306,19 +232,18 @@ describe('AuthContext', () => {
 
       const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
 
-      let signInResult: any;
       await act(async () => {
-        signInResult = await result.current.signIn('test@example.com', 'password123');
+        const response = await result.current.signIn('test@example.com', 'password123');
+        expect(response.success).toBe(true);
       });
 
-      expect(signInResult).toBeDefined();
       expect(mockSupabase.auth.signInWithPassword).toHaveBeenCalledWith({
         email: 'test@example.com',
         password: 'password123'
       });
     });
 
-    it('throws on signin errors', async () => {
+    it('handles signin errors', async () => {
       mockSupabase.auth.signInWithPassword.mockResolvedValue({
         data: { user: null, session: null },
         error: { message: 'Invalid login credentials' }
@@ -327,12 +252,9 @@ describe('AuthContext', () => {
       const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
 
       await act(async () => {
-        try {
-          await result.current.signIn('wrong@example.com', 'wrongpassword');
-          expect(true).toBe(false);
-        } catch (e: any) {
-          expect(e.message).toBe('Invalid login credentials');
-        }
+        const response = await result.current.signIn('wrong@example.com', 'wrongpassword');
+        expect(response.success).toBe(false);
+        expect(response.error).toBe('Invalid login credentials');
       });
     });
 
@@ -341,11 +263,119 @@ describe('AuthContext', () => {
 
       const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
 
+      // Wait for initial auth state
+      await waitFor(() => {
+        expect(result.current.user).toBeTruthy();
+      });
+
       await act(async () => {
         await result.current.signOut();
       });
 
       expect(mockSupabase.auth.signOut).toHaveBeenCalled();
+    });
+
+    it('resets passwords successfully', async () => {
+      mockSupabase.auth.resetPasswordForEmail.mockResolvedValue({ error: null });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await act(async () => {
+        const response = await result.current.resetPassword('test@example.com');
+        expect(response.success).toBe(true);
+      });
+
+      expect(mockSupabase.auth.resetPasswordForEmail).toHaveBeenCalledWith(
+        'test@example.com',
+        { redirectTo: expect.stringContaining('/reset-password') }
+      );
+    });
+
+    it('handles password reset errors', async () => {
+      mockSupabase.auth.resetPasswordForEmail.mockResolvedValue({
+        error: { message: 'Email not found' }
+      });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await act(async () => {
+        const response = await result.current.resetPassword('notfound@example.com');
+        expect(response.success).toBe(false);
+        expect(response.error).toBe('Email not found');
+      });
+    });
+  });
+
+  describe('User Profile Management', () => {
+    const Wrapper = ({ children }: { children: React.ReactNode }) => (
+      <AuthProvider>{children}</AuthProvider>
+    );
+
+    it('creates user profile after successful signup', async () => {
+      mockSupabase.auth.signUp.mockResolvedValue({
+        data: { user: mockUser, session: mockSession },
+        error: null
+      });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await act(async () => {
+        await result.current.signUp({
+          email: 'newuser@example.com',
+          password: 'password123',
+          firstName: 'New',
+          lastName: 'User'
+        });
+      });
+
+      expect(mockSupabase.from).toHaveBeenCalledWith('individual_user_profiles');
+    });
+
+    it('updates user profile successfully', async () => {
+      mockSupabase.auth.updateUser.mockResolvedValue({
+        data: { user: { ...mockUser, user_metadata: { first_name: 'Updated', last_name: 'Name' } } },
+        error: null
+      });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await waitFor(() => {
+        expect(result.current.user).toBeTruthy();
+      });
+
+      await act(async () => {
+        const response = await result.current.updateProfile({
+          first_name: 'Updated',
+          last_name: 'Name'
+        });
+        expect(response.success).toBe(true);
+      });
+
+      expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({
+        data: { first_name: 'Updated', last_name: 'Name' }
+      });
+    });
+
+    it('handles profile update errors', async () => {
+      mockSupabase.auth.updateUser.mockResolvedValue({
+        data: { user: null },
+        error: { message: 'Update failed' }
+      });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await waitFor(() => {
+        expect(result.current.user).toBeTruthy();
+      });
+
+      await act(async () => {
+        const response = await result.current.updateProfile({
+          first_name: 'Failed',
+          last_name: 'Update'
+        });
+        expect(response.success).toBe(false);
+        expect(response.error).toBe('Update failed');
+      });
     });
   });
 
@@ -353,7 +383,7 @@ describe('AuthContext', () => {
     it('handles sign in state change', async () => {
       let authCallback: ((event: string, session: any) => void) | null = null;
 
-      mockSupabase.auth.onAuthStateChange.mockImplementation((callback: any) => {
+      mockSupabase.auth.onAuthStateChange.mockImplementation((callback) => {
         authCallback = callback;
         return { data: { subscription: { unsubscribe: jest.fn() } } };
       });
@@ -369,23 +399,25 @@ describe('AuthContext', () => {
         </AuthProvider>
       );
 
+      // Initially no user
       expect(screen.getByTestId('user-email')).toHaveTextContent('No user');
 
       // Simulate sign in
-      await act(async () => {
+      act(() => {
         authCallback?.('SIGNED_IN', mockSession);
       });
 
       await waitFor(() => {
         expect(screen.getByTestId('user-email')).toHaveTextContent(mockUser.email);
-      }, { timeout: 5000 });
+      });
     });
 
     it('handles sign out state change', async () => {
       let authCallback: ((event: string, session: any) => void) | null = null;
 
-      mockSupabase.auth.onAuthStateChange.mockImplementation((callback: any) => {
+      mockSupabase.auth.onAuthStateChange.mockImplementation((callback) => {
         authCallback = callback;
+        // Start with signed in user
         callback('SIGNED_IN', mockSession);
         return { data: { subscription: { unsubscribe: jest.fn() } } };
       });
@@ -403,15 +435,131 @@ describe('AuthContext', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('user-email')).toHaveTextContent(mockUser.email);
-      }, { timeout: 5000 });
+      });
 
       // Simulate sign out
-      await act(async () => {
+      act(() => {
         authCallback?.('SIGNED_OUT', null);
       });
 
       await waitFor(() => {
         expect(screen.getByTestId('user-email')).toHaveTextContent('No user');
+      });
+    });
+
+    it('handles token refresh', async () => {
+      let authCallback: ((event: string, session: any) => void) | null = null;
+
+      mockSupabase.auth.onAuthStateChange.mockImplementation((callback) => {
+        authCallback = callback;
+        return { data: { subscription: { unsubscribe: jest.fn() } } };
+      });
+
+      const TestComponent = () => {
+        const { user } = useAuth();
+        return <div data-testid="token">{user ? 'has-token' : 'no-token'}</div>;
+      };
+
+      render(
+        <AuthProvider>
+          <TestComponent />
+        </AuthProvider>
+      );
+
+      // Simulate token refresh
+      act(() => {
+        authCallback?.('TOKEN_REFRESHED', mockSession);
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('token')).toHaveTextContent('has-token');
+      });
+    });
+  });
+
+  describe('Error Handling and Edge Cases', () => {
+    const Wrapper = ({ children }: { children: React.ReactNode }) => (
+      <AuthProvider>{children}</AuthProvider>
+    );
+
+    it('handles network errors gracefully', async () => {
+      mockSupabase.auth.signInWithPassword.mockRejectedValue(new Error('Network error'));
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await act(async () => {
+        const response = await result.current.signIn('test@example.com', 'password123');
+        expect(response.success).toBe(false);
+        expect(response.error).toBe('Network error');
+      });
+    });
+
+    it('handles invalid email formats', async () => {
+      mockSupabase.auth.signUp.mockResolvedValue({
+        data: { user: null, session: null },
+        error: { message: 'Invalid email format' }
+      });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await act(async () => {
+        const response = await result.current.signUp({
+          email: 'invalid-email',
+          password: 'password123',
+          firstName: 'Test',
+          lastName: 'User'
+        });
+        expect(response.success).toBe(false);
+        expect(response.error).toBe('Invalid email format');
+      });
+    });
+
+    it('handles weak passwords', async () => {
+      mockSupabase.auth.signUp.mockResolvedValue({
+        data: { user: null, session: null },
+        error: { message: 'Password should be at least 6 characters' }
+      });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await act(async () => {
+        const response = await result.current.signUp({
+          email: 'test@example.com',
+          password: '123',
+          firstName: 'Test',
+          lastName: 'User'
+        });
+        expect(response.success).toBe(false);
+        expect(response.error).toBe('Password should be at least 6 characters');
+      });
+    });
+
+    it('handles database connection errors', async () => {
+      mockSupabase.from.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          eq: jest.fn().mockResolvedValue({
+            data: null,
+            error: new Error('Database connection failed')
+          })
+        })
+      });
+
+      mockSupabase.auth.signUp.mockResolvedValue({
+        data: { user: mockUser, session: mockSession },
+        error: null
+      });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: Wrapper });
+
+      await act(async () => {
+        const response = await result.current.signUp({
+          email: 'test@example.com',
+          password: 'password123',
+          firstName: 'Test',
+          lastName: 'User'
+        });
+        // Should still succeed auth-wise even if profile creation fails
+        expect(response.success).toBe(true);
       });
     });
   });
@@ -437,6 +585,91 @@ describe('AuthContext', () => {
       unmount();
 
       expect(mockUnsubscribe).toHaveBeenCalled();
+    });
+
+    it('handles expired sessions', async () => {
+      const expiredSession = {
+        ...mockSession,
+        expires_at: Date.now() / 1000 - 3600 // Expired 1 hour ago
+      };
+
+      mockSupabase.auth.getSession.mockResolvedValue({
+        data: { session: expiredSession },
+        error: null
+      });
+
+      const TestComponent = () => {
+        const { user, loading } = useAuth();
+        return (
+          <div>
+            <div data-testid="loading">{loading.toString()}</div>
+            <div data-testid="user">{user ? 'logged-in' : 'logged-out'}</div>
+          </div>
+        );
+      };
+
+      render(
+        <AuthProvider>
+          <TestComponent />
+        </AuthProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('loading')).toHaveTextContent('false');
+        // Should still show user as logged in (Supabase handles refresh automatically)
+        expect(screen.getByTestId('user')).toHaveTextContent('logged-in');
+      });
+    });
+  });
+
+  describe('Context Usage', () => {
+    it('throws error when used outside provider', () => {
+      // Suppress console.error for this test
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      const TestComponent = () => {
+        useAuth();
+        return <div>Test</div>;
+      };
+
+      expect(() => {
+        render(<TestComponent />);
+      }).toThrow('useAuth must be used within an AuthProvider');
+
+      consoleSpy.mockRestore();
+    });
+
+    it('provides all required context values', async () => {
+      const TestComponent = () => {
+        const auth = useAuth();
+        return (
+          <div>
+            <div data-testid="user">{auth.user ? 'present' : 'absent'}</div>
+            <div data-testid="loading">{typeof auth.loading}</div>
+            <div data-testid="signIn">{typeof auth.signIn}</div>
+            <div data-testid="signUp">{typeof auth.signUp}</div>
+            <div data-testid="signOut">{typeof auth.signOut}</div>
+            <div data-testid="resetPassword">{typeof auth.resetPassword}</div>
+            <div data-testid="updateProfile">{typeof auth.updateProfile}</div>
+          </div>
+        );
+      };
+
+      render(
+        <AuthProvider>
+          <TestComponent />
+        </AuthProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('user')).toHaveTextContent('present');
+        expect(screen.getByTestId('loading')).toHaveTextContent('boolean');
+        expect(screen.getByTestId('signIn')).toHaveTextContent('function');
+        expect(screen.getByTestId('signUp')).toHaveTextContent('function');
+        expect(screen.getByTestId('signOut')).toHaveTextContent('function');
+        expect(screen.getByTestId('resetPassword')).toHaveTextContent('function');
+        expect(screen.getByTestId('updateProfile')).toHaveTextContent('function');
+      });
     });
   });
 });

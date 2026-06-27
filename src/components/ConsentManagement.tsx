@@ -34,56 +34,30 @@ const ConsentManagement: React.FC = () => {
     if (!user || !coupleId) return;
 
     try {
-      // Try to load existing consents from database
-      const existingConsents = await database.getConsents(coupleId, user.id);
-
-      if (existingConsents) {
-        console.log('✅ Loaded existing consents from database');
-        setConsents({
-          share_with_partner: existingConsents.share_with_partner ?? false,
-          share_with_coach: existingConsents.share_with_coach ?? false,
-          allow_raw_text: existingConsents.allow_raw_text ?? false,
-          allow_palmistry: existingConsents.allow_palmistry ?? false,
-          allow_astrology: existingConsents.allow_astrology ?? false,
-          allow_numerology: existingConsents.allow_numerology ?? false,
-          allow_handwriting: existingConsents.allow_handwriting ?? false,
-          share_media_with_coach: existingConsents.share_media_with_coach ?? false
-        });
-      } else {
-        // No existing consents found - check localStorage as fallback
-        console.log('ℹ️ No database consents found, checking localStorage fallback');
+      let existingConsents;
+      try {
+        existingConsents = await database.getConsents(coupleId, user.id);
+      } catch (dbError) {
+        console.warn('Could not load consents from database, checking localStorage');
+        // Fallback to localStorage if database table doesn't exist
         const localConsents = localStorage.getItem(`consents_${coupleId}_${user.id}`);
-
-        if (localConsents) {
-          const parsedConsents = JSON.parse(localConsents);
-          console.log('📱 Loaded consents from localStorage fallback');
-          setConsents({
-            share_with_partner: parsedConsents.share_with_partner ?? false,
-            share_with_coach: parsedConsents.share_with_coach ?? false,
-            allow_raw_text: parsedConsents.allow_raw_text ?? false,
-            allow_palmistry: parsedConsents.allow_palmistry ?? false,
-            allow_astrology: parsedConsents.allow_astrology ?? false,
-            allow_numerology: parsedConsents.allow_numerology ?? false,
-            allow_handwriting: parsedConsents.allow_handwriting ?? false,
-            share_media_with_coach: parsedConsents.share_media_with_coach ?? false
-          });
-        } else {
-          console.log('🆕 New user - using default consent settings');
-        }
+        existingConsents = localConsents ? JSON.parse(localConsents) : null;
       }
-    } catch (error: any) {
-      console.error('❌ Failed to load existing consents:', error);
-
-      // Set user-friendly error message
-      if (error.message?.includes('permission') || error.message?.includes('policy')) {
-        setError('Unable to access consent preferences. Please contact support if this persists.');
-      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        setError('Network connection issue. Please check your internet and try again.');
-      } else {
-        setError('Unable to load your previous consent preferences. You can still proceed with new settings.');
+      
+      if (existingConsents) {
+        setConsents({
+          share_with_partner: existingConsents.share_with_partner,
+          share_with_coach: existingConsents.share_with_coach,
+          allow_raw_text: existingConsents.allow_raw_text,
+          allow_palmistry: existingConsents.allow_palmistry,
+          allow_astrology: existingConsents.allow_astrology,
+          allow_numerology: existingConsents.allow_numerology,
+          allow_handwriting: existingConsents.allow_handwriting || false,
+          share_media_with_coach: existingConsents.share_media_with_coach
+        });
       }
-
-      // Don't block the user - they can still set new consents
+    } catch (error) {
+      console.error('Failed to load existing consents:', error);
     }
   };
 
@@ -102,9 +76,9 @@ const ConsentManagement: React.FC = () => {
       setError(null);
       
       await database.saveConsents(coupleId, user.id, consents);
-
-      // Navigate to onboarding flow to complete profile and start spiritual analysis
-      navigate(`/onboarding?couple=${coupleId}&label=${partnerLabel}`);
+      
+      // Navigate to dashboard after saving consents
+      navigate(`/dashboard?couple=${coupleId}&label=${partnerLabel}`);
     } catch (error: any) {
       console.error('Failed to save consents:', error);
       setError('Failed to save preferences. Please try again.');
@@ -213,15 +187,15 @@ const ConsentManagement: React.FC = () => {
                           key={item.key}
                           className={`p-4 border-2 rounded-xl transition-all duration-200 cursor-pointer ${
                             consents[item.key as keyof typeof consents]
-                              ? 'border-teal-500 dark:border-teal-400 bg-teal-600 dark:bg-teal-700'
+                              ? 'border-teal-500 dark:border-teal-400 bg-teal-100 dark:bg-teal-800/30'
                               : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-500'
                           }`}
                           onClick={() => handleConsentChange(item.key, !consents[item.key as keyof typeof consents])}
                         >
                           <div className="flex items-start gap-3">
                             <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                              consents[item.key as keyof typeof consents]
-                                ? 'bg-teal-800 text-white'
+                              consents[item.key as keyof typeof consents] 
+                                ? 'bg-teal-600 text-white' 
                                 : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'
                             }`}>
                               <IconComponent className="h-5 w-5" />
@@ -230,16 +204,16 @@ const ConsentManagement: React.FC = () => {
                               <div className="flex items-center justify-between">
                                 <h4 className={`font-semibold ${
                                   consents[item.key as keyof typeof consents]
-                                    ? 'text-white'
+                                    ? 'text-gray-900 dark:text-white'
                                     : 'text-gray-900 dark:text-white'
                                 }`}>{item.title}</h4>
                                 <div className={`w-5 h-5 rounded border-2 transition-colors ${
                                   consents[item.key as keyof typeof consents]
-                                    ? 'bg-white border-white'
+                                    ? 'bg-teal-600 border-teal-600'
                                     : 'border-gray-300 dark:border-gray-600'
                                 }`}>
                                   {consents[item.key as keyof typeof consents] && (
-                                    <svg className="w-3 h-3 text-teal-600 m-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                    <svg className="w-3 h-3 text-white m-0.5" fill="currentColor" viewBox="0 0 20 20">
                                       <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                     </svg>
                                   )}
@@ -247,7 +221,7 @@ const ConsentManagement: React.FC = () => {
                               </div>
                               <p className={`text-sm mt-1 ${
                                 consents[item.key as keyof typeof consents]
-                                  ? 'text-teal-100'
+                                  ? 'text-gray-700 dark:text-gray-300'
                                   : 'text-gray-600 dark:text-gray-400'
                               }`}>{item.description}</p>
                             </div>
@@ -260,9 +234,9 @@ const ConsentManagement: React.FC = () => {
             ))}
           </div>
 
-          <div className="mt-8 bg-blue-100 dark:bg-blue-900/30 rounded-xl p-6 border border-blue-300 dark:border-blue-700">
+          <div className="mt-8 bg-blue-50 dark:bg-blue-900/30 rounded-xl p-6 border border-blue-200 dark:border-blue-700">
             <h4 className="font-semibold text-blue-900 dark:text-blue-200 mb-2">Important Notes</h4>
-            <ul className="text-sm text-blue-900 dark:text-blue-200 space-y-1">
+            <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
               <li>• You can change these settings anytime in your dashboard</li>
               <li>• Your partner has their own separate consent preferences</li>
               <li>• Coaches only see what you explicitly allow them to see</li>

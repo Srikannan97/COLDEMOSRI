@@ -21,7 +21,7 @@ interface CoupleOverview {
 const CoachDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
-  const { effectiveTheme, toggleTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const [couples, setCouples] = useState<CoupleOverview[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'assignments' | 'acharya-conversations'>('dashboard');

@@ -163,30 +163,9 @@ const AnalysisStatusTracker: React.FC<AnalysisStatusTrackerProps> = ({
 
   const handleRetryAnalysis = async (analysisType: string) => {
     try {
-      console.log('Retrying analysis:', analysisType);
-
-      // Reset analysis status to pending and increment retry count
-      const { error: updateError } = await supabase
-        .from('analysis_workflow_status')
-        .update({
-          status: 'pending',
-          progress_percentage: 0,
-          error_message: null,
-          retry_count: supabase.sql`COALESCE(retry_count, 0) + 1`,
-          updated_at: new Date().toISOString()
-        })
-        .eq('user_id', userId)
-        .eq('analysis_type', analysisType);
-
-      if (updateError) {
-        console.error('Error updating analysis status:', updateError);
-        throw updateError;
-      }
-
-      // Call the analysis manager to restart the analysis
-      await analysisManager.retryAnalysis(userId, analysisType);
-
-      // Reload statuses to reflect changes
+      // This would need to be implemented to restart a failed analysis
+      console.log('Retry analysis:', analysisType);
+      // await analysisManager.retryAnalysis(userId, analysisType);
       await loadAnalysisStatuses();
     } catch (error: any) {
       console.error('Error retrying analysis:', error);

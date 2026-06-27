@@ -1,11 +1,5 @@
-/* HeartConnect - Unified CSS Import System */
-@import './styles/consolidated-theme.css';
+@import './styles/poojabharat.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/*
-  All form element fixes and theming are now handled in consolidated-theme.css
-  This ensures consistent styling across light/dark themes without conflicts
-*/

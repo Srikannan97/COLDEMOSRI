@@ -1,0 +1,556 @@
+# Security Testing CI/CD Integration
+# Comprehensive security testing pipeline for continuous monitoring
+
+name: Security Testing Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run security scans daily at 2 AM UTC
+    - cron: '0 2 * * *'
+
+env:
+  NODE_VERSION: '18'
+  SECURITY_SCAN_TIMEOUT: '30m'
+  REPORT_RETENTION_DAYS: 30
+
+jobs:
+  # Static Application Security Testing (SAST)
+  sast_scan:
+    name: Static Security Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Full history for better analysis
+          
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Run ESLint Security Rules
+        run: |
+          npm run lint:security
+          
+      - name: Run Semgrep SAST
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/javascript
+            p/typescript
+            p/react
+            p/nodejs
+            p/owasp-top-ten
+            
+      - name: CodeQL Analysis
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript
+          queries: security-and-quality
+          
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        
+      - name: Run Custom Security Tests
+        run: |
+          npm run test:security:static
+          
+      - name: Upload SAST Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-results
+          path: |
+            tests/security/reports/sast-*.json
+            .sarif
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  # Dynamic Application Security Testing (DAST)
+  dast_scan:
+    name: Dynamic Security Testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: [sast_scan]
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: heartconnect_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Build application
+        run: npm run build
+        
+      - name: Start application in test mode
+        run: |
+          npm run start:test &
+          sleep 30 # Wait for app to start
+          
+      - name: Wait for application readiness
+        run: |
+          timeout 60 bash -c 'until curl -f http://localhost:3000/health; do sleep 2; done'
+          
+      - name: Run OWASP ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.10.0
+        with:
+          target: 'http://localhost:3000'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-a'
+          
+      - name: Run Custom DAST Tests
+        run: |
+          npm run test:security:dynamic
+          
+      - name: Run API Security Tests
+        run: |
+          npm run test:security:api
+          
+      - name: Run WebSocket Security Tests
+        run: |
+          npm run test:security:websocket
+          
+      - name: Upload DAST Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-results
+          path: |
+            tests/security/reports/dast-*.json
+            report_html.html
+            report_json.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  # Dependency Security Scanning
+  dependency_scan:
+    name: Dependency Vulnerability Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Run npm audit
+        run: |
+          npm audit --audit-level moderate --json > tests/security/reports/npm-audit.json || true
+          
+      - name: Run Snyk vulnerability scan
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=medium --json > tests/security/reports/snyk-results.json
+          
+      - name: Run Retire.js scan
+        run: |
+          npx retire --js --json > tests/security/reports/retire-js.json || true
+          
+      - name: Upload Dependency Scan Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-results
+          path: tests/security/reports/*audit*.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  # Infrastructure Security Testing
+  infrastructure_scan:
+    name: Infrastructure Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Build Docker image
+        run: |
+          docker build -t heartconnect:test .
+          
+      - name: Run Trivy container scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'heartconnect:test'
+          format: 'json'
+          output: 'tests/security/reports/trivy-results.json'
+          
+      - name: Run Hadolint Dockerfile scan
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          format: json
+          output-file: tests/security/reports/hadolint-results.json
+          
+      - name: Run Docker Bench Security
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            docker/docker-bench-security:latest \
+            > tests/security/reports/docker-bench-results.txt
+            
+      - name: Upload Infrastructure Scan Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: infrastructure-results
+          path: tests/security/reports/*trivy*.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  # AI Security Testing
+  ai_security_scan:
+    name: AI Security Testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Run AI Prompt Injection Tests
+        run: |
+          npm run test:security:ai:prompt-injection
+          
+      - name: Run AI Data Poisoning Tests
+        run: |
+          npm run test:security:ai:data-poisoning
+          
+      - name: Run AI Model Security Tests
+        run: |
+          npm run test:security:ai:model-security
+          
+      - name: Upload AI Security Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-results
+          path: tests/security/reports/ai-*.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  # Privacy and Compliance Testing
+  privacy_compliance_scan:
+    name: Privacy and Compliance Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Run GDPR Compliance Tests
+        run: |
+          npm run test:security:privacy:gdpr
+          
+      - name: Run Data Protection Tests
+        run: |
+          npm run test:security:privacy:data-protection
+          
+      - name: Run Consent Management Tests
+        run: |
+          npm run test:security:privacy:consent
+          
+      - name: Upload Privacy Compliance Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: privacy-results
+          path: tests/security/reports/privacy-*.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  # Business Logic Security Testing
+  business_logic_scan:
+    name: Business Logic Security Testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Run Business Logic Tests
+        run: |
+          npm run test:security:business-logic
+          
+      - name: Run Race Condition Tests
+        run: |
+          npm run test:security:race-conditions
+          
+      - name: Run Authorization Tests
+        run: |
+          npm run test:security:authorization
+          
+      - name: Upload Business Logic Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: business-logic-results
+          path: tests/security/reports/business-*.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  # Security Report Generation and Analysis
+  security_reporting:
+    name: Generate Security Reports
+    runs-on: ubuntu-latest
+    needs: [sast_scan, dast_scan, dependency_scan, infrastructure_scan, ai_security_scan, privacy_compliance_scan, business_logic_scan]
+    if: always()
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Download all scan results
+        uses: actions/download-artifact@v4
+        with:
+          path: tests/security/reports/
+          
+      - name: Generate comprehensive security report
+        run: |
+          npm run security:generate-report
+          
+      - name: Generate security metrics
+        run: |
+          npm run security:generate-metrics
+          
+      - name: Check security thresholds
+        run: |
+          npm run security:check-thresholds
+          
+      - name: Upload comprehensive report
+        uses: actions/upload-artifact@v4
+        with:
+          name: comprehensive-security-report
+          path: |
+            tests/security/reports/comprehensive-*.html
+            tests/security/reports/comprehensive-*.json
+            tests/security/reports/security-metrics.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+          
+      - name: Comment PR with security summary
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'tests/security/reports/security-summary.json';
+            
+            if (fs.existsSync(path)) {
+              const summary = JSON.parse(fs.readFileSync(path));
+              const comment = `
+              ## 🔒 Security Scan Results
+              
+              **Overall Security Score:** ${summary.overallScore}%
+              
+              **Vulnerabilities Found:**
+              - Critical: ${summary.critical}
+              - High: ${summary.high}
+              - Medium: ${summary.medium}
+              - Low: ${summary.low}
+              
+              **Security Tests:**
+              - Total Tests: ${summary.totalTests}
+              - Passed: ${summary.passed}
+              - Failed: ${summary.failed}
+              
+              ${summary.critical > 0 ? '⚠️ **Critical vulnerabilities found! Please address before merging.**' : '✅ No critical vulnerabilities detected.'}
+              
+              [View detailed report](${summary.reportUrl})
+              `;
+              
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: comment
+              });
+            }
+
+  # Security notification and alerting
+  security_notification:
+    name: Security Notifications
+    runs-on: ubuntu-latest
+    needs: [security_reporting]
+    if: failure() || (success() && contains(github.event.head_commit.message, '[security-scan]'))
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Download security reports
+        uses: actions/download-artifact@v4
+        with:
+          name: comprehensive-security-report
+          path: ./reports/
+          
+      - name: Send Slack notification for security issues
+        if: env.SLACK_WEBHOOK_URL
+        uses: 8398a7/action-slack@v3
+        with:
+          status: custom
+          custom_payload: |
+            {
+              text: "🔒 Security Scan Results for ${{ github.repository }}",
+              attachments: [{
+                color: "${{ job.status == 'success' && 'good' || 'danger' }}",
+                fields: [{
+                  title: "Repository",
+                  value: "${{ github.repository }}",
+                  short: true
+                }, {
+                  title: "Branch",
+                  value: "${{ github.ref_name }}",
+                  short: true
+                }, {
+                  title: "Commit",
+                  value: "${{ github.sha }}",
+                  short: true
+                }, {
+                  title: "Status",
+                  value: "${{ job.status }}",
+                  short: true
+                }]
+              }]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          
+      - name: Create GitHub issue for critical vulnerabilities
+        if: contains(github.event.head_commit.message, '[critical-vuln]')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '🚨 Critical Security Vulnerability Detected',
+              body: `Critical security vulnerabilities have been detected in commit ${context.sha}.
+              
+              Please review the security report and address these issues immediately.
+              
+              **Actions Required:**
+              1. Review the detailed security report
+              2. Fix all critical vulnerabilities
+              3. Re-run security tests
+              4. Update security documentation
+              
+              **Links:**
+              - [Security Report](${context.payload.repository.html_url}/actions/runs/${context.runId})
+              - [Commit](${context.payload.repository.html_url}/commit/${context.sha})`,
+              labels: ['security', 'critical', 'urgent']
+            });
+
+# Security test script definitions (to be added to package.json)
+security_scripts:
+  scripts:
+    # Static security analysis
+    "lint:security": "eslint --config .eslintrc.security.js src/",
+    "test:security:static": "jest tests/security/static/",
+    
+    # Dynamic security testing
+    "test:security:dynamic": "jest tests/security/dynamic/",
+    "test:security:api": "jest tests/security/api/",
+    "test:security:websocket": "jest tests/security/realtime/",
+    
+    # AI security testing
+    "test:security:ai:prompt-injection": "jest tests/security/ai/prompt-injection.test.ts",
+    "test:security:ai:data-poisoning": "jest tests/security/ai/data-poisoning.test.ts",
+    "test:security:ai:model-security": "jest tests/security/ai/model-security.test.ts",
+    
+    # Privacy and compliance
+    "test:security:privacy:gdpr": "jest tests/security/privacy/gdpr-compliance.test.ts",
+    "test:security:privacy:data-protection": "jest tests/security/privacy/data-protection.test.ts",
+    "test:security:privacy:consent": "jest tests/security/privacy/consent-management.test.ts",
+    
+    # Business logic security
+    "test:security:business-logic": "jest tests/security/vulnerabilities/business-logic.test.ts",
+    "test:security:race-conditions": "jest tests/security/vulnerabilities/race-conditions.test.ts",
+    "test:security:authorization": "jest tests/security/auth/",
+    
+    # File upload security
+    "test:security:file-upload": "jest tests/security/fileupload/",
+    
+    # Penetration testing
+    "test:security:penetration": "jest tests/security/penetration/",
+    
+    # Comprehensive security testing
+    "test:security": "npm run test:security:static && npm run test:security:dynamic && npm run test:security:ai:prompt-injection && npm run test:security:ai:data-poisoning && npm run test:security:privacy:gdpr && npm run test:security:business-logic && npm run test:security:race-conditions && npm run test:security:file-upload",
+    
+    # Security reporting
+    "security:generate-report": "node scripts/generate-security-report.js",
+    "security:generate-metrics": "node scripts/generate-security-metrics.js",
+    "security:check-thresholds": "node scripts/check-security-thresholds.js"

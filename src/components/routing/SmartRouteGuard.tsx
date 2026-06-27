@@ -42,25 +42,15 @@ const SmartRouteGuard: React.FC<SmartRouteGuardProps> = ({
       const routeJourneyMapping = {
         '/dashboard': 'couples',
         '/individual/dashboard': ['individual', 'matchmaking'],
-        '/compatibility': ['individual', 'matchmaking'], // Partner-specific compatibility dashboards
-        '/partners': ['individual', 'matchmaking'], // Partner management overview
         '/assessment': 'any',
         '/enhanced-assessment': 'any',
         '/profile': 'any',
-        '/consents': 'any', // Allow any journey for consent form (users start as individual)
-        '/onboarding': 'any', // Allow any journey for onboarding
+        '/consents': 'couples',
         '/spiritual-data': 'any'
       } as const;
 
       const currentPath = location.pathname;
-
-      // Handle parameterized routes like /compatibility/:partnerId
-      let pathKey = currentPath;
-      if (currentPath.startsWith('/compatibility/')) {
-        pathKey = '/compatibility';
-      }
-
-      const expectedJourney = routeJourneyMapping[pathKey as keyof typeof routeJourneyMapping];
+      const expectedJourney = routeJourneyMapping[currentPath as keyof typeof routeJourneyMapping];
       
       if (currentJourney && expectedJourney && expectedJourney !== 'any') {
         const currentJourneyType = currentJourney.journeyType;

@@ -939,11 +939,11 @@ const ConflictNavigationArticle: React.FC = () => {
               </div>
 
               <div className="space-y-4">
-                <h3 className="font-semibold text-gray-900 dark:text-white">Get Personalised Guidance:</h3>
+                <h3 className="font-semibold text-gray-900 dark:text-white">Get Personalized Guidance:</h3>
                 <div className="bg-rose-50 dark:bg-rose-900/20 rounded-lg p-4 border border-rose-200 dark:border-rose-800">
                   <p className="text-sm text-rose-800 dark:text-rose-300 mb-3">
                     Every couple has unique conflict patterns and triggers. Our relationship assessment identifies 
-                    your specific areas for improvement and provides customised strategies for your situation.
+                    your specific areas for improvement and provides customized strategies for your situation.
                   </p>
                   <button
                     onClick={() => navigate('/register')}

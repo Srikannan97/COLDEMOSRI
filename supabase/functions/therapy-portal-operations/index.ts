@@ -295,19 +295,11 @@ async function createCoupleWithProfiles(data: any, user: any) {
       console.log('Edge function - App user created successfully');
     }
 
-    // Generate a pair code
-    const pairCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-
     // Create couple record
     const { data: couple, error: coupleError } = await supabaseAdmin
       .from('couples')
       .insert({
-        created_by: user.id,
-        pair_code: pairCode,
-        status: 'pending',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        metadata: {}
+        created_by: user.id
       })
       .select()
       .single();
@@ -335,10 +327,10 @@ async function createCoupleWithProfiles(data: any, user: any) {
 
     console.log('Edge function - Couple member added successfully');
 
-    return {
-      profile,
-      couple,
-      pairCode: pairCode,
+    return { 
+      profile, 
+      couple, 
+      pairCode: couple.pair_code,
       partnerLabel: 'A'
     };
 

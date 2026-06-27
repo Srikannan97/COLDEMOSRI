@@ -29,7 +29,7 @@ import type {
 } from '../../types/database';
 
 const IndividualProfileDashboard: React.FC = () => {
-  const { user, getUserDisplayName } = useAuth();
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
@@ -129,7 +129,7 @@ const IndividualProfileDashboard: React.FC = () => {
               )}
             </div>
             <h4 className="font-semibold text-gray-900">
-              {getUserDisplayName() || 'Set Display Name'}
+              {profile?.display_name || 'Set Display Name'}
             </h4>
             <p className="text-sm text-gray-600">
               {profile?.location_city && profile?.location_state 

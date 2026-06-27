@@ -1,0 +1,110 @@
+{
+  "timestamp": "2025-08-27T13:24:50.254Z",
+  "summary": {
+    "total": 10,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 4,
+    "passRate": 60
+  },
+  "errors": [],
+  "warnings": [],
+  "performance": [
+    {
+      "test": "Database Connection",
+      "duration": 1117
+    },
+    {
+      "test": "Core Tables Exist",
+      "duration": 7367
+    }
+  ],
+  "details": [
+    {
+      "test": "Database Connection",
+      "status": "PASS",
+      "duration": 1117,
+      "message": "Database connection successful"
+    },
+    {
+      "test": "Service Role Connection",
+      "status": "PASS",
+      "duration": 843,
+      "message": "Service role connection successful"
+    },
+    {
+      "test": "Core Tables Exist",
+      "status": "PASS",
+      "duration": 7367,
+      "message": "All 18 core tables exist and are accessible"
+    },
+    {
+      "test": "Table Indexes",
+      "status": "SKIP",
+      "duration": 887,
+      "message": "Cannot access index information - insufficient permissions"
+    },
+    {
+      "test": "Foreign Key Constraints",
+      "status": "PASS",
+      "duration": 271,
+      "message": "Foreign key constraints are properly enforced"
+    },
+    {
+      "test": "RLS Policies",
+      "status": "WARN",
+      "duration": 583,
+      "message": "Anonymous access to user_profiles is allowed - check RLS policies"
+    },
+    {
+      "test": "Update Triggers",
+      "status": "SKIP",
+      "duration": 418,
+      "message": "Cannot create test user for trigger testing"
+    },
+    {
+      "test": "Ticket Number Generation",
+      "status": "SKIP",
+      "duration": 782,
+      "message": "Cannot create test user for ticket numbering test"
+    },
+    {
+      "test": "Data Constraints",
+      "status": "SKIP",
+      "duration": 362,
+      "message": "Cannot create test user for constraint testing"
+    },
+    {
+      "test": "Query Performance",
+      "status": "PASS",
+      "duration": 288,
+      "message": "Query completed in 288ms"
+    },
+    {
+      "test": "Bulk Operations",
+      "status": "PASS",
+      "duration": 930,
+      "message": "Bulk operations successful - Insert: 303ms, Select: 310ms"
+    },
+    {
+      "test": "Storage Buckets",
+      "status": "WARN",
+      "duration": 384,
+      "message": "Missing storage buckets: profile-photos, palmistry-photos"
+    },
+    {
+      "test": "Edge Functions",
+      "status": "WARN",
+      "duration": 536,
+      "message": "Edge function test failed: Edge Function returned a non-2xx status code"
+    }
+  ],
+  "config": {
+    "SUPABASE_URL": "https://jfjxamnnmsleiozzuccj.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQwMTUyNTEsImV4cCI6MjA2OTU5MTI1MX0.0hUoytXUMmknot5CDu-9EymlndBraAfBU-bLgGuEsb4",
+    "SUPABASE_SERVICE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmanhhbW5ubXNsZWlvenp1Y2NqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NDAxNTI1MSwiZXhwIjoyMDY5NTkxMjUxfQ.a00jgw3TFpCw1-vH4mmMxAM_Nfi01_iAENMg3YElG7w",
+    "TEST_TIMEOUT": 30000,
+    "PERFORMANCE_THRESHOLD": 1000,
+    "BULK_TEST_SIZE": 100
+  }
+}

@@ -23,14 +23,13 @@ module.exports = {
     '<rootDir>/src/**/*.{test,spec}.{js,ts,tsx}'
   ],
   
-  // Ignore patterns - exclude Playwright E2E and security tests (run separately)
+  // Ignore patterns
   testPathIgnorePatterns: [
     '/node_modules/',
     '/build/',
     '/dist/',
     '/coverage/',
-    '/tests/e2e/',
-    '/tests/security/',
+    '/.next/'
   ],
   
   // Module name mapping - unified and optimized

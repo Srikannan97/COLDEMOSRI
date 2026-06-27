@@ -1,33 +1,25 @@
 /**
  * Unit tests for AI Analysis Service
- * Tests spiritual analysis via Supabase Edge Functions, status queries, and error handling
+ * Tests spiritual analysis, API integration, and data processing
  */
 
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import { aiAnalysisService, AIAnalysisService } from '../../../src/services/aiAnalysisService';
 
-// Mock Supabase - the service imports { supabase } from '../lib/supabase'
-jest.mock('../../../src/lib/supabase', () => ({
-  supabase: {
-    from: jest.fn(),
-    functions: {
-      invoke: jest.fn()
-    }
+// Mock Supabase
+const mockSupabase = {
+  from: jest.fn(),
+  functions: {
+    invoke: jest.fn()
   }
+};
+
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn(() => mockSupabase)
 }));
 
-const mockSupabase = require('../../../src/lib/supabase').supabase;
-
-// Helper to build chained query mocks
-function mockQueryChain(resolvedValue: { data: any; error: any }) {
-  const chain: any = {};
-  chain.select = jest.fn().mockReturnValue(chain);
-  chain.eq = jest.fn().mockReturnValue(chain);
-  chain.not = jest.fn().mockReturnValue(chain);
-  chain.order = jest.fn().mockResolvedValue(resolvedValue);
-  chain.single = jest.fn().mockResolvedValue(resolvedValue);
-  return chain;
-}
+// Mock fetch for API calls
+global.fetch = jest.fn() as jest.MockedFunction<typeof fetch>;
 
 describe('AIAnalysisService', () => {
   let service: AIAnalysisService;
@@ -36,6 +28,21 @@ describe('AIAnalysisService', () => {
   beforeEach(() => {
     service = AIAnalysisService.getInstance();
     jest.clearAllMocks();
+    
+    // Setup default Supabase mocks
+    const mockUpsert = jest.fn().mockResolvedValue({ data: null, error: null });
+    const mockInsert = jest.fn().mockResolvedValue({ data: null, error: null });
+    const mockSelect = jest.fn().mockReturnValue({
+      eq: jest.fn().mockReturnValue({
+        order: jest.fn().mockResolvedValue({ data: [], error: null })
+      })
+    });
+
+    mockSupabase.from.mockReturnValue({
+      upsert: mockUpsert,
+      insert: mockInsert,
+      select: mockSelect
+    });
   });
 
   afterEach(() => {
@@ -48,223 +55,217 @@ describe('AIAnalysisService', () => {
       const instance2 = AIAnalysisService.getInstance();
       expect(instance1).toBe(instance2);
     });
-
-    it('should be the same as the exported singleton', () => {
-      expect(aiAnalysisService).toBe(AIAnalysisService.getInstance());
-    });
   });
 
   describe('Astrology Analysis', () => {
     const mockAstrologyData = {
-      birthDate: '1990-01-01',
-      birthTime: '10:30',
-      birthLocation: 'New York, NY',
-      timeAccuracy: 'exact',
-      interests: ['career', 'relationships'],
-      relationshipQuestions: 'When will I find love?'
+      dateOfBirth: '1990-01-01',
+      timeOfBirth: '10:30',
+      placeOfBirth: 'New York, NY',
+      fullName: 'John Doe',
+      userId: mockUserId
     };
 
     it('should start astrology analysis successfully', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: { success: true, analysisId: 'analysis-123' },
-        error: null
-      });
+      // Mock successful API response
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [{
+            text: JSON.stringify({
+              personality_traits: { leadership: 'strong', creativity: 'high' },
+              relationship_compatibility: { communication_style: 'direct' },
+              spiritual_insights: { karmic_lessons: 'trust and patience' }
+            })
+          }]
+        })
+      } as Response);
 
-      await service.startAstrologyAnalysis(mockUserId, mockAstrologyData);
+      await service.startAstrologyAnalysis(mockAstrologyData);
 
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('spiritual-analysis', {
-        body: {
-          userId: mockUserId,
-          analysisType: 'astrology',
-          data: {
-            birthDate: mockAstrologyData.birthDate,
-            birthTime: mockAstrologyData.birthTime,
-            birthLocation: mockAstrologyData.birthLocation,
-            timeAccuracy: 'exact',
-            interests: ['career', 'relationships'],
-            relationshipQuestions: 'When will I find love?'
-          }
-        }
-      });
+      // Verify API call was made
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.anthropic.com/v1/messages',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            'Content-Type': 'application/json',
+            'anthropic-version': '2023-06-01'
+          })
+        })
+      );
+
+      // Verify database operations
+      expect(mockSupabase.from).toHaveBeenCalledWith('ai_analysis_status');
+      expect(mockSupabase.from).toHaveBeenCalledWith('personal_predictions');
     });
 
-    it('should handle 404 error when edge function is not deployed', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: null,
-        error: { message: 'Failed to send a request to the Edge Function' }
-      });
+    it('should handle API errors gracefully', async () => {
+      // Mock API error
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        text: async () => 'Internal Server Error'
+      } as Response);
 
-      await expect(service.startAstrologyAnalysis(mockUserId, mockAstrologyData))
-        .rejects.toThrow('SPIRITUAL_ANALYSIS_UNAVAILABLE');
+      await service.startAstrologyAnalysis(mockAstrologyData);
+
+      // Should update status to failed
+      expect(mockSupabase.from).toHaveBeenCalledWith('ai_analysis_status');
     });
 
-    it('should handle backend API errors', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: null,
-        error: { message: 'Internal server error' }
-      });
+    it('should create comprehensive astrology prompt', async () => {
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [{ text: '{"test": "response"}' }]
+        })
+      } as Response);
 
-      await expect(service.startAstrologyAnalysis(mockUserId, mockAstrologyData))
-        .rejects.toThrow('Backend API error: Internal server error');
-    });
+      await service.startAstrologyAnalysis(mockAstrologyData);
 
-    it('should handle unsuccessful analysis result', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: { success: false, error: { message: 'Insufficient birth data' } },
-        error: null
-      });
-
-      await expect(service.startAstrologyAnalysis(mockUserId, mockAstrologyData))
-        .rejects.toThrow('Insufficient birth data');
+      const call = (fetch as jest.MockedFunction<typeof fetch>).mock.calls[0];
+      const body = JSON.parse(call[1]?.body as string);
+      
+      expect(body.messages[0].content).toContain('Vedic astrologer');
+      expect(body.messages[0].content).toContain(mockAstrologyData.fullName);
+      expect(body.messages[0].content).toContain(mockAstrologyData.dateOfBirth);
+      expect(body.messages[0].content).toContain('Personality Traits');
+      expect(body.messages[0].content).toContain('Relationship Compatibility');
     });
   });
 
   describe('Palmistry Analysis', () => {
-    const mockPalmistryData = {
-      dominantHand: 'right',
-      images: {
-        leftPalm: 'data:image/jpeg;base64,/9j/4AAQ...',
-        rightPalm: 'data:image/jpeg;base64,/9j/4AAQ...'
-      },
-      experienceLevel: 'beginner',
-      interests: ['love', 'career'],
-      relationshipCuriosity: 'How compatible am I?'
+    const mockPalmImages = {
+      leftPalm: 'data:image/jpeg;base64,/9j/4AAQSkZJRg...',
+      rightPalm: 'data:image/jpeg;base64,/9j/4AAQSkZJRg...'
     };
 
     it('should start palmistry analysis successfully', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: { success: true },
-        error: null
-      });
-
-      await service.startPalmistryAnalysis(mockUserId, mockPalmistryData);
-
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('spiritual-analysis', {
-        body: expect.objectContaining({
-          userId: mockUserId,
-          analysisType: 'palmistry'
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [{
+            text: JSON.stringify({
+              hand_type: 'Earth',
+              major_lines: { heart_line: 'deep and clear', head_line: 'straight' },
+              relationship_insights: { compatibility: 'high emotional intelligence' }
+            })
+          }]
         })
-      });
+      } as Response);
+
+      await service.startPalmistryAnalysis(mockUserId, mockPalmImages);
+
+      expect(fetch).toHaveBeenCalled();
+      expect(mockSupabase.from).toHaveBeenCalledWith('ai_analysis_status');
+      expect(mockSupabase.from).toHaveBeenCalledWith('personal_predictions');
     });
 
-    it('should handle 404 gracefully for palmistry', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: null,
-        error: { message: 'Failed to send a request to the Edge Function' }
-      });
+    it('should handle missing palm images', async () => {
+      const invalidImages = { leftPalm: '', rightPalm: '' };
 
-      // Throws SPIRITUAL_ANALYSIS_UNAVAILABLE (inner throw replaces 404 message)
-      await expect(service.startPalmistryAnalysis(mockUserId, mockPalmistryData))
-        .rejects.toThrow('SPIRITUAL_ANALYSIS_UNAVAILABLE');
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [{ text: '{"test": "response"}' }]
+        })
+      } as Response);
+
+      await service.startPalmistryAnalysis(mockUserId, invalidImages);
+
+      // Should still proceed with analysis (template analysis)
+      expect(fetch).toHaveBeenCalled();
     });
   });
 
   describe('Numerology Analysis', () => {
     const mockNumerologyData = {
-      birthDate: '1990-01-01',
-      fullBirthName: 'John William Doe',
-      currentName: 'John Doe',
-      relationshipChallenges: 'Communication issues'
+      fullName: 'John Doe',
+      dateOfBirth: '1990-01-01'
     };
 
     it('should start numerology analysis successfully', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: { success: true },
-        error: null
-      });
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [{
+            text: JSON.stringify({
+              life_path_number: 7,
+              expression_number: 3,
+              soul_urge_number: 5,
+              compatibility_insights: { best_matches: [2, 6, 9] }
+            })
+          }]
+        })
+      } as Response);
 
       await service.startNumerologyAnalysis(mockUserId, mockNumerologyData);
 
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('spiritual-analysis', {
-        body: {
-          userId: mockUserId,
-          analysisType: 'numerology',
-          data: {
-            birthDate: '1990-01-01',
-            fullBirthName: 'John William Doe',
-            currentName: 'John Doe',
-            relationshipChallenges: 'Communication issues'
-          }
-        }
-      });
+      expect(fetch).toHaveBeenCalled();
+      
+      const call = (fetch as jest.MockedFunction<typeof fetch>).mock.calls[0];
+      const body = JSON.parse(call[1]?.body as string);
+      
+      expect(body.messages[0].content).toContain('Life Path Number');
+      expect(body.messages[0].content).toContain('Expression Number');
+      expect(body.messages[0].content).toContain(mockNumerologyData.fullName);
     });
 
-    it('should handle 404 gracefully for numerology', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: null,
-        error: { message: 'Failed to send a request to the Edge Function' }
-      });
+    it('should calculate numerology correctly in prompt', async () => {
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ content: [{ text: '{}' }] })
+      } as Response);
 
-      // Throws SPIRITUAL_ANALYSIS_UNAVAILABLE (inner throw replaces 404 message)
-      await expect(service.startNumerologyAnalysis(mockUserId, mockNumerologyData))
-        .rejects.toThrow('SPIRITUAL_ANALYSIS_UNAVAILABLE');
-    });
-  });
+      await service.startNumerologyAnalysis(mockUserId, mockNumerologyData);
 
-  describe('Handwriting Analysis', () => {
-    const mockHandwritingData = {
-      writingSamples: {
-        emotional: 'base64-emotional-sample',
-        conflict: 'base64-conflict-sample'
-      },
-      preferredHand: 'right',
-      writingStyle: 'cursive',
-      writingSpeed: 'moderate',
-      pressureLevel: 'medium'
-    };
-
-    it('should start handwriting analysis successfully', async () => {
-      mockSupabase.functions.invoke.mockResolvedValue({
-        data: { success: true },
-        error: null
-      });
-
-      await service.startHandwritingAnalysis(mockUserId, mockHandwritingData);
-
-      expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('spiritual-analysis', {
-        body: expect.objectContaining({
-          userId: mockUserId,
-          analysisType: 'handwriting'
-        })
-      });
+      const call = (fetch as jest.MockedFunction<typeof fetch>).mock.calls[0];
+      const body = JSON.parse(call[1]?.body as string);
+      
+      expect(body.messages[0].content).toContain('Calculation from birth date');
+      expect(body.messages[0].content).toContain('Calculation from full name');
+      expect(body.messages[0].content).toContain('Personal Year Analysis');
     });
   });
 
   describe('Analysis Status Management', () => {
     it('should get analysis status for user', async () => {
       const mockStatusData = [
-        { analysis_type: 'astrology', status: 'completed', user_id: mockUserId },
-        { analysis_type: 'palmistry', status: 'processing', user_id: mockUserId }
+        { analysis_type: 'astrology', status: 'completed' },
+        { analysis_type: 'palmistry', status: 'processing' }
       ];
 
-      const chain = mockQueryChain({ data: mockStatusData, error: null });
-      mockSupabase.from.mockReturnValue(chain);
+      mockSupabase.from.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          eq: jest.fn().mockResolvedValue({
+            data: mockStatusData,
+            error: null
+          })
+        })
+      });
 
       const status = await service.getAnalysisStatus(mockUserId);
 
-      expect(mockSupabase.from).toHaveBeenCalledWith('ai_analysis_status');
-      expect(chain.select).toHaveBeenCalledWith('*');
-      expect(chain.eq).toHaveBeenCalledWith('user_id', mockUserId);
-      expect(status).toEqual(mockStatusData);
-    });
-
-    it('should filter by analysis type when provided', async () => {
-      const chain = mockQueryChain({ data: [{ analysis_type: 'astrology', status: 'completed' }], error: null });
-      mockSupabase.from.mockReturnValue(chain);
-
-      await service.getAnalysisStatus(mockUserId, 'astrology');
-
-      // eq called twice: once for user_id, once for analysis_type
-      expect(chain.eq).toHaveBeenCalledWith('user_id', mockUserId);
-      expect(chain.eq).toHaveBeenCalledWith('analysis_type', 'astrology');
+      expect(status).toEqual({
+        astrology: { type: 'astrology', status: 'completed' },
+        palmistry: { type: 'palmistry', status: 'processing' }
+      });
     });
 
     it('should handle database errors in status retrieval', async () => {
-      const chain = mockQueryChain({ data: null, error: new Error('Database error') });
-      mockSupabase.from.mockReturnValue(chain);
+      mockSupabase.from.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          eq: jest.fn().mockResolvedValue({
+            data: null,
+            error: new Error('Database error')
+          })
+        })
+      });
 
       const status = await service.getAnalysisStatus(mockUserId);
-      expect(status).toEqual([]);
+
+      expect(status).toEqual({});
     });
   });
 
@@ -272,115 +273,122 @@ describe('AIAnalysisService', () => {
     it('should get completed analysis results', async () => {
       const mockResultsData = [
         {
-          analysis_type: 'astrology',
-          status: 'completed',
-          result_data: { personality: 'analytical' },
-          updated_at: '2023-01-01T00:00:00Z'
+          prediction_type: 'astrology',
+          prediction_data: { personality: 'analytical' },
+          generated_at: '2023-01-01T00:00:00Z',
+          confidence_score: 0.85
         }
       ];
 
-      const chain = mockQueryChain({ data: mockResultsData, error: null });
-      mockSupabase.from.mockReturnValue(chain);
+      mockSupabase.from.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          eq: jest.fn().mockReturnValue({
+            eq: jest.fn().mockReturnValue({
+              order: jest.fn().mockResolvedValue({
+                data: mockResultsData,
+                error: null
+              })
+            })
+          })
+        })
+      });
 
       const results = await service.getAnalysisResults(mockUserId);
 
-      expect(mockSupabase.from).toHaveBeenCalledWith('ai_analysis_status');
-      expect(chain.eq).toHaveBeenCalledWith('user_id', mockUserId);
-      expect(chain.eq).toHaveBeenCalledWith('status', 'completed');
-      expect(results).toEqual(mockResultsData);
-    });
-
-    it('should return empty array on error', async () => {
-      const chain = mockQueryChain({ data: null, error: new Error('Query failed') });
-      mockSupabase.from.mockReturnValue(chain);
-
-      const results = await service.getAnalysisResults(mockUserId);
-      expect(results).toEqual([]);
+      expect(results.astrology).toEqual({
+        data: { personality: 'analytical' },
+        generated_at: '2023-01-01T00:00:00Z',
+        confidence_score: 0.85
+      });
     });
   });
 
-  describe('Personal Predictions', () => {
-    it('should get personal predictions', async () => {
-      const mockPredictions = [
-        { prediction_type: 'astrology', prediction_data: { insight: 'growth year' } }
-      ];
+  describe('Error Handling', () => {
+    it('should handle network failures', async () => {
+      (fetch as jest.MockedFunction<typeof fetch>).mockRejectedValueOnce(
+        new Error('Network error')
+      );
 
-      const chain = mockQueryChain({ data: mockPredictions, error: null });
-      mockSupabase.from.mockReturnValue(chain);
-
-      const predictions = await service.getPersonalPredictions(mockUserId);
-
-      expect(mockSupabase.from).toHaveBeenCalledWith('personal_predictions');
-      expect(predictions).toEqual(mockPredictions);
-    });
-
-    it('should return empty array on error', async () => {
-      const chain = mockQueryChain({ data: null, error: new Error('DB error') });
-      mockSupabase.from.mockReturnValue(chain);
-
-      const predictions = await service.getPersonalPredictions(mockUserId);
-      expect(predictions).toEqual([]);
-    });
-  });
-
-  describe('Analysis Completion Check', () => {
-    it('should return true when analysis is completed', async () => {
-      const chain = mockQueryChain({ data: { status: 'completed' }, error: null });
-      mockSupabase.from.mockReturnValue(chain);
-
-      const completed = await service.isAnalysisCompleted(mockUserId, 'astrology');
-      expect(completed).toBe(true);
-    });
-
-    it('should return false when analysis is not completed', async () => {
-      const chain = mockQueryChain({ data: { status: 'processing' }, error: null });
-      mockSupabase.from.mockReturnValue(chain);
-
-      const completed = await service.isAnalysisCompleted(mockUserId, 'astrology');
-      expect(completed).toBe(false);
-    });
-
-    it('should return false on error', async () => {
-      const chain = mockQueryChain({ data: null, error: new Error('Not found') });
-      mockSupabase.from.mockReturnValue(chain);
-
-      const completed = await service.isAnalysisCompleted(mockUserId, 'astrology');
-      expect(completed).toBe(false);
-    });
-  });
-
-  describe('Spiritual Profile Completeness', () => {
-    it('should get spiritual profile data', async () => {
-      const mockProfile = {
-        completeness_score: 75,
-        has_palmistry: true,
-        has_astrology: true,
-        has_numerology: false,
-        has_handwriting_analysis: false
+      const astrologyData = {
+        dateOfBirth: '1990-01-01',
+        timeOfBirth: '10:30',
+        placeOfBirth: 'New York',
+        fullName: 'John Doe',
+        userId: mockUserId
       };
 
-      const chain = mockQueryChain({ data: mockProfile, error: null });
-      mockSupabase.from.mockReturnValue(chain);
+      await service.startAstrologyAnalysis(astrologyData);
 
-      const profile = await service.getSpiritualProfileCompleteness(mockUserId);
-
-      expect(mockSupabase.from).toHaveBeenCalledWith('user_spiritual_profiles');
-      expect(profile).toEqual(mockProfile);
+      // Should update status to failed
+      expect(mockSupabase.from).toHaveBeenCalledWith('ai_analysis_status');
     });
 
-    it('should return defaults when no profile exists', async () => {
-      const chain = mockQueryChain({ data: null, error: new Error('No rows') });
-      mockSupabase.from.mockReturnValue(chain);
+    it('should handle malformed JSON responses', async () => {
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [{ text: 'invalid json content' }]
+        })
+      } as Response);
 
-      const profile = await service.getSpiritualProfileCompleteness(mockUserId);
+      const astrologyData = {
+        dateOfBirth: '1990-01-01',
+        timeOfBirth: '10:30',
+        placeOfBirth: 'New York',
+        fullName: 'John Doe',
+        userId: mockUserId
+      };
 
-      expect(profile).toEqual({
-        completeness_score: 0,
-        has_palmistry: false,
-        has_astrology: false,
-        has_numerology: false,
-        has_handwriting_analysis: false
-      });
+      await service.startAstrologyAnalysis(astrologyData);
+
+      // Should still store result as structured text
+      expect(mockSupabase.from).toHaveBeenCalledWith('personal_predictions');
+    });
+  });
+
+  describe('Performance and Rate Limiting', () => {
+    it('should handle rate limiting gracefully', async () => {
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        text: async () => 'Rate limit exceeded'
+      } as Response);
+
+      const astrologyData = {
+        dateOfBirth: '1990-01-01',
+        timeOfBirth: '10:30',
+        placeOfBirth: 'New York',
+        fullName: 'John Doe',
+        userId: mockUserId
+      };
+
+      await service.startAstrologyAnalysis(astrologyData);
+
+      // Should update status to failed with rate limit error
+      expect(mockSupabase.from).toHaveBeenCalledWith('ai_analysis_status');
+    });
+
+    it('should use appropriate model and token limits', async () => {
+      (fetch as jest.MockedFunction<typeof fetch>).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ content: [{ text: '{}' }] })
+      } as Response);
+
+      const astrologyData = {
+        dateOfBirth: '1990-01-01',
+        timeOfBirth: '10:30',
+        placeOfBirth: 'New York',
+        fullName: 'John Doe',
+        userId: mockUserId
+      };
+
+      await service.startAstrologyAnalysis(astrologyData);
+
+      const call = (fetch as jest.MockedFunction<typeof fetch>).mock.calls[0];
+      const body = JSON.parse(call[1]?.body as string);
+      
+      expect(body.model).toBe('claude-3-sonnet-20240229');
+      expect(body.max_tokens).toBe(4000);
     });
   });
 });

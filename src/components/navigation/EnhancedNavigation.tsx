@@ -49,7 +49,7 @@ const EnhancedNavigation: React.FC<EnhancedNavigationProps> = ({
   customBreadcrumbs,
   className = ''
 }) => {
-  const { user, signOut, getUserDisplayName } = useAuth();
+  const { user, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -102,7 +102,7 @@ const EnhancedNavigation: React.FC<EnhancedNavigationProps> = ({
       children: [
         {
           id: 'pair-codes',
-          label: 'Pair Code Centre',
+          label: 'Pair Code Center',
           path: '/pair-codes',
           icon: QrCode,
           description: 'Generate connection codes'
@@ -271,7 +271,7 @@ const EnhancedNavigation: React.FC<EnhancedNavigationProps> = ({
             <div className="hidden md:flex items-center space-x-2">
               <User className="h-4 w-4 text-gray-500" />
               <span className="text-sm text-gray-600 dark:text-gray-400">
-                {getUserDisplayName()}
+                {user?.profile?.first_name || 'User'}
               </span>
             </div>
             <button

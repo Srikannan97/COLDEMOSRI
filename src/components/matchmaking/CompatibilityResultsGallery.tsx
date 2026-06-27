@@ -136,64 +136,128 @@ const CompatibilityResultsGallery: React.FC<CompatibilityResultsGalleryProps> = 
       setIsLoading(true);
       setError(null);
 
-      // Fetch real compatibility results from database
-      const { data: matchData, error: matchError } = await database.supabase
-        .from('partner_compatibility_matches')
-        .select(`
-          id,
-          user_id,
-          partner_user_id,
-          compatibility_score,
-          analysis_status,
-          compatibility_details,
-          created_at
-        `)
-        .eq('analysis_status', 'completed')
-        .not('compatibility_score', 'is', null)
-        .order('compatibility_score', { ascending: false })
-        .limit(20);
-
-      if (matchError) throw matchError;
-
-      const realResults: AnonymousCompatibilityResult[] = (matchData || []).map((match, idx) => {
-        const details = match.compatibility_details || {};
-        const dims = details.dimensions || {};
-        return {
-          id: match.id || String(idx),
-          anonymous_id: `Match #${1000 + idx}`,
-          overall_compatibility: match.compatibility_score || 0,
-          psychological_compatibility: dims.psychological?.score || 0,
-          spiritual_compatibility: dims.vedic?.score || 0,
-          lifestyle_compatibility: dims.communication?.score || 0,
-          values_compatibility: dims.values?.score || 0,
-          shared_strengths: details.strengths || [],
-          complementary_areas: [],
-          growth_opportunities: details.challenges || [],
-          compatibility_highlights: details.strengths?.slice(0, 4) || [],
+      // TODO: Replace with actual database call
+      // const results = await database.getAnonymousCompatibilityResults();
+      
+      // Mock data for anonymous couple compatibility results
+      const mockResults: AnonymousCompatibilityResult[] = [
+        {
+          id: '1',
+          anonymous_id: 'Match #1247',
+          overall_compatibility: 92,
+          psychological_compatibility: 89,
+          spiritual_compatibility: 96,
+          lifestyle_compatibility: 87,
+          values_compatibility: 91,
+          shared_strengths: ['Deep Communication', 'Emotional Intelligence', 'Spiritual Growth', 'Conflict Resolution'],
+          complementary_areas: ['Introversion/Extraversion Balance', 'Analytical/Intuitive Thinking', 'Structure/Flexibility'],
+          growth_opportunities: ['Financial Planning Alignment', 'Social Energy Management'],
+          compatibility_highlights: [
+            'Exceptional spiritual connection and shared practices',
+            'Strong emotional attunement and empathy',
+            'Complementary communication styles that enhance understanding',
+            'Aligned long-term relationship goals'
+          ],
           spiritual_insights: {
-            palmistry_compatibility: 0,
-            astrology_compatibility: dims.vedic?.score || 0,
-            numerology_compatibility: 0,
-            handwriting_compatibility: 0
+            palmistry_compatibility: 94,
+            astrology_compatibility: 97,
+            numerology_compatibility: 98,
+            handwriting_compatibility: 91
           },
           demographic_summary: {
-            age_range: 'Not disclosed',
-            location_region: 'Not disclosed',
-            relationship_duration: 'Not disclosed'
+            age_range: '28-32 & 26-30',
+            location_region: 'San Francisco Bay Area',
+            relationship_duration: '1.5-2 years'
           },
-          recommended_focus_areas: details.challenges?.slice(0, 3) || [],
-          coaching_plan_summary: details.guidance?.overallOutlook || '',
-          estimated_progress_timeline: '',
+          recommended_focus_areas: ['Deepening Intimacy', 'Future Planning', 'Spiritual Practices Integration'],
+          coaching_plan_summary: 'Focus on leveraging spiritual connection for deeper intimacy and aligned life planning',
+          estimated_progress_timeline: '3-6 months for significant improvements',
+          connection_available: true,
+          privacy_level: 'open_connection',
+          assessment_completed_date: new Date().toISOString(),
+          analysis_confidence_score: 94,
+          total_assessment_questions: 76,
+          spiritual_modalities_count: 4
+        },
+        {
+          id: '2',
+          anonymous_id: 'Match #1832',
+          overall_compatibility: 78,
+          psychological_compatibility: 82,
+          spiritual_compatibility: 71,
+          lifestyle_compatibility: 84,
+          values_compatibility: 76,
+          shared_strengths: ['Adventure & Travel', 'Physical Fitness', 'Career Ambition', 'Social Connections'],
+          complementary_areas: ['Detail-Oriented/Big Picture', 'Planned/Spontaneous', 'Reserved/Outgoing'],
+          growth_opportunities: ['Spiritual Connection Building', 'Emotional Vulnerability', 'Conflict Resolution'],
+          compatibility_highlights: [
+            'Strong lifestyle compatibility with shared active interests',
+            'Complementary professional skills and ambitions',
+            'Similar social energy and friend group integration',
+            'Aligned financial goals and spending habits'
+          ],
+          spiritual_insights: {
+            palmistry_compatibility: 68,
+            astrology_compatibility: 75,
+            numerology_compatibility: 72,
+            handwriting_compatibility: 69
+          },
+          demographic_summary: {
+            age_range: '31-35 & 29-33',
+            location_region: 'Austin Metro Area',
+            relationship_duration: '6 months - 1 year'
+          },
+          recommended_focus_areas: ['Spiritual Exploration Together', 'Emotional Intimacy', 'Communication Deepening'],
+          coaching_plan_summary: 'Build on lifestyle compatibility to develop deeper emotional and spiritual connection',
+          estimated_progress_timeline: '4-8 months for meaningful growth',
+          connection_available: true,
+          privacy_level: 'limited_sharing',
+          assessment_completed_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+          analysis_confidence_score: 87,
+          total_assessment_questions: 76,
+          spiritual_modalities_count: 3
+        },
+        {
+          id: '3',
+          anonymous_id: 'Match #2094',
+          overall_compatibility: 85,
+          psychological_compatibility: 91,
+          spiritual_compatibility: 83,
+          lifestyle_compatibility: 79,
+          values_compatibility: 88,
+          shared_strengths: ['Intellectual Connection', 'Personal Growth', 'Family Values', 'Community Service'],
+          complementary_areas: ['Creative/Logical Processing', 'High Energy/Calm Presence', 'Risk-Taking/Security-Focused'],
+          growth_opportunities: ['Lifestyle Synchronization', 'Leisure Activity Alignment', 'Work-Life Balance'],
+          compatibility_highlights: [
+            'Exceptional psychological compatibility with deep understanding',
+            'Strong shared values around family and community',
+            'Complementary intellectual and creative strengths',
+            'High potential for long-term stability and growth'
+          ],
+          spiritual_insights: {
+            palmistry_compatibility: 87,
+            astrology_compatibility: 80,
+            numerology_compatibility: 85,
+            handwriting_compatibility: 79
+          },
+          demographic_summary: {
+            age_range: '34-38 & 32-36',
+            location_region: 'Seattle Metropolitan',
+            relationship_duration: '3-4 years'
+          },
+          recommended_focus_areas: ['Lifestyle Integration', 'Recreational Planning', 'Stress Management'],
+          coaching_plan_summary: 'Optimize lifestyle coordination while maintaining individual strengths and interests',
+          estimated_progress_timeline: '2-4 months for lifestyle improvements',
           connection_available: false,
           privacy_level: 'anonymous',
-          assessment_completed_date: match.created_at || new Date().toISOString(),
-          analysis_confidence_score: 80,
+          assessment_completed_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+          analysis_confidence_score: 91,
           total_assessment_questions: 76,
-          spiritual_modalities_count: Object.keys(dims).length
-        };
-      });
+          spiritual_modalities_count: 4
+        }
+      ];
 
-      setResults(realResults);
+      setResults(mockResults);
 
     } catch (error: any) {
       console.error('Error loading anonymous compatibility results:', error);

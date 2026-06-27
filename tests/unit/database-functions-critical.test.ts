@@ -12,7 +12,9 @@ import {
   getCoupleMembers,
   createUserProfile,
   callTherapyOperation,
-  generatePairCode
+  uploadPalmistryPhoto,
+  generatePairCode,
+  usePairCode
 } from '../../src/lib/database';
 
 // Mock Supabase client
@@ -140,35 +142,33 @@ describe('Critical Database Functions Unit Tests', () => {
         label: 'A'
       };
 
-      // First call for 'couples' table, second for 'couple_members'
-      (supabase.from as jest.Mock)
-        .mockReturnValueOnce({
-          insert: jest.fn().mockReturnValue({
-            select: jest.fn().mockReturnValue({
-              single: jest.fn().mockResolvedValue({
-                data: mockCoupleData,
-                error: null
-              })
+      (supabase.from as jest.Mock).mockReturnValue({
+        insert: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            single: jest.fn().mockResolvedValue({
+              data: mockCoupleData,
+              error: null
             })
           })
         })
-        .mockReturnValueOnce({
-          insert: jest.fn().mockReturnValue({
-            select: jest.fn().mockReturnValue({
-              single: jest.fn().mockResolvedValue({
-                data: mockMemberData,
-                error: null
-              })
+      });
+
+      // Second call for couple_members
+      (supabase.from as jest.Mock).mockReturnValueOnce({
+        insert: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            single: jest.fn().mockResolvedValue({
+              data: mockMemberData,
+              error: null
             })
           })
-        });
+        })
+      });
 
       const result = await createCouple(mockAuthUser, mockUserData);
 
       expect(result.couple.id).toBe('couple-direct-123');
-      expect(result.pairCode).toBeDefined();
-      expect(typeof result.pairCode).toBe('string');
-      expect(result.pairCode.length).toBeGreaterThan(0);
+      expect(result.pairCode).toMatch(/^[A-Z0-9]{8}$/);
     });
 
     it('should handle database errors gracefully', async () => {
@@ -181,15 +181,41 @@ describe('Critical Database Functions Unit Tests', () => {
         .rejects.toThrow('Server operation failed');
     });
 
-    it('should propagate authentication errors from server', async () => {
-      (global.fetch as jest.Mock).mockResolvedValueOnce({
-        ok: false,
-        status: 401,
-        json: async () => ({ error: 'Unauthorized' })
+    it('should handle authentication token issues with retry', async () => {
+      let callCount = 0;
+      (global.fetch as jest.Mock).mockImplementation(() => {
+        callCount++;
+        if (callCount <= 2) {
+          return Promise.resolve({
+            ok: false,
+            status: 401,
+            json: async () => ({ error: 'Unauthorized' })
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            data: {
+              couple: { id: 'couple-retry-123' },
+              pairCode: 'RETRY123'
+            }
+          })
+        });
       });
 
-      await expect(createCouple(mockAuthUser, mockUserData))
-        .rejects.toThrow('Unauthorized');
+      // Mock session retrieval for retry
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: {
+          session: {
+            access_token: 'refreshed-token'
+          }
+        }
+      });
+
+      const result = await createCouple(mockAuthUser, mockUserData);
+      
+      expect(callCount).toBe(3); // Initial call + 2 retries
+      expect(result.couple.id).toBe('couple-retry-123');
     });
   });
 
@@ -295,12 +321,9 @@ describe('Critical Database Functions Unit Tests', () => {
     it('should handle RLS policy infinite recursion error', async () => {
       (supabase.from as jest.Mock).mockReturnValue({
         select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockResolvedValue({
-            data: null,
-            error: {
-              code: '42P17',
-              message: 'Infinite recursion detected in policy'
-            }
+          eq: jest.fn().mockRejectedValue({
+            code: '42P17',
+            message: 'Infinite recursion detected in policy'
           })
         })
       });
@@ -427,14 +450,14 @@ describe('Critical Database Functions Unit Tests', () => {
       const mockAuthUser = { id: 'test-user', email: 'test@example.com' };
       const mockUserData = { firstName: 'Test', lastName: 'User' };
 
-      // Simulate multiple concurrent requests with unique index-based IDs
-      const promises = Array(5).fill(null).map((_, idx) => {
+      // Simulate multiple concurrent requests
+      const promises = Array(5).fill(null).map(() => {
         (global.fetch as jest.Mock).mockResolvedValueOnce({
           ok: true,
           json: async () => ({
             data: {
-              couple: { id: `couple-concurrent-${idx}` },
-              pairCode: `CODE${idx}`
+              couple: { id: `couple-${Date.now()}` },
+              pairCode: `CODE${Math.random().toString(36).substring(7)}`
             }
           })
         });

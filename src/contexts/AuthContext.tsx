@@ -4,7 +4,6 @@ import { supabase } from '../lib/supabase';
 import { createUserProfile } from '../lib/database';
 import { getUserRole, isCoach, isAdmin } from '../lib/config';
 import { logger } from '../lib/logger';
-import { getUserDisplayName as getDisplayName } from '../lib/encryption/user-data-encryption';
 import type { UserRole, AuthUser } from '../types/auth';
 
 interface UserJourneyInfo {
@@ -32,7 +31,6 @@ interface AuthContextType {
   refreshUser: () => Promise<void>;
   determineUserJourney: (user: AuthUser, forceRefresh?: boolean) => Promise<UserJourneyInfo>;
   updateUserJourney: (journeyType: 'individual' | 'couples' | 'matchmaking') => void;
-  getUserDisplayName: () => string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -78,94 +76,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       logger.authEvent(event, session?.user?.id, { email: session?.user?.email });
-      logger.info('auth', `Auth state change: ${event}`, {
+      logger.info('auth', `Auth state change: ${event}`, { 
         hasSession: !!session,
         hasUser: !!session?.user,
         userId: session?.user?.id
       });
-
-      // Add timeout protection for TOKEN_REFRESHED events to prevent hanging
-      if (event === 'TOKEN_REFRESHED') {
-        try {
-          // Add aggressive timeout protection for token refresh scenarios
-          const authStatePromise = (async () => {
-            if (session?.user && !profileLoaded) {
-              await loadUserProfile(session.user, session);
-            } else if (session?.user && profileLoaded) {
-              // User already loaded, just update loading state
-              setLoading(false);
-
-              // Update journey info if user changed
-              if (user && user.id === session.user.id) {
-                const journey = await determineUserJourney(user);
-                setUserJourney(journey);
-              }
-            } else {
-              logger.info('auth', 'No session/user - setting user to null');
-              setUser(null);
-              setUserJourney(null);
-              setProfileLoaded(false);
-              setLoading(false);
-            }
-          })();
-
-          // 3-second timeout for token refresh scenarios
-          await Promise.race([
-            authStatePromise,
-            new Promise((_, reject) =>
-              setTimeout(() => reject(new Error('Token refresh timeout')), 3000)
-            )
-          ]);
-        } catch (tokenRefreshError) {
-          logger.warn('auth', 'Token refresh auth state handling timed out, using fallback', {
-            error: tokenRefreshError.message,
-            userId: session?.user?.id
-          });
-
-          // Set minimal state to prevent UI hanging
-          if (session?.user && user?.id === session.user.id) {
-            // User is already loaded, just clear loading state
-            setLoading(false);
-            logger.info('auth', 'Token refresh fallback: keeping existing user state');
-          } else if (session?.user) {
-            // Need to set user state with minimal profile
-            const fallbackRole = getUserRole(session.user.email || '');
-            const fallbackUser = {
-              id: session.user.id,
-              email: session.user.email || '',
-              role: fallbackRole,
-              profile: {
-                id: session.user.id,
-                email: session.user.email || '',
-                role: fallbackRole,
-                created_at: new Date().toISOString()
-              }
-            };
-
-            setUser(fallbackUser);
-            setProfileLoaded(true);
-            setLoading(false);
-            logger.info('auth', 'Token refresh fallback: set minimal user state', {
-              userId: session.user.id,
-              role: fallbackRole
-            });
-          } else {
-            setUser(null);
-            setUserJourney(null);
-            setProfileLoaded(false);
-            setLoading(false);
-          }
-        }
-        return;
-      }
-
-      // Handle other auth events normally
+      
       if (session?.user && !profileLoaded) {
         await loadUserProfile(session.user, session);
       } else if (session?.user && profileLoaded) {
         // User already loaded, just update loading state
         setLoading(false);
-
+        
         // Update journey info if user changed
         if (user && user.id === session.user.id) {
           const journey = await determineUserJourney(user);
@@ -202,9 +124,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .eq('id', authUser.id)
         .maybeSingle();
 
-      // Set timeout for database query - reduced to 2 seconds to fail faster
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Database query timeout')), 2000)
+      // Set timeout for database query
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Database query timeout')), 5000)
       );
 
       let profile, error;
@@ -214,64 +136,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         error = result.error;
       } catch (timeoutError) {
         logger.warn('database', 'Profile query timeout, using fallback', { userId: authUser.id });
-
-        // Set immediate user state to prevent long loading during fallback attempts
-        const immediateRole = getUserRole(authUser.email || '');
-        const immediateUser = {
-          id: authUser.id,
-          email: authUser.email || '',
-          role: immediateRole,
-          profile: {
-            id: authUser.id,
-            email: authUser.email || '',
-            role: immediateRole,
-            created_at: new Date().toISOString()
-          }
-        };
-
-        // Set user immediately to prevent UI freezing
-        setUser(immediateUser);
-        setProfileLoaded(true);
-        setLoading(false);
-
-        logger.info('auth', 'Set immediate user state during fallback', {
-          userId: authUser.id,
-          role: immediateRole
-        });
-        // Try a simpler query as fallback with even shorter timeout
-        try {
-          const simpleFallbackPromise = supabase
-            .from('user_profiles')
-            .select('id, email, role, created_at')
-            .eq('id', authUser.id)
-            .single();
-
-          const fallbackResult = await Promise.race([
-            simpleFallbackPromise,
-            new Promise((_, reject) => setTimeout(() => reject(new Error('Fallback timeout')), 1000))
-          ]);
-
-          profile = fallbackResult.data;
-          error = fallbackResult.error;
-          logger.info('database', 'Fallback query succeeded', { hasProfile: !!profile });
-        } catch (fallbackError) {
-          // If even the simple query fails, create a minimal profile from auth data
-          profile = {
-            id: authUser.id,
-            email: authUser.email,
-            role: getUserRole(authUser.email || ''),
-            created_at: new Date().toISOString()
-          };
-          error = null;
-          logger.warn('database', 'Using auth-based profile fallback', {
-            userId: authUser.id,
-            email: authUser.email,
-            fallbackError: fallbackError.message
-          });
-
-          // User state already set above during timeout, so we can return early
-          return;
-        }
+        profile = null;
+        error = null;
       }
 
       logger.debug('database', 'Profile query completed', { hasProfile: !!profile, error: error?.message });
@@ -284,16 +150,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const role = getUserRole(authUser.email || '');
       logger.info('auth', 'User role determined', { role, email: authUser.email });
 
-      // If no profile exists or is incomplete, create/complete one
-      if (!profile || !profile.role) {
-        const effectiveRole = role || getUserRole(authUser.email || '');
-        logger.info('auth', 'Creating/completing user profile', {
-          userId: authUser.id,
-          role: effectiveRole,
-          hasPartialProfile: !!profile
-        });
-
-        // Set user state IMMEDIATELY with available data - don't wait for database operations
+      // If no profile exists, create one (for existing users)
+      if (!profile) {
+        logger.info('auth', 'Creating new user profile', { userId: authUser.id, role });
+        
+        // Set user state IMMEDIATELY - don't wait for database operations
         const immediateUser = {
           id: authUser.id,
           email: authUser.email || '',
@@ -441,7 +302,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signOut = async () => {
     logger.info('auth', 'User signing out');
     setProfileLoaded(false);
-
+    
     // Clear journey data
     if (user?.id) {
       try {
@@ -450,43 +311,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Ignore localStorage errors
       }
     }
-
-    try {
-      // Add timeout to prevent hanging
-      const signOutPromise = supabase.auth.signOut();
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('SignOut timeout')), 5000)
-      );
-
-      const { error } = await Promise.race([signOutPromise, timeoutPromise]);
-
-      if (error) {
-        logger.error('auth', 'Signout failed', { error: error.message });
-        throw error;
-      }
-
-      logger.info('auth', 'Signout successful');
-    } catch (error: any) {
-      logger.error('auth', 'Signout process failed', { error: error.message });
-      // Continue with logout process even if Supabase signOut fails
+    
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      logger.error('auth', 'Signout failed', { error: error.message });
+      throw error;
     }
-
-    // Clear auth state regardless of Supabase result
+    logger.info('auth', 'Signout successful');
     setUser(null);
     setUserJourney(null);
-    setProfileLoaded(false);
-
-    // Clear all auth-related storage
-    try {
-      localStorage.clear();
-      sessionStorage.clear();
-    } catch (e) {
-      logger.warn('auth', 'Failed to clear storage during logout');
-    }
-
-    // Force navigation to home page
-    logger.info('auth', 'Forcing navigation to home page');
-    window.location.href = '/';
   };
 
   const refreshUser = async () => {
@@ -506,7 +339,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const determineUserJourney = async (authUser: AuthUser, forceRefresh = false): Promise<UserJourneyInfo> => {
     try {
       logger.info('auth', 'Determining user journey', { userId: authUser.id });
-
+      
       // Check for existing journey preference (stored in localStorage for persistence)
       let storedJourney = null;
       try {
@@ -518,19 +351,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e) {
         logger.warn('auth', 'Failed to parse stored journey preference');
       }
-
-      // Check registration context first - if user came from couples registration
-      const registrationContext = sessionStorage.getItem('registrationContext');
-      const urlParams = new URLSearchParams(window.location.search);
-      const coupleParam = urlParams.get('couple');
-      const labelParam = urlParams.get('label');
-
-      logger.info('auth', 'Registration context detected', {
-        registrationContext,
-        coupleParam,
-        labelParam,
-        currentPath: window.location.pathname
-      });
 
       // Get profile data to make intelligent routing decisions
       const { data: profileData } = await supabase
@@ -574,94 +394,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let dashboardPath: string;
       let isTransition = false;
 
-      // IMPORTANT: Users are only "couples" if they have actual compatibility results with partners
-      // Priority 1: Check if user has compatibility results (not just couple membership)
-      let hasCompatibilityResults = false;
-
+      // Priority 1: If user is already part of a couple, they're on couples journey
       if (coupleData?.couple_id) {
-        try {
-          // Check if this couple has completed assessments and has compatibility results
-          const { data: compatibilityResults } = await supabase
-            .from('couple_compatibility_analysis')
-            .select('id')
-            .eq('couple_id', coupleData.couple_id)
-            .limit(1);
-
-          // Also check for couple members count (need at least 2 for compatibility)
-          const { data: membersList } = await supabase
-            .from('couple_members')
-            .select('user_id')
-            .eq('couple_id', coupleData.couple_id);
-
-          hasCompatibilityResults = (compatibilityResults?.length > 0) && (membersList?.length >= 2);
-
-          logger.info('auth', 'Couple compatibility check', {
-            coupleId: coupleData.couple_id,
-            hasCompatibilityResults,
-            compatibilityCount: compatibilityResults?.length || 0,
-            memberCount: membersList?.length || 0
-          });
-        } catch (compatibilityError) {
-          logger.warn('auth', 'Error checking compatibility results', { error: compatibilityError });
-          hasCompatibilityResults = false;
-        }
-      }
-
-      if (hasCompatibilityResults) {
         journeyType = 'couples';
         dashboardPath = '/dashboard';
-        logger.info('auth', 'User has compatibility results - couples journey', { coupleId: coupleData.couple_id });
+        logger.info('auth', 'User is part of a couple - couples journey', { coupleId: coupleData.couple_id });
       }
-      // Priority 2: Check if user is actively looking for matchmaking (has indicated interest)
-      else if (profileData?.matchmaking_status === 'available' &&
+      // Priority 2: Check matchmaking intent (high profile completion + available status)
+      else if (profileData?.matchmaking_status === 'available' && 
                profileData?.profile_completeness_score >= 80) {
         journeyType = 'matchmaking';
         dashboardPath = '/individual/dashboard';
         logger.info('auth', 'User is actively seeking matches - matchmaking journey');
       }
-      // Priority 3: ALL other users are individual users (including couple_creators without compatibility results)
-      // Users remain individual until they have actual compatibility results with partners
+      // Priority 3: Check stored preference or landing page source
+      else if (storedJourney?.journeyType && !forceRefresh) {
+        journeyType = storedJourney.journeyType;
+        dashboardPath = storedJourney.dashboardPath;
+        isTransition = storedJourney.isTransition || false;
+        logger.info('auth', 'Using stored journey preference', { journeyType });
+      }
+      // Priority 4: Check URL parameters or referrer for landing page source
       else {
-        journeyType = 'individual';
-        dashboardPath = '/individual/dashboard';
-
-        // Special case: User has couple_id but no compatibility results yet (partner hasn't joined)
-        if (coupleData?.couple_id) {
-          logger.info('auth', 'User has couple ID but no compatibility results - remaining individual until partner joins', {
-            coupleId: coupleData.couple_id,
-            userLabel: coupleData.label
-          });
-
-          // Store couple context for when partner joins
-          try {
-            sessionStorage.setItem('pendingCoupleId', coupleData.couple_id);
-            sessionStorage.setItem('pendingCoupleLabel', coupleData.label);
-          } catch (e) {
-            logger.warn('auth', 'Failed to store couple context');
-          }
+        const urlParams = new URLSearchParams(window.location.search);
+        const landingSource = urlParams.get('source') || sessionStorage.getItem('landingSource');
+        
+        if (landingSource === 'couples' || window.location.pathname.includes('/couples')) {
+          journeyType = 'couples';
+          dashboardPath = '/dashboard';
+        } else if (landingSource === 'matchmaking' || window.location.pathname.includes('/matchmaking')) {
+          journeyType = 'matchmaking';
+          dashboardPath = '/individual/dashboard';
+        } else {
+          // Default to individual journey for self-discovery
+          journeyType = 'individual';
+          dashboardPath = '/individual/dashboard';
         }
-
-        // Store the registration context for later use (but user is still individual)
-        if (registrationContext === 'couples' || coupleParam || labelParam) {
-          logger.info('auth', 'User came from couples registration but remains individual until paired', {
-            registrationContext,
-            coupleParam,
-            labelParam
-          });
-          // Store this context for when they need to invite or join their partner
-          try {
-            sessionStorage.setItem('pendingCouplesJourney', 'true');
-            if (labelParam) {
-              sessionStorage.setItem('pendingCoupleLabel', labelParam);
-            }
-          } catch (e) {
-            logger.warn('auth', 'Failed to store pending couples journey context');
-          }
-        }
-
-        logger.info('auth', 'User is individual (not yet paired with partner)', {
-          journeyType,
-          hasPendingCouplesIntent: !!(registrationContext === 'couples' || coupleParam || labelParam)
+        
+        logger.info('auth', 'Determined journey from context', { 
+          journeyType, 
+          landingSource, 
+          currentPath: window.location.pathname 
         });
       }
 
@@ -741,8 +514,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signOut,
     refreshUser,
     determineUserJourney,
-    updateUserJourney,
-    getUserDisplayName: () => getDisplayName(user, user?.profile)
+    updateUserJourney
   };
 
   return (

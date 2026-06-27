@@ -630,7 +630,7 @@ const MatchmakingPreferences: React.FC<MatchmakingPreferencesProps> = ({
                 Spiritual Insights Weighting
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-                Customise how much weight each spiritual insight carries in your compatibility matching
+                Customize how much weight each spiritual insight carries in your compatibility matching
               </p>
 
               <div className="space-y-6">

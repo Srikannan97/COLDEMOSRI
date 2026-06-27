@@ -152,11 +152,6 @@ export class MessageEncryption {
    */
   static async generateKeyPair(): Promise<EncryptionKeys> {
     try {
-      // Check if crypto.subtle is available
-      if (!crypto || !crypto.subtle) {
-        throw new Error('WebCrypto API not available in this environment');
-      }
-
       const keyPair = await crypto.subtle.generateKey(
         {
           name: this.ALGORITHM,

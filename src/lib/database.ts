@@ -1,7 +1,6 @@
 import { supabase } from './supabase';
 import { isCoach, isAdmin } from './config';
 import { logger } from './logger';
-import { decryptUserDataSync, isEncrypted } from './encryption/user-data-encryption';
 import type { 
   AppUser, 
   Couple, 
@@ -431,14 +430,12 @@ export const createSubmission = async (assessmentId: string, userId: string) => 
 
     if (error) {
       console.error('Error creating submission:', error);
-
-      // Handle different policy errors
-      if (error.code === '42501') {
-        throw new Error('Authentication required: Please sign in to continue with the assessment. If you are signed in, please refresh the page.');
-      } else if (error.code === '42P17' && error.message?.includes('infinite recursion')) {
+      
+      // Handle policy errors
+      if (error.code === '42P17' && error.message?.includes('infinite recursion')) {
         throw new Error('Database policy error: Cannot create submission due to recursive policies. Please contact support.');
       }
-
+      
       throw error;
     }
     return data;
@@ -492,28 +489,16 @@ export const completeSubmission = async (submissionId: string) => {
 
 // Consent Management
 export const saveConsents = async (coupleId: string, userId: string, consents: Partial<Consents>) => {
-  logger.info('database', 'Saving consents', { coupleId, userId });
-
+  console.log('Saving consents:', { coupleId, userId, consents });
+  
   // Validate consent consistency before saving
   const spiritualFeatures = ['allow_palmistry', 'allow_astrology', 'allow_numerology', 'allow_handwriting'];
   const hasSpiritualFeatures = spiritualFeatures.some(feature => consents[feature as keyof Consents] === true);
-
+  
   if (hasSpiritualFeatures && consents.share_with_coach === false) {
-    logger.warn('database', 'Adjusting consents: spiritual features require coach sharing');
+    console.warn('Adjusting consents: spiritual features require coach sharing');
     consents.share_with_coach = true;
   }
-
-  // Fetch previous consents for audit trail
-  let previousConsents: any = null;
-  try {
-    const { data: existing } = await supabase
-      .from('consents')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .eq('user_id', userId)
-      .single();
-    previousConsents = existing;
-  } catch { /* no previous consents */ }
 
   try {
     const { data, error } = await supabase
@@ -532,85 +517,43 @@ export const saveConsents = async (coupleId: string, userId: string, consents: P
       .single();
 
     if (error) {
+      console.error('Failed to save consents:', error);
+      
       // Handle specific RLS or constraint errors
       if (error.code === '42501' || error.message?.includes('policy')) {
         throw new Error('Permission denied: Unable to save consent preferences');
       }
-
+      
       if (error.message?.includes('consent_consistency')) {
         throw new Error('Consent conflict: Spiritual features require coach sharing to be enabled');
       }
-
+      
       throw error;
     }
-
-    // Log consent change for GDPR audit trail
-    try {
-      await supabase.from('consent_audit_log').insert({
-        user_id: userId,
-        couple_id: coupleId,
-        action: previousConsents ? 'updated' : 'created',
-        previous_values: previousConsents || null,
-        new_values: consents,
-        changed_at: new Date().toISOString()
-      });
-    } catch (auditError) {
-      // Don't fail the consent save if audit logging fails
-      logger.warn('database', 'Failed to log consent audit trail', { auditError });
-    }
-
+    
+    console.log('Consents saved successfully:', data);
     return data;
   } catch (error) {
-    logger.error('database', 'Failed to save consents', { error });
+    console.error('Database operation failed:', error);
+    
+    // Fallback to localStorage for debugging
+    localStorage.setItem(`consents_${coupleId}_${userId}`, JSON.stringify(consents));
+    console.log('Saved consents to localStorage as fallback');
+    
     throw error;
   }
 };
 
 export const getConsents = async (coupleId: string, userId: string) => {
-  try {
-    // First check if any consent records exist to avoid 406 errors
-    const { data: records, error: countError } = await supabase
-      .from('consents')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .eq('user_id', userId)
-      .limit(1);
+  const { data, error } = await supabase
+    .from('consents')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .eq('user_id', userId)
+    .single();
 
-    if (countError) {
-      console.log('Error checking consents:', countError.message);
-      throw countError;
-    }
-
-    // If no records found, return null (expected for first-time users)
-    if (!records || records.length === 0) {
-      console.log(`No existing consents found for couple ${coupleId} and user ${userId}`);
-      return null;
-    }
-
-    // Return the first (and should be only) record
-    return records[0];
-  } catch (error: any) {
-    // Handle specific error codes gracefully
-    if (error.code === 'PGRST116' || error.message?.includes('No rows found')) {
-      console.log('No consent records found (expected for new users)');
-      return null;
-    }
-
-    // Handle RLS policy errors
-    if (error.code === '42501' || error.message?.includes('policy')) {
-      console.warn('Access denied to consents table - user may not have permission');
-      return null;
-    }
-
-    // Handle table not found errors
-    if (error.code === '42P01' || error.message?.includes('relation') || error.message?.includes('does not exist')) {
-      console.warn('Consents table not found - may be in development setup');
-      return null;
-    }
-
-    console.error('Failed to fetch consents:', error);
-    throw error;
-  }
+  if (error && error.code !== 'PGRST116') throw error;
+  return data;
 };
 
 // Coaching Plans & Tasks
@@ -731,13 +674,7 @@ export const sendMessage = async (
   return data;
 };
 
-export const getMessagesForCouple = async (
-  coupleId: string,
-  userId?: string,
-  options: { limit?: number; offset?: number } = {}
-) => {
-  const { limit = 50, offset = 0 } = options;
-
+export const getMessagesForCouple = async (coupleId: string, userId?: string) => {
   let query = supabase
     .from('partner_messages')
     .select(`
@@ -751,9 +688,7 @@ export const getMessagesForCouple = async (
     query = query.or(`from_user_id.eq.${userId},to_user_id.eq.${userId}`);
   }
 
-  const { data, error } = await query
-    .order('created_at', { ascending: true })
-    .range(offset, offset + limit - 1);
+  const { data, error } = await query.order('created_at', { ascending: true });
 
   if (error) throw error;
   return data;
@@ -897,50 +832,15 @@ export const savePalmistrySubmission = async (
     additionalData?: any;
   }
 ) => {
-  let effectiveCoupleId = coupleId;
-
-  // For individual users, create a default couple record if needed
-  if (coupleId === userId) {
-    // Check if individual user already has a couple record
-    const { data: existingCouple } = await supabase
-      .from('couples')
-      .select('id')
-      .eq('id', userId)
-      .single();
-
-    if (!existingCouple) {
-      // Create a default couple record for individual user
-      const { data: newCouple, error: coupleError } = await supabase
-        .from('couples')
-        .insert({
-          id: userId,
-          couple_name: `Individual User ${userId.slice(0, 8)}`,
-          created_at: new Date().toISOString(),
-          status: 'individual'
-        })
-        .select('id')
-        .single();
-
-      if (coupleError) {
-        throw new Error(`Failed to create couple record: ${coupleError.message}`);
-      }
-      effectiveCoupleId = newCouple.id;
-    } else {
-      effectiveCoupleId = existingCouple.id;
-    }
-  }
-
   const { data, error } = await supabase
     .from('palmistry_submissions')
     .insert({
-      couple_id: effectiveCoupleId,
+      couple_id: coupleId,
       user_id: userId,
       dominant_hand: palmData.dominantHand,
       left_palm_path: palmData.leftPalmPath,
       right_palm_path: palmData.rightPalmPath,
-      notes: palmData.notes,
-      experience_level: 'beginner',
-      context: 'spiritual_analysis'
+      notes: palmData.notes
     })
     .select()
     .single();
@@ -952,7 +852,7 @@ export const savePalmistrySubmission = async (
       .insert({
         user_id: userId,
         entity_type: 'palmistry_additional',
-        entity_id: userId, // Use userId as entity_id for individual attachments
+        entity_id: coupleId,
         file_name: `palmistry_context_${userId}.json`,
         file_url: JSON.stringify(palmData.additionalData),
         description: 'Additional palmistry analysis context and preferences'
@@ -1103,57 +1003,20 @@ export const saveAttachment = async (
   fileUrl: string,
   description?: string
 ) => {
-  try {
-    const { data, error } = await supabase
-      .from('document_attachments')
-      .insert({
-        user_id: userId,
-        entity_type: entityType,
-        entity_id: coupleId,
-        file_name: fileName,
-        file_url: fileUrl,
-        description: description || null
-      })
-      .select()
-      .single();
-
-    if (error) {
-      // Check if it's a permission error (403/RLS policy)
-      if (error.code === '42501' || error.message.includes('permission') || error.message.includes('policy') || error.message.includes('forbidden')) {
-        console.warn(`Attachment save blocked by RLS policy for ${entityType}, continuing without database record`);
-        // Return a mock successful response to not break the flow
-        return {
-          id: `fallback_${Date.now()}`,
-          user_id: userId,
-          entity_type: entityType,
-          entity_id: coupleId,
-          file_name: fileName,
-          file_url: fileUrl,
-          description: description || null,
-          created_at: new Date().toISOString()
-        };
-      }
-      throw error;
-    }
-
-    return data;
-  } catch (error: any) {
-    // Additional catch for any other 403-related errors
-    if (error.status === 403 || error.message?.includes('403') || error.message?.includes('forbidden')) {
-      console.warn(`403 error caught in saveAttachment for ${entityType}, using fallback approach`);
-      return {
-        id: `fallback_${Date.now()}`,
-        user_id: userId,
-        entity_type: entityType,
-        entity_id: coupleId,
-        file_name: fileName,
-        file_url: fileUrl,
-        description: description || null,
-        created_at: new Date().toISOString()
-      };
-    }
-    throw error;
-  }
+  const { data, error } = await supabase
+    .from('document_attachments')
+    .insert({
+      user_id: userId,
+      entity_type: entityType,
+      entity_id: coupleId,
+      file_name: fileName,
+      file_url: fileUrl,
+      description: description || null
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
 };
 
 // Enhanced Spiritual Data Collection with Comprehensive Context
@@ -1504,10 +1367,7 @@ export const getUserProfile = async (userId: string) => {
     .eq('id', userId)
     .single();
 
-  if (error) {
-    if (error.code === 'PGRST116') return null;
-    throw error;
-  }
+  if (error) throw error;
   return data;
 };
 
@@ -1717,8 +1577,8 @@ export const uploadPalmistryPhoto = async (
     filePath = `${coupleId}/${userId}/palmistry/${handType}_palm_${timestamp}_${randomSuffix}.${fileExtension}`;
   }
 
-  // Upload the file to user-uploads bucket (more likely to exist)
-  const uploadResult = await uploadFile('user-uploads', filePath, file, {
+  // Upload the file
+  const uploadResult = await uploadFile('palmistry-photos', filePath, file, {
     contentType: file.type,
     upsert: true
   });
@@ -1726,13 +1586,13 @@ export const uploadPalmistryPhoto = async (
   // Return both the upload result and the public URL
   return {
     ...uploadResult,
-    publicUrl: getPublicUrl('user-uploads', filePath),
+    publicUrl: getPublicUrl('palmistry-photos', filePath),
     filePath
   };
 };
 
 export const deletePalmistryPhoto = async (filePath: string) => {
-  return await deleteFile('user-uploads', filePath);
+  return await deleteFile('palmistry-photos', filePath);
 };
 
 // Coach Assignment Functions
@@ -1925,27 +1785,9 @@ export const getIndividualUserProfile = async (userId: string): Promise<Individu
 
     if (error) {
       if (error.code === 'PGRST116') {
-        // No profile found - create a fallback profile
-        console.info('No individual profile found, creating fallback');
-        return {
-          id: `fallback-${userId}`,
-          user_id: userId,
-          birth_date: null,
-              display_name: null,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        };
+        return null; // No profile found
       }
-      console.warn('Error fetching individual profile:', error.message);
-      // Return fallback instead of throwing
-      return {
-        id: `fallback-${userId}`,
-        user_id: userId,
-        birth_date: null,
-        display_name: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
+      throw error;
     }
 
     return data;
@@ -1958,26 +1800,11 @@ export const getIndividualUserProfile = async (userId: string): Promise<Individu
 /**
  * Create or update individual user profile
  */
-export const upsertIndividualUserProfile = async (profile: any): Promise<any> => {
+export const upsertIndividualUserProfile = async (profile: Partial<IndividualUserProfile>): Promise<IndividualUserProfile> => {
   try {
-    // Only use fields that exist in the individual_user_profiles schema
-    // NOTE: birth_time and birth_place do NOT exist — birth data stored in user_profiles and astrology_birthdata
-    const safeProfile = {
-      user_id: profile.user_id,
-      ...(profile.birth_date && { birth_date: profile.birth_date }),
-      ...(profile.display_name && { display_name: profile.display_name }),
-      ...(profile.matchmaking_status && { matchmaking_status: profile.matchmaking_status }),
-      ...(profile.profile_completeness_score !== undefined && { profile_completeness_score: profile.profile_completeness_score }),
-      ...(profile.astrology_analysis_completed !== undefined && { astrology_analysis_completed: profile.astrology_analysis_completed }),
-      ...(profile.numerology_analysis_completed !== undefined && { numerology_analysis_completed: profile.numerology_analysis_completed }),
-      ...(profile.palmistry_analysis_completed !== undefined && { palmistry_analysis_completed: profile.palmistry_analysis_completed }),
-      ...(profile.handwriting_analysis_completed !== undefined && { handwriting_analysis_completed: profile.handwriting_analysis_completed }),
-      ...(profile.psychological_assessment_completed !== undefined && { psychological_assessment_completed: profile.psychological_assessment_completed })
-    };
-
     const { data, error } = await supabase
       .from('individual_user_profiles')
-      .upsert(safeProfile, { onConflict: 'user_id' })
+      .upsert(profile)
       .select('*')
       .single();
 
@@ -2270,46 +2097,119 @@ export const getActiveMatchmakingUsers = async (currentUserId?: string) => {
  * Initialize default profile data for a new individual user
  */
 export const initializeIndividualUserProfile = async (userId: string): Promise<{
-  profile: any;
-  preferences: any;
-  privacy: any;
+  profile: IndividualUserProfile;
+  preferences: IndividualMatchmakingPreferences;
+  privacy: IndividualPrivacySettings;
 }> => {
-  // Each sub-call is independently try/catch'd — a failure in one must not
-  // prevent the others from succeeding or the function from returning.
-
-  // 1. Individual profile
-  let profile: any;
   try {
-    profile = await upsertIndividualUserProfile({ user_id: userId });
-  } catch {
-    profile = {
-      id: `fallback-${userId}`,
+    // Create default individual profile
+    const profile = await upsertIndividualUserProfile({
       user_id: userId,
-      display_name: '',
       matchmaking_status: 'available',
+      relationship_status: 'single',
+      looking_for: 'long_term',
       profile_completeness_score: 0,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-  }
+      profile_completion_steps: {},
+      psychological_assessment_completed: false,
+      palmistry_analysis_completed: false,
+      astrology_analysis_completed: false,
+      numerology_analysis_completed: false,
+      handwriting_analysis_completed: false,
+      analysis_completion_status: {},
+      spiritual_insights_preferences: {
+        palmistry_enabled: true,
+        astrology_enabled: true,
+        numerology_enabled: true,
+        handwriting_enabled: true,
+        sharing_level: 'anonymous_analysis_only'
+      },
+      personality_traits: {},
+      interests_hobbies: [],
+      values_beliefs: {},
+      lifestyle_preferences: {},
+      relationship_goals: {},
+      relationship_history_summary: {},
+      communication_style: {},
+      personal_growth_areas: [],
+      therapy_openness: {},
+      coaching_preferences: {},
+      email_verified: false,
+      phone_verified: false,
+      identity_verified: false,
+      background_check_status: 'not_requested'
+    });
 
-  // 2. Matchmaking preferences — use only user_id to avoid column mismatch
-  let preferences: any = null;
-  try {
-    preferences = await upsertUserMatchmakingPreferences({ user_id: userId });
-  } catch {
-    // Table may have different columns than expected — use null fallback
-  }
+    // Create default matchmaking preferences
+    const preferences = await upsertUserMatchmakingPreferences({
+      user_id: userId,
+      preferred_age_min: 18,
+      preferred_age_max: 99,
+      preferred_gender: [],
+      preferred_location_distance: 50,
+      location_flexibility: 'regional',
+      height_preferences: {},
+      body_type_preferences: [],
+      physical_attraction_importance: 5,
+      smoking_preference: 'no_preference',
+      drinking_preference: 'no_preference',
+      exercise_importance: 5,
+      diet_preferences: [],
+      children_importance: 5,
+      religion_importance: 5,
+      political_alignment_importance: 3,
+      cultural_background_importance: 3,
+      education_importance: 5,
+      career_ambition_importance: 5,
+      income_importance: 3,
+      communication_style_preferences: {},
+      personality_type_preferences: [],
+      emotional_intelligence_importance: 8,
+      spiritual_compatibility_importance: 5,
+      personal_growth_importance: 7,
+      therapy_openness_importance: 6,
+      deal_breakers: [],
+      must_haves: [],
+      flexible_preferences: [],
+      compatibility_weight_psychological: 30,
+      compatibility_weight_spiritual: 20,
+      compatibility_weight_lifestyle: 25,
+      compatibility_weight_values: 25,
+      learning_enabled: true,
+      feedback_history: [],
+      preference_evolution: {}
+    });
 
-  // 3. Privacy settings — use only user_id to avoid column mismatch
-  let privacy: any = null;
-  try {
-    privacy = await upsertUserPrivacySettings({ user_id: userId });
-  } catch {
-    // Table may have different columns than expected — use null fallback
-  }
+    // Create default privacy settings
+    const privacy = await upsertUserPrivacySettings({
+      user_id: userId,
+      profile_visibility: 'limited',
+      photo_visibility: 'matches_only',
+      discoverable_in_search: true,
+      allow_contact_from: 'matches_only',
+      show_last_active: false,
+      show_online_status: false,
+      psychological_data_sharing: 'summary_only',
+      spiritual_data_sharing: 'anonymous_analysis_only',
+      relationship_history_sharing: 'patterns_only',
+      location_precision: 'city_only',
+      location_sharing_radius: 25,
+      require_match_to_message: true,
+      allow_voice_messages: false,
+      allow_video_calls: false,
+      message_encryption_required: true,
+      allow_profile_analytics: true,
+      contribute_to_research: false,
+      personalized_recommendations: true,
+      allow_social_media_linking: false,
+      allow_background_checks: false,
+      allow_reference_verification: false
+    });
 
-  return { profile, preferences, privacy };
+    return { profile, preferences, privacy };
+  } catch (error) {
+    console.error('Error initializing individual user profile:', error);
+    throw error;
+  }
 };
 
 // =====================================================
@@ -2362,81 +2262,17 @@ export const getUserPredictionPrivacySettings = async (userId: string) => {
 };
 
 export const getUserSpiritualInsights = async (userId: string): Promise<IndividualSpiritualInsights[]> => {
-  console.log(`🔍 getUserSpiritualInsights called for user: ${userId}`);
-
   try {
-    // First try to get from the standard individual_spiritual_insights table
-    console.log(`📊 Querying individual_spiritual_insights table...`);
-    const { data: insightsData, error: insightsError } = await supabase
+    const { data, error } = await supabase
       .from('individual_spiritual_insights')
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
-    console.log(`📊 individual_spiritual_insights result:`, {
-      count: insightsData?.length || 0,
-      error: insightsError?.message || 'none'
-    });
-
-    // Also get from ai_analysis_status table where edge function stores results
-    console.log(`📊 Querying ai_analysis_status table...`);
-    const { data: analysisData, error: analysisError } = await supabase
-      .from('ai_analysis_status')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('status', 'completed')
-      .in('analysis_type', ['astrology', 'numerology', 'palmistry', 'handwriting'])
-      .order('created_at', { ascending: false });
-
-    console.log(`📊 ai_analysis_status result:`, {
-      count: analysisData?.length || 0,
-      error: analysisError?.message || 'none',
-      data: analysisData || []
-    });
-
-    let combinedInsights: IndividualSpiritualInsights[] = [];
-
-    // Add insights from standard table
-    if (!insightsError && insightsData) {
-      combinedInsights = [...insightsData];
-      console.log(`📊 Added ${insightsData.length} insights from individual_spiritual_insights table`);
-    }
-
-    // Convert analysis results to insights format
-    if (!analysisError && analysisData) {
-      console.log(`📊 Converting ${analysisData.length} analysis records to insights format`);
-      const convertedInsights = analysisData.map(analysis => ({
-        id: analysis.id,
-        user_id: analysis.user_id,
-        insight_type: analysis.analysis_type,
-        insight_category: 'spiritual_analysis',
-        insight_data: analysis.result_data,
-        confidence_score: analysis.result_data?.confidence || 85,
-        source_analysis: [analysis.analysis_type],
-        created_at: analysis.created_at,
-        updated_at: analysis.updated_at,
-        is_active: true,
-        display_priority: 1,
-        metadata: {
-          source: 'ai_analysis_status',
-          originalAnalysisType: analysis.analysis_type,
-          ...analysis.result_data?.metadata
-        }
-      }));
-      combinedInsights = [...combinedInsights, ...convertedInsights];
-      console.log(`📊 Total insights after conversion: ${combinedInsights.length}`);
-    }
-
-    console.log(`✅ Final result: ${combinedInsights.length} spiritual insights for user ${userId}:`, {
-      fromInsightsTable: insightsData?.length || 0,
-      fromAnalysisTable: analysisData?.length || 0,
-      total: combinedInsights.length,
-      insights: combinedInsights.map(i => ({ id: i.id, type: i.insight_type, confidence: i.confidence_score }))
-    });
-
-    return combinedInsights;
+    if (error) throw error;
+    return data || [];
   } catch (error) {
-    console.error('❌ Error fetching user spiritual insights:', error);
+    console.error('Error fetching user spiritual insights:', error);
     throw error;
   }
 };
@@ -2565,12 +2401,10 @@ export const updateUserLastActive = async (userId: string): Promise<void> => {
       .update({ last_active_at: new Date().toISOString() })
       .eq('user_id', userId);
 
-    if (error) {
-      // Non-critical — individual_user_profiles may not have a row yet
-      console.warn('updateUserLastActive:', error.message);
-    }
-  } catch {
-    // Swallow — this is a non-critical background update
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error updating user last active:', error);
+    throw error;
   }
 };
 
@@ -3016,281 +2850,5 @@ export const checkUserStorageQuota = async (userId: string, maxMB: number = 100)
     console.error('Error checking storage quota:', error);
     return true; // Default to allowing uploads
   }
-};
-
-// ===========================================
-// COMPATIBILITY PARTNERSHIP FUNCTIONS
-// ===========================================
-
-export interface CompatibilityPartner {
-  matchId: string;
-  partnerId: string;
-  partnerName: string;
-  partnerEmail: string;
-  compatibilityScore: number | null;
-  analysisStatus: string;
-  pairCode: string | null;
-  createdAt: string;
-  details: any;
-}
-
-/**
- * Create a compatibility partnership when User B redeems User A's pair code.
- */
-export const createCompatibilityPartnership = async (
-  redeemingUserId: string,
-  pairCodeId: string,
-  codeCreatorUserId: string
-): Promise<{ matchId: string } | null> => {
-  try {
-    // Check if partnership already exists
-    const { data: existing } = await supabase
-      .from('partner_compatibility_matches')
-      .select('id')
-      .or(`and(user_id.eq.${codeCreatorUserId},partner_user_id.eq.${redeemingUserId}),and(user_id.eq.${redeemingUserId},partner_user_id.eq.${codeCreatorUserId})`)
-      .limit(1);
-
-    if (existing && existing.length > 0) {
-      return { matchId: existing[0].id };
-    }
-
-    // Create the match record
-    const { data, error } = await supabase
-      .from('partner_compatibility_matches')
-      .insert({
-        user_id: codeCreatorUserId,
-        partner_user_id: redeemingUserId,
-        analysis_status: 'pending',
-        pair_code: pairCodeId,
-        compatibility_score: null,
-        compatibility_breakdown: {},
-        compatibility_details: {},
-        created_at: new Date().toISOString()
-      })
-      .select('id')
-      .single();
-
-    if (error) throw error;
-    return { matchId: data.id };
-  } catch (error) {
-    console.error('Error creating compatibility partnership:', error);
-    return null;
-  }
-};
-
-/**
- * Get all compatibility partners for a user (both directions).
- */
-export const getCompatibilityPartners = async (userId: string): Promise<CompatibilityPartner[]> => {
-  try {
-    // Get matches where user is either the creator or the partner
-    const { data: matches, error } = await supabase
-      .from('partner_compatibility_matches')
-      .select('*')
-      .or(`user_id.eq.${userId},partner_user_id.eq.${userId}`)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    if (!matches || matches.length === 0) return [];
-
-    // Get partner user info
-    const partnerIds = matches.map(m =>
-      m.user_id === userId ? m.partner_user_id : m.user_id
-    );
-
-    const { data: profiles } = await supabase
-      .from('user_profiles')
-      .select('id, first_name, last_name, email')
-      .in('id', partnerIds);
-
-    const profileMap: Record<string, any> = {};
-    if (profiles) {
-      for (const p of profiles) {
-        profileMap[p.id] = p;
-      }
-    }
-
-    return matches.map(m => {
-      const partnerId = m.user_id === userId ? m.partner_user_id : m.user_id;
-      const profile = profileMap[partnerId] || {};
-
-      // Decrypt partner names — they may be stored encrypted in user_profiles
-      let partnerName = 'Unknown';
-      const rawFirst = profile.first_name || '';
-      const rawLast = profile.last_name || '';
-
-      if (rawFirst) {
-        const decFirst = isEncrypted(rawFirst) ? decryptUserDataSync(rawFirst) : rawFirst;
-        const decLast = rawLast ? (isEncrypted(rawLast) ? decryptUserDataSync(rawLast) : rawLast) : '';
-        const parts = [decFirst, decLast].filter(Boolean).join(' ');
-        // Only use decrypted name if it's valid (not still encrypted or placeholder)
-        if (parts && !parts.includes('[ENCRYPTED]') && !isEncrypted(parts)) {
-          partnerName = parts;
-        } else {
-          // Fallback to email prefix
-          partnerName = profile.email?.split('@')[0] || 'Partner';
-        }
-      } else if (profile.email) {
-        partnerName = profile.email.split('@')[0];
-      }
-
-      return {
-        matchId: m.id,
-        partnerId,
-        partnerName,
-        partnerEmail: profile.email || '',
-        compatibilityScore: m.compatibility_score,
-        analysisStatus: m.analysis_status || 'pending',
-        pairCode: m.pair_code,
-        createdAt: m.created_at,
-        details: m.compatibility_details || {}
-      };
-    });
-  } catch (error) {
-    console.error('Error fetching compatibility partners:', error);
-    return [];
-  }
-};
-
-/**
- * Redeem a compatibility pair code: look up the code, create the partnership, increment usage.
- */
-export const redeemCompatibilityCode = async (
-  redeemingUserId: string,
-  code: string
-): Promise<{ matchId: string; creatorUserId: string } | null> => {
-  try {
-    // Look up the code
-    const pairCode = await getPairCodeByCode(code);
-    if (!pairCode) throw new Error('Invalid code. Please check and try again.');
-
-    // Validate code is active and not expired
-    const now = new Date();
-    if (!pairCode.is_active || new Date(pairCode.expires_at) < now) {
-      throw new Error('This code has expired. Please ask for a new one.');
-    }
-    if (pairCode.usage_count >= pairCode.usage_limit) {
-      throw new Error('This code has reached its usage limit.');
-    }
-
-    // Get the code creator's user_id
-    const { data: codeRecord } = await supabase
-      .from('enhanced_pair_codes')
-      .select('user_id')
-      .eq('id', pairCode.id)
-      .single();
-
-    if (!codeRecord) throw new Error('Could not find code owner.');
-
-    const creatorUserId = codeRecord.user_id;
-
-    // Don't allow self-pairing
-    if (creatorUserId === redeemingUserId) {
-      throw new Error('You cannot use your own code.');
-    }
-
-    // Create the partnership
-    const result = await createCompatibilityPartnership(redeemingUserId, pairCode.id, creatorUserId);
-    if (!result) throw new Error('Failed to create partnership.');
-
-    // Increment usage count using RPC or direct update
-    await supabase
-      .from('enhanced_pair_codes')
-      .update({ usage_count: pairCode.usage_count + 1 })
-      .eq('id', pairCode.id);
-
-    return { matchId: result.matchId, creatorUserId };
-  } catch (error: any) {
-    console.error('Error redeeming compatibility code:', error);
-    throw error;
-  }
-};
-
-// ─── GDPR Data Deletion ────────────────────────────────────────
-// Cascading delete of all user-related records across all tables
-export const cascadeDeleteUser = async (userId: string) => {
-  // Delete from leaf tables first, then parent tables
-  const deletionOrder = [
-    'chat_messages',
-    'partner_messages',
-    'acharya_conversations',
-    'acharya_sessions',
-    'acharya_user_context_cache',
-    'acharya_proactive_engagement',
-    'personal_predictions',
-    'transit_predictions',
-    'dasha_periods',
-    'prediction_confidence_scores',
-    'voice_submissions',
-    'voice_analysis_results',
-    'handwriting_submissions',
-    'graphology_analysis_results',
-    'palmistry_submissions',
-    'palm_analysis_results',
-    'numerology_profiles',
-    'numerology_analysis_results',
-    'astrology_birthdata',
-    'birth_chart_calculations',
-    'vedic_analysis_results',
-    'vedic_compatibility_scores',
-    'assessment_responses',
-    'assessment_results',
-    'domain_scores',
-    'assessment_submissions',
-    'coaching_tasks',
-    'habit_tracking',
-    'emotional_regulation_logs',
-    'progress_metrics',
-    'coaching_plans',
-    'coach_assignments',
-    'compatibility_results',
-    'compatibility_invitations',
-    'compatibility_partnerships',
-    'couple_members',
-    'individual_user_profiles',
-    'individual_spiritual_insights',
-    'individual_readiness_indicators',
-    'individual_privacy_settings',
-    'consent_audit_log',
-    'user_consents',
-    'user_profiles'
-  ];
-
-  const errors: Array<{ table: string; error: string }> = [];
-
-  for (const table of deletionOrder) {
-    const { error } = await supabase
-      .from(table)
-      .delete()
-      .eq('user_id', userId);
-
-    if (error && !error.message?.includes('does not exist') && error.code !== '42P01') {
-      errors.push({ table, error: error.message });
-    }
-  }
-
-  // Delete couples where user is creator (orphaned couples)
-  const { data: createdCouples } = await supabase
-    .from('couples')
-    .select('id')
-    .eq('creator_id', userId);
-
-  if (createdCouples && createdCouples.length > 0) {
-    for (const couple of createdCouples) {
-      await supabase.from('couples').delete().eq('id', couple.id);
-    }
-  }
-
-  logger.info('database', 'GDPR cascade delete completed', {
-    userId,
-    tablesProcessed: deletionOrder.length,
-    errors: errors.length > 0 ? errors : 'none'
-  });
-
-  if (errors.length > 0) {
-    throw new Error(`GDPR deletion completed with ${errors.length} errors: ${JSON.stringify(errors)}`);
-  }
-
-  return { success: true, tablesProcessed: deletionOrder.length };
 };
 

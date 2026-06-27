@@ -26,27 +26,11 @@ import {
   Mic
 } from 'lucide-react';
 import * as database from '../../lib/database';
-import { supabase, getIndividualUserProfile } from '../../lib/database';
-import { usePageVisibilityFix, StyledSelect, StyledTextArea, StyledInput, StyledOption } from './SpiritualDataCollectionFix';
+import { supabase } from '../../lib/database';
 import { logger } from '../../lib/logger';
 import { VoiceAnalysisCapture } from './VoiceAnalysisCapture';
 import { VoiceAnalysisDisplay } from './VoiceAnalysisDisplay';
 import AcharyaChatWidget from '../chatbot/AcharyaChatWidget';
-import HandDetectionCamera from './HandDetectionCamera';
-import FaceCamera from './FaceCamera';
-import { BirthDatePicker } from '../ui/BirthDatePicker';
-import {
-  enhancePredictionsOnPalmistryComplete,
-  enhancePredictionsOnHandwritingComplete,
-  enhancePredictionsOnVoiceComplete
-} from '../../lib/predictions/enhancementService';
-import {
-  analyzePalmistryData,
-  analyzeAstrologyData,
-  analyzeNumerologyData,
-  analyzeHandwritingData,
-  analyzeVoiceData
-} from '../../lib/analysis-service';
 
 const SpiritualDataCollection: React.FC = () => {
   const navigate = useNavigate();
@@ -61,17 +45,7 @@ const SpiritualDataCollection: React.FC = () => {
   const [uploadProgress, setUploadProgress] = useState<{left?: number, right?: number}>({});
   const [error, setError] = useState<string | null>(null);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
-  const [showHandDetectionCamera, setShowHandDetectionCamera] = useState<'left' | 'right' | null>(null);
-  const [showFaceCamera, setShowFaceCamera] = useState(false);
-  const [backgroundAnalysis, setBackgroundAnalysis] = useState<{
-    palmistry: { status: 'idle' | 'processing' | 'completed', progress: number }
-  }>({
-    palmistry: { status: 'idle', progress: 0 }
-  });
   
-  // Page visibility fix for loading state issues
-  usePageVisibilityFix(isLoading, setIsLoading);
-
   // Enhanced spiritual data states
   const [palmistryData, setPalmistryData] = useState({
     dominantHand: '',
@@ -154,143 +128,25 @@ const SpiritualDataCollection: React.FC = () => {
   });
 
   useEffect(() => {
-    // Prevent multiple loads with loading state check
-    if (user && !isLoading) {
-      if (coupleId) {
-        loadConsents();
-      } else {
-        // Individual user mode - load individual spiritual preferences
-        loadIndividualPreferences();
-      }
+    if (user && coupleId) {
+      loadConsents();
     }
-  }, [user, coupleId]); // Removed isLoading from dependencies to prevent loops
+  }, [user, coupleId]);
 
   const loadConsents = async () => {
     if (!user || !coupleId) return;
-
+    
     try {
       const consentsData = await database.getConsents(coupleId, user.id);
       setConsents(consentsData);
-
+      
       // Skip to assessment if no spiritual insights are enabled
-      if (!consentsData || (!consentsData.allow_palmistry && !consentsData.allow_astrology &&
+      if (!consentsData || (!consentsData.allow_palmistry && !consentsData.allow_astrology && 
           !consentsData.allow_numerology && !consentsData.allow_handwriting)) {
         navigate(`/assessment?couple=${coupleId}&label=${partnerLabel}`);
       }
     } catch (error) {
       console.error('Failed to load consents:', error);
-    }
-  };
-
-  const loadIndividualPreferences = async () => {
-    if (!user) return;
-
-    try {
-      // Check if user already provided birth information during registration
-      const userProfile = await getIndividualUserProfile(user.id);
-      const hasCompleteProfile = userProfile && userProfile.birth_date && userProfile.display_name;
-
-      if (hasCompleteProfile) {
-        // If user already has complete profile data, allow them to proceed with additional spiritual analysis
-        // but don't redirect to avoid infinite loops
-        console.log('✅ User already has complete profile data - allowing additional spiritual analysis');
-        // Continue with spiritual data collection instead of redirecting
-      }
-
-      // For individual users, enable all spiritual insights by default
-      const defaultPreferences = {
-        allow_palmistry: true,
-        allow_astrology: true,
-        allow_numerology: true,
-        allow_handwriting: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-
-      setConsents(defaultPreferences);
-
-      // Load existing birth data from user profile to avoid duplicate entry
-      await loadExistingBirthData();
-    } catch (error) {
-      console.error('Failed to load individual preferences:', error);
-      // Set default preferences even if there's an error
-      setConsents({
-        allow_palmistry: true,
-        allow_astrology: true,
-        allow_numerology: true,
-        allow_handwriting: true
-      });
-    }
-  };
-
-  const loadExistingBirthData = async () => {
-    if (!user) return;
-
-    try {
-      // Add timeout to prevent hanging
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Profile load timeout')), 3000)
-      );
-
-      const profilePromise = getIndividualUserProfile(user.id);
-      const userProfile = await Promise.race([profilePromise, timeoutPromise]).catch(() => null);
-
-      if (userProfile && userProfile.birth_date) {
-        // Convert birth_date to format expected by the form
-        const birthDate = userProfile.birth_date.split('T')[0]; // Extract YYYY-MM-DD part
-
-        // Pre-populate astrology data with existing birth date
-        setAstrologyData(prev => ({
-          ...prev,
-          birthDate: birthDate,
-          birthTime: userProfile.birth_time || prev.birthTime,
-          // If location is available, use it
-          birthPlace: userProfile.location_city && userProfile.location_state
-            ? `${userProfile.location_city}, ${userProfile.location_state}`
-            : prev.birthPlace
-        }));
-
-        // Pre-populate numerology data with existing birth date
-        setNumerologyData(prev => ({
-          ...prev,
-          birthDate: birthDate,
-          // If display name is available, use it
-          fullBirthName: userProfile.display_name || prev.fullBirthName,
-          currentName: userProfile.display_name || prev.currentName
-        }));
-
-        // Check if astrology and numerology analyses already exist
-        const [astrologyResults, numerologyResults] = await Promise.all([
-          supabase.from('astrology_birthdata').select('*').eq('user_id', user.id).single(),
-          supabase.from('numerology_profiles').select('*').eq('user_id', user.id).single()
-        ]);
-
-        // Mark steps as completed if data already exists
-        const newCompletedSteps = new Set<number>();
-
-        if (astrologyResults.data && userProfile.birth_time && userProfile.location_city) {
-          newCompletedSteps.add(2); // Astrology step completed
-          console.log('✅ Astrology analysis already completed - skipping step 2');
-        }
-
-        if (numerologyResults.data && userProfile.display_name) {
-          newCompletedSteps.add(3); // Numerology step completed
-          console.log('✅ Numerology analysis already completed - skipping step 3');
-        }
-
-        setCompletedSteps(newCompletedSteps);
-
-        console.log('✅ Loaded existing birth data:', {
-          birthDate,
-          hasLocation: !!(userProfile.location_city && userProfile.location_state),
-          hasDisplayName: !!userProfile.display_name,
-          astrologyCompleted: newCompletedSteps.has(2),
-          numerologyCompleted: newCompletedSteps.has(3)
-        });
-      }
-    } catch (error) {
-      console.error('Failed to load existing birth data:', error);
-      // Don't throw error, just log it - this is optional enhancement
     }
   };
 
@@ -312,7 +168,7 @@ const SpiritualDataCollection: React.FC = () => {
 
 
   const handlePalmistrySubmit = async () => {
-    if (!user) return;
+    if (!user || !coupleId) return;
     
     try {
       setIsLoading(true);
@@ -331,14 +187,11 @@ const SpiritualDataCollection: React.FC = () => {
       let leftPalmUrl: string | undefined;
       let rightPalmUrl: string | undefined;
 
-      // For individual users, use user.id as couple ID
-      const effectiveCoupleId = coupleId || user.id;
-
       if (palmistryData.leftPalmImage) {
         try {
           const uploadResult = await database.uploadPalmistryPhoto(
             user.id,
-            effectiveCoupleId,
+            coupleId,
             'left',
             palmistryData.leftPalmImage
           );
@@ -353,7 +206,7 @@ const SpiritualDataCollection: React.FC = () => {
         try {
           const uploadResult = await database.uploadPalmistryPhoto(
             user.id,
-            effectiveCoupleId,
+            coupleId,
             'right',
             palmistryData.rightPalmImage
           );
@@ -363,8 +216,8 @@ const SpiritualDataCollection: React.FC = () => {
           throw new Error(`Right palm upload failed: ${error.message}`);
         }
       }
-
-      await database.savePalmistrySubmission(effectiveCoupleId, user.id, {
+      
+      await database.savePalmistrySubmission(coupleId, user.id, {
         dominantHand: palmistryData.dominantHand,
         leftPalmPath,
         rightPalmPath,
@@ -377,29 +230,7 @@ const SpiritualDataCollection: React.FC = () => {
           }
         }
       });
-
-      // Enhance existing predictions with palmistry data
-      try {
-        await enhancePredictionsOnPalmistryComplete(user.id, palmistryData);
-        console.log('Enhanced predictions with palmistry analysis');
-      } catch (enhancementError) {
-        console.error('Failed to enhance predictions:', enhancementError);
-      }
-
-      // Trigger AI-powered palmistry analysis in background
-      analyzePalmistryData(user.id, {
-        dominant_hand: palmistryData.dominantHand,
-        additional: {
-          questions: palmistryData.palmistryQuestions,
-          notes: palmistryData.notes,
-          has_left_image: !!palmistryData.leftPalmImage,
-          has_right_image: !!palmistryData.rightPalmImage,
-        }
-      }).then(result => {
-        if (result.success) logger.info('spiritual', 'Palmistry AI analysis completed');
-        else logger.warn('spiritual', 'Palmistry AI analysis failed', { error: result.error });
-      }).catch(err => logger.warn('spiritual', 'Palmistry AI analysis error', { error: err.message }));
-
+      
       setCompletedSteps(prev => new Set(prev).add(1));
       nextStep();
     } catch (error: any) {
@@ -410,7 +241,7 @@ const SpiritualDataCollection: React.FC = () => {
   };
 
   const handleAstrologySubmit = async () => {
-    if (!user) return;
+    if (!user || !coupleId) return;
     
     try {
       setIsLoading(true);
@@ -423,8 +254,7 @@ const SpiritualDataCollection: React.FC = () => {
       // Calculate timezone offset from birth place (simplified)
       const timezoneOffset = new Date().getTimezoneOffset();
       
-      const effectiveCoupleId = coupleId || user.id;
-      await database.saveAstrologyData(effectiveCoupleId, user.id, {
+      await database.saveAstrologyData(coupleId, user.id, {
         dob: astrologyData.birthDate,
         tob: astrologyData.birthTime,
         pob: astrologyData.birthPlace,
@@ -441,18 +271,6 @@ const SpiritualDataCollection: React.FC = () => {
         }
       });
       
-      // Trigger AI-powered astrology analysis in background
-      analyzeAstrologyData(user.id, {
-        date: astrologyData.birthDate,
-        time: astrologyData.birthTime,
-        place: astrologyData.birthPlace,
-        latitude: astrologyData.coordinates.lat ? parseFloat(astrologyData.coordinates.lat) : undefined,
-        longitude: astrologyData.coordinates.lng ? parseFloat(astrologyData.coordinates.lng) : undefined,
-      }).then(result => {
-        if (result.success) logger.info('spiritual', 'Astrology AI analysis completed');
-        else logger.warn('spiritual', 'Astrology AI analysis failed', { error: result.error });
-      }).catch(err => logger.warn('spiritual', 'Astrology AI analysis error', { error: err.message }));
-
       setCompletedSteps(prev => new Set(prev).add(2));
       nextStep();
     } catch (error: any) {
@@ -463,7 +281,7 @@ const SpiritualDataCollection: React.FC = () => {
   };
 
   const handleNumerologySubmit = async () => {
-    if (!user) return;
+    if (!user || !coupleId) return;
     
     try {
       setIsLoading(true);
@@ -490,8 +308,7 @@ const SpiritualDataCollection: React.FC = () => {
       
       setNumerologyData(prev => ({ ...prev, calculatedNumbers }));
       
-      const effectiveCoupleId = coupleId || user.id;
-      await database.saveNumerologyProfile(effectiveCoupleId, user.id, {
+      await database.saveNumerologyProfile(coupleId, user.id, {
         dob: numerologyData.birthDate,
         fullBirthName: numerologyData.fullBirthName,
         currentName: numerologyData.currentName,
@@ -511,16 +328,6 @@ const SpiritualDataCollection: React.FC = () => {
         }
       });
       
-      // Trigger AI-powered numerology analysis in background
-      analyzeNumerologyData(user.id, {
-        birthDate: numerologyData.birthDate,
-        fullName: numerologyData.fullBirthName,
-        currentName: numerologyData.currentName,
-      }).then(result => {
-        if (result.success) logger.info('spiritual', 'Numerology AI analysis completed');
-        else logger.warn('spiritual', 'Numerology AI analysis failed', { error: result.error });
-      }).catch(err => logger.warn('spiritual', 'Numerology AI analysis error', { error: err.message }));
-
       setCompletedSteps(prev => new Set(prev).add(3));
       nextStep();
     } catch (error: any) {
@@ -531,7 +338,7 @@ const SpiritualDataCollection: React.FC = () => {
   };
 
   const handleHandwritingSubmit = async () => {
-    if (!user) return;
+    if (!user || !coupleId) return;
     
     try {
       setIsLoading(true);
@@ -545,8 +352,7 @@ const SpiritualDataCollection: React.FC = () => {
         throw new Error('Please specify your preferred writing hand');
       }
       
-      const effectiveCoupleId = coupleId || user.id;
-      await database.saveHandwritingData(effectiveCoupleId, user.id, {
+      await database.saveHandwritingData(coupleId, user.id, {
         samples: handwritingData.samples,
         writingDetails: handwritingData.writingDetails,
         questions: handwritingData.handwritingQuestions,
@@ -559,14 +365,14 @@ const SpiritualDataCollection: React.FC = () => {
       // Optional media uploads: handwriting image and face photo
       const ts = Date.now();
       if (handwritingData.handwritingImage) {
-        const path = `couples/${effectiveCoupleId}/${user.id}/handwriting-${ts}-${handwritingData.handwritingImage.name}`;
+        const path = `couples/${coupleId}/${user.id}/handwriting-${ts}-${handwritingData.handwritingImage.name}`;
         const { data: up, error: upErr } = await supabase.storage
           .from('palmistry')
           .upload(path, handwritingData.handwritingImage, { upsert: false, contentType: handwritingData.handwritingImage.type });
         if (upErr) throw new Error(`Handwriting photo upload failed: ${upErr.message}`);
         await database.saveAttachment(
           user.id,
-          effectiveCoupleId,
+          coupleId,
           'handwriting_photo',
           `handwriting-${ts}-${handwritingData.handwritingImage.name}`,
           up?.path || path,
@@ -575,46 +381,21 @@ const SpiritualDataCollection: React.FC = () => {
       }
 
       if (handwritingData.faceImage) {
-        const path = `couples/${effectiveCoupleId}/${user.id}/face-${ts}-${handwritingData.faceImage.name}`;
+        const path = `couples/${coupleId}/${user.id}/face-${ts}-${handwritingData.faceImage.name}`;
         const { data: up, error: upErr } = await supabase.storage
           .from('palmistry')
           .upload(path, handwritingData.faceImage, { upsert: false, contentType: handwritingData.faceImage.type });
         if (upErr) throw new Error(`Face photo upload failed: ${upErr.message}`);
         await database.saveAttachment(
           user.id,
-          effectiveCoupleId,
+          coupleId,
           'face_photo',
           `face-${ts}-${handwritingData.faceImage.name}`,
           up?.path || path,
           'Face photo for profile/spiritual analysis'
         );
       }
-
-      // Enhance existing predictions with handwriting data
-      try {
-        await enhancePredictionsOnHandwritingComplete(user.id, handwritingData);
-        console.log('Enhanced predictions with handwriting analysis');
-      } catch (enhancementError) {
-        console.error('Failed to enhance predictions:', enhancementError);
-      }
-
-      // Trigger AI-powered handwriting analysis in background
-      analyzeHandwritingData(user.id, {
-        writing_samples: handwritingData.samples,
-        writing_details: {
-          hand: handwritingData.writingDetails.preferredHand,
-          style: handwritingData.writingDetails.writingStyle,
-          speed: handwritingData.writingDetails.writingSpeed,
-          pressure: handwritingData.writingDetails.writingPressure,
-          slant: handwritingData.writingDetails.writingSlant,
-          size: handwritingData.writingDetails.writingSize,
-          spacing: handwritingData.writingDetails.writingSpacing,
-        }
-      }).then(result => {
-        if (result.success) logger.info('spiritual', 'Handwriting AI analysis completed');
-        else logger.warn('spiritual', 'Handwriting AI analysis failed', { error: result.error });
-      }).catch(err => logger.warn('spiritual', 'Handwriting AI analysis error', { error: err.message }));
-
+      
       setCompletedSteps(prev => new Set(prev).add(4));
       nextStep();
     } catch (error: any) {
@@ -625,7 +406,7 @@ const SpiritualDataCollection: React.FC = () => {
   };
 
   const handleVoiceAnalysisComplete = async (analysis: any) => {
-    if (!user) return;
+    if (!user || !coupleId) return;
     
     try {
       setIsLoading(true);
@@ -643,11 +424,10 @@ const SpiritualDataCollection: React.FC = () => {
       // Save to database via document attachments
       const timestamp = Date.now();
       const filename = `voice-analysis-${prev.currentContext}-${timestamp}.json`;
-      const effectiveCoupleId = coupleId || user.id;
-
+      
       await database.saveAttachment(
         user.id,
-        effectiveCoupleId,
+        coupleId,
         'voice_analysis',
         filename,
         JSON.stringify({
@@ -655,7 +435,7 @@ const SpiritualDataCollection: React.FC = () => {
           analysis: analysis,
           timestamp,
           userId: user.id,
-          coupleId: effectiveCoupleId
+          coupleId
         }),
         `Voice analysis for ${voiceAnalysisData.currentContext} spiritual insights`
       );
@@ -671,34 +451,9 @@ const SpiritualDataCollection: React.FC = () => {
       
       if (completedCount >= enabledContexts.length) {
         // All voice analyses complete
-        // Enhance existing predictions with voice data
-        try {
-          await enhancePredictionsOnVoiceComplete(user.id, voiceAnalysisData.analyses);
-          console.log('Enhanced predictions with voice analysis');
-        } catch (enhancementError) {
-          console.error('Failed to enhance predictions:', enhancementError);
-        }
-
-        // Trigger AI-powered voice analysis in background
-        analyzeVoiceData(user.id, {
-          speakingPace: analysis?.pace || 'moderate',
-          toneDescription: analysis?.tone || 'warm',
-          volume: analysis?.volume || 'moderate',
-          emotionalExpression: analysis?.emotion || 'balanced',
-          voiceQualities: analysis?.qualities || [],
-        }).then(result => {
-          if (result.success) logger.info('spiritual', 'Voice AI analysis completed');
-          else logger.warn('spiritual', 'Voice AI analysis failed', { error: result.error });
-        }).catch(err => logger.warn('spiritual', 'Voice AI analysis error', { error: err.message }));
-
         setCompletedSteps(prev => new Set(prev).add(5));
-        // Navigate appropriately
-        if (coupleId) {
-          navigate(`/couples-dashboard?couple=${coupleId}&label=${partnerLabel}`);
-        } else {
-          // Individual user - go back to dashboard
-          navigate('/dashboard');
-        }
+        // Navigate to couples dashboard
+        navigate(`/couples-dashboard?couple=${coupleId}&label=${partnerLabel}`);
       } else {
         // Move to next context
         const nextContext = enabledContexts.find(ctx => 
@@ -804,65 +559,40 @@ const SpiritualDataCollection: React.FC = () => {
   const nextStep = () => {
     const enabledInsights = getEnabledInsights();
     const currentIndex = enabledInsights.findIndex(step => step.step === currentStep);
-
+    
     if (currentIndex < enabledInsights.length - 1) {
       setCurrentStep(enabledInsights[currentIndex + 1].step);
     } else {
-      // All spiritual insights complete, proceed appropriately
-      if (coupleId) {
-        navigate(`/assessment?couple=${coupleId}&label=${partnerLabel}`);
-      } else {
-        // Individual user - go back to dashboard
-        navigate('/dashboard');
-      }
+      // All spiritual insights complete, proceed to assessment
+      navigate(`/assessment?couple=${coupleId}&label=${partnerLabel}`);
     }
   };
 
   const prevStep = () => {
     const enabledInsights = getEnabledInsights();
     const currentIndex = enabledInsights.findIndex(step => step.step === currentStep);
-
+    
     if (currentIndex > 0) {
       setCurrentStep(enabledInsights[currentIndex - 1].step);
     } else {
-      if (coupleId) {
-        navigate(`/consents?couple=${coupleId}&label=${partnerLabel}`);
-      } else {
-        // Individual user - go back to dashboard
-        navigate('/dashboard');
-      }
+      navigate(`/consents?couple=${coupleId}&label=${partnerLabel}`);
     }
   };
 
   const getEnabledInsights = () => {
     if (!consents) return [];
-
+    
     const insights = [];
-
-    // Only add steps that haven't been completed yet or don't have existing data
-    if (consents.allow_palmistry) {
-      insights.push({ step: 1, name: 'Palmistry', icon: Hand });
-    }
-
-    // Skip astrology if user already has birth data and astrology analysis is completed
-    if (consents.allow_astrology && !(astrologyData.birthDate && astrologyData.birthTime && astrologyData.birthPlace)) {
-      insights.push({ step: 2, name: 'Astrology', icon: Star });
-    }
-
-    // Skip numerology if user already has birth data and numerology analysis is completed
-    if (consents.allow_numerology && !(numerologyData.birthDate && numerologyData.fullBirthName)) {
-      insights.push({ step: 3, name: 'Numerology', icon: Hash });
-    }
-
-    if (consents.allow_handwriting) {
-      insights.push({ step: 4, name: 'Handwriting', icon: PenTool });
-    }
-
+    if (consents.allow_palmistry) insights.push({ step: 1, name: 'Palmistry', icon: Hand });
+    if (consents.allow_astrology) insights.push({ step: 2, name: 'Astrology', icon: Star });
+    if (consents.allow_numerology) insights.push({ step: 3, name: 'Numerology', icon: Hash });
+    if (consents.allow_handwriting) insights.push({ step: 4, name: 'Handwriting', icon: PenTool });
+    
     // Always add voice analysis as final step if any spiritual insights are enabled
     if (insights.length > 0) {
       insights.push({ step: 5, name: 'Voice Analysis', icon: Mic });
     }
-
+    
     return insights;
   };
 
@@ -885,98 +615,15 @@ const SpiritualDataCollection: React.FC = () => {
           leftPalmPreview: result
         }));
       } else {
-        setPalmistryData(prev => ({
-          ...prev,
+        setPalmistryData(prev => ({ 
+          ...prev, 
           rightPalmImage: file,
           rightPalmPreview: result
         }));
       }
     };
     reader.readAsDataURL(file);
-
-    // Trigger background analysis when palm images are uploaded
-    setTimeout(() => {
-      startBackgroundPalmAnalysis();
-    }, 500); // Small delay to ensure state is updated
   };
-
-  // Hand detection camera functionality
-  const handleHandDetectionCapture = (file: File) => {
-    if (showHandDetectionCamera) {
-      handleImageUpload(file, showHandDetectionCamera);
-      setShowHandDetectionCamera(null);
-    }
-  };
-
-  const handleHandDetectionCancel = () => {
-    setShowHandDetectionCamera(null);
-  };
-
-  // Face camera functionality
-  const handleFaceCameraCapture = (file: File) => {
-    handleAdditionalImageUpload(file, 'face');
-    setShowFaceCamera(false);
-  };
-
-  const handleFaceCameraCancel = () => {
-    setShowFaceCamera(false);
-  };
-
-  // Background palm analysis functionality
-  const startBackgroundPalmAnalysis = async () => {
-    if (!user || !palmistryData.leftPalmImage && !palmistryData.rightPalmImage) return;
-
-    // Don't start if already processing or completed
-    if (backgroundAnalysis.palmistry.status !== 'idle') return;
-
-    console.log('🤲 Starting background palm analysis...');
-    setBackgroundAnalysis(prev => ({
-      ...prev,
-      palmistry: { status: 'processing', progress: 10 }
-    }));
-
-    try {
-      const effectiveCoupleId = coupleId || user.id;
-
-      // Start analysis in background without blocking the UI
-      setTimeout(async () => {
-        try {
-          setBackgroundAnalysis(prev => ({
-            ...prev,
-            palmistry: { status: 'processing', progress: 50 }
-          }));
-
-          // Start enhancement process in background
-          await enhancePredictionsOnPalmistryComplete(user.id, palmistryData);
-
-          console.log('✅ Background palm analysis completed');
-          setBackgroundAnalysis(prev => ({
-            ...prev,
-            palmistry: { status: 'completed', progress: 100 }
-          }));
-        } catch (error) {
-          console.error('❌ Background palm analysis failed:', error);
-          setBackgroundAnalysis(prev => ({
-            ...prev,
-            palmistry: { status: 'idle', progress: 0 }
-          }));
-        }
-      }, 2000); // Start after 2 seconds to not block UI
-
-      setBackgroundAnalysis(prev => ({
-        ...prev,
-        palmistry: { status: 'processing', progress: 20 }
-      }));
-
-    } catch (error) {
-      console.error('Failed to start background palm analysis:', error);
-      setBackgroundAnalysis(prev => ({
-        ...prev,
-        palmistry: { status: 'idle', progress: 0 }
-      }));
-    }
-  };
-
 
   const handleAdditionalImageUpload = (file: File, type: 'handwriting' | 'face') => {
     const reader = new FileReader();
@@ -1022,10 +669,7 @@ const SpiritualDataCollection: React.FC = () => {
                 Spiritual Insights Collection
               </h1>
               <p className="text-purple-100">
-                {coupleId
-                  ? `Partner ${partnerLabel} - Comprehensive spiritual analysis for deeper relationship understanding`
-                  : 'Personal spiritual insights for self-discovery and growth'
-                }
+                Partner {partnerLabel} - Comprehensive spiritual analysis for deeper relationship understanding
               </p>
               
               {enabledInsights.length > 0 && (
@@ -1065,40 +709,9 @@ const SpiritualDataCollection: React.FC = () => {
                     Professional Palmistry Analysis
                   </h2>
                   <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-                    Our certified palmists will analyse your hand features to reveal personality traits,
+                    Our certified palmists will analyse your hand features to reveal personality traits, 
                     relationship patterns, and compatibility insights.
                   </p>
-
-                  {/* Background Analysis Status */}
-                  {backgroundAnalysis.palmistry.status === 'processing' && (
-                    <div className="mt-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-lg p-4">
-                      <div className="flex items-center gap-3">
-                        <Loader className="h-4 w-4 animate-spin text-teal-600" />
-                        <div className="flex-1">
-                          <p className="text-sm text-teal-800 dark:text-teal-200 font-medium">
-                            Palm analysis in progress...
-                          </p>
-                          <div className="w-full bg-teal-200 dark:bg-teal-800 rounded-full h-2 mt-2">
-                            <div
-                              className="bg-teal-600 h-2 rounded-full transition-all duration-300"
-                              style={{ width: `${backgroundAnalysis.palmistry.progress}%` }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {backgroundAnalysis.palmistry.status === 'completed' && (
-                    <div className="mt-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle className="h-4 w-4 text-green-600" />
-                        <p className="text-sm text-green-800 dark:text-green-200 font-medium">
-                          Palm analysis completed! Your insights are ready.
-                        </p>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* Dominant Hand Selection */}
@@ -1114,8 +727,8 @@ const SpiritualDataCollection: React.FC = () => {
                         onClick={() => setPalmistryData(prev => ({ ...prev, dominantHand: hand }))}
                         className={`p-4 border-2 rounded-lg transition-colors ${
                           palmistryData.dominantHand === hand
-                            ? 'border-amber-600 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400'
-                            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 text-gray-900 dark:text-gray-100'
+                            ? 'border-amber-600 bg-amber-50 dark:bg-amber-900/20 text-amber-600'
+                            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'
                         }`}
                       >
                         <Hand className={`h-8 w-8 mx-auto mb-2 ${hand === 'left' ? 'scale-x-[-1]' : ''}`} />
@@ -1161,14 +774,19 @@ const SpiritualDataCollection: React.FC = () => {
                             <Camera className="h-8 w-8 text-gray-400 mx-auto mb-2" />
                             
                             {/* Camera option */}
-                            <button
-                              type="button"
-                              onClick={() => setShowHandDetectionCamera('left')}
-                              className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-amber-700 transition-colors"
-                            >
-                              <Camera className="h-4 w-4 inline mr-2" />
-                              Take Photo
-                            </button>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'left')}
+                              className="hidden"
+                              id="left-palm-camera"
+                            />
+                            <label htmlFor="left-palm-camera" className="cursor-pointer block">
+                              <div className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-amber-700 transition-colors">
+                                📷 Take Photo
+                              </div>
+                            </label>
                             
                             {/* File upload option */}
                             <input
@@ -1216,14 +834,19 @@ const SpiritualDataCollection: React.FC = () => {
                             <Camera className="h-8 w-8 text-gray-400 mx-auto mb-2" />
                             
                             {/* Camera option */}
-                            <button
-                              type="button"
-                              onClick={() => setShowHandDetectionCamera('right')}
-                              className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-amber-700 transition-colors"
-                            >
-                              <Camera className="h-4 w-4 inline mr-2" />
-                              Take Photo
-                            </button>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'right')}
+                              className="hidden"
+                              id="right-palm-camera"
+                            />
+                            <label htmlFor="right-palm-camera" className="cursor-pointer block">
+                              <div className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-amber-700 transition-colors">
+                                📷 Take Photo
+                              </div>
+                            </label>
                             
                             {/* File upload option */}
                             <input
@@ -1254,19 +877,20 @@ const SpiritualDataCollection: React.FC = () => {
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                         Have you had palm readings before?
                       </label>
-                      <StyledSelect
+                      <select
                         value={palmistryData.palmistryQuestions.palmReading}
                         onChange={(e) => setPalmistryData(prev => ({
                           ...prev,
                           palmistryQuestions: { ...prev.palmistryQuestions, palmReading: e.target.value }
                         }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white"
                       >
-                        <StyledOption value="">Select an option</StyledOption>
-                        <StyledOption value="never">Never had a reading</StyledOption>
-                        <StyledOption value="once">Had one reading before</StyledOption>
-                        <StyledOption value="multiple">Had multiple readings</StyledOption>
-                        <StyledOption value="experienced">Very experienced with palmistry</StyledOption>
-                      </StyledSelect>
+                        <option value="">Select an option</option>
+                        <option value="never">Never had a reading</option>
+                        <option value="once">Had one reading before</option>
+                        <option value="multiple">Had multiple readings</option>
+                        <option value="experienced">Very experienced with palmistry</option>
+                      </select>
                     </div>
 
                     <div>
@@ -1351,17 +975,13 @@ const SpiritualDataCollection: React.FC = () => {
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                         Birth Date *
                       </label>
-                      <BirthDatePicker
+                      <input
+                        type="date"
                         value={astrologyData.birthDate}
-                        onChange={(value) => setAstrologyData(prev => ({ ...prev, birthDate: value }))}
-                        placeholder="Select your birth date"
+                        onChange={(e) => setAstrologyData(prev => ({ ...prev, birthDate: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
                         required
                       />
-                      {astrologyData.birthDate && (
-                        <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                          ✓ Using existing birth date from your profile
-                        </p>
-                      )}
                     </div>
 
                     <div>
@@ -1529,17 +1149,13 @@ const SpiritualDataCollection: React.FC = () => {
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                         Birth Date *
                       </label>
-                      <BirthDatePicker
+                      <input
+                        type="date"
                         value={numerologyData.birthDate}
-                        onChange={(value) => setNumerologyData(prev => ({ ...prev, birthDate: value }))}
-                        placeholder="Select your birth date"
+                        onChange={(e) => setNumerologyData(prev => ({ ...prev, birthDate: e.target.value }))}
+                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
                         required
                       />
-                      {numerologyData.birthDate && (
-                        <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                          ✓ Using existing birth date from your profile
-                        </p>
-                      )}
                     </div>
                   </div>
 
@@ -1903,57 +1519,21 @@ const SpiritualDataCollection: React.FC = () => {
                   <div className="border rounded-xl p-4">
                     <h4 className="font-medium text-gray-900 dark:text-white mb-2">Upload Face Photo (optional)</h4>
                     {handwritingData.faceImagePreview ? (
-                      <div className="space-y-3">
-                        <img src={handwritingData.faceImagePreview} alt="Face preview" className="w-full h-40 object-cover rounded-lg" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const input = document.createElement('input');
-                            input.type = 'file';
-                            input.accept = 'image/*';
-                            input.onchange = (e) => {
-                              const f = (e.target as HTMLInputElement).files?.[0];
-                              if (f) handleAdditionalImageUpload(f, 'face');
-                            };
-                            input.click();
-                          }}
-                          className="text-sm text-teal-600 hover:text-teal-700"
-                        >
-                          Change Photo
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <Camera className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-
-                        {/* Camera option */}
-                        <button
-                          type="button"
-                          onClick={() => setShowFaceCamera(true)}
-                          className="bg-teal-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-teal-700 transition-colors w-full mb-2"
-                        >
-                          <Camera className="h-4 w-4 inline mr-2" />
-                          Take Photo
-                        </button>
-
-                        {/* File upload option */}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          id="face-photo"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) handleAdditionalImageUpload(f, 'face');
-                          }}
-                        />
-                        <label htmlFor="face-photo" className="cursor-pointer block">
-                          <div className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 text-center">
-                            📁 Choose from Gallery
-                          </div>
-                        </label>
-                      </div>
-                    )}
+                      <img src={handwritingData.faceImagePreview} alt="Face preview" className="w-full h-40 object-cover rounded-lg mb-3" />
+                    ) : null}
+                    <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+                      <Camera className="h-4 w-4" />
+                      <span>Select Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleAdditionalImageUpload(f, 'face');
+                        }}
+                      />
+                    </label>
                   </div>
                 </div>
 
@@ -2232,7 +1812,7 @@ const SpiritualDataCollection: React.FC = () => {
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-2 ${
                           isCompleted ? 'bg-green-600 text-white' :
                           isActive ? 'bg-teal-600 text-white' :
-                          'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+                          'bg-gray-200 dark:bg-gray-600 text-gray-500'
                         }`}>
                           {isCompleted ? (
                             <CheckCircle className="h-6 w-6" />
@@ -2252,26 +1832,9 @@ const SpiritualDataCollection: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Hand Detection Camera Modal */}
-      {showHandDetectionCamera && (
-        <HandDetectionCamera
-          hand={showHandDetectionCamera}
-          onCapture={handleHandDetectionCapture}
-          onCancel={handleHandDetectionCancel}
-        />
-      )}
-
-      {/* Face Camera Modal */}
-      {showFaceCamera && (
-        <FaceCamera
-          onCapture={handleFaceCameraCapture}
-          onCancel={handleFaceCameraCancel}
-        />
-      )}
-
+      
       {/* Acharya Spiritual Advisor Chat Widget */}
-      <AcharyaChatWidget
+      <AcharyaChatWidget 
         position="bottom-right"
         theme="traditional"
       />

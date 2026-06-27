@@ -14,15 +14,12 @@ import Resources from '../Resources';
 import Contact from '../Contact';
 import Footer from '../Footer';
 import AuthModal from '../AuthModal';
-import { supabase } from '../../lib/supabase';
-import { initializeIndividualUserProfile } from '../../lib/database';
 import { Shield, Target, BarChart3, ArrowRight, CheckCircle, Star, Users as UsersIcon, Clock, Heart, AlertTriangle, Award, TrendingUp } from 'lucide-react';
 
 const CouplesLanding: React.FC = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Component logging
   const logger = useComponentLogger({ 
@@ -52,10 +49,10 @@ const CouplesLanding: React.FC = () => {
 
   const handleGetStarted = () => {
     logger.logInteraction('GET_STARTED_CLICKED', { hasUser: !!user });
-
+    
     if (user) {
       logger.logInteraction('NAVIGATE_TO_DASHBOARD', { userId: user.id });
-      navigate('/dashboard-selector');
+      navigate('/dashboard');
     } else {
       logger.logInteraction('NAVIGATE_TO_REGISTER');
       navigate('/register');
@@ -86,59 +83,33 @@ const CouplesLanding: React.FC = () => {
   
   // Add useEffect to handle navigation after user state changes
   React.useEffect(() => {
-    if (user && !isLoggingOut) {
+    if (user) {
       console.log('User state updated after auth, navigating based on role:', user.role);
-
+      
       // Navigate immediately when user state is available
       if (user.role === 'coach' || user.role === 'admin') {
         console.log('Navigating coach to dashboard');
         navigate('/coach/dashboard');
       } else {
-        // Check if user has an individual profile → route to individual dashboard
-        // If no profile exists, create one (every user is treated as individual)
-        supabase
-          .from('individual_user_profiles')
-          .select('id')
-          .eq('user_id', user.id)
-          .maybeSingle()
-          .then(async ({ data }) => {
-            if (data) {
-              console.log('Navigating individual user to individual dashboard');
-              navigate('/individual/dashboard');
-            } else {
-              // Create individual profile for new users
-              try {
-                await initializeIndividualUserProfile(user.id);
-                console.log('Created individual profile, navigating to onboarding');
-                navigate('/onboarding');
-              } catch (err) {
-                console.warn('Failed to create individual profile:', err);
-                navigate('/individual/dashboard');
-              }
-            }
-          })
-          .catch(() => {
-            navigate('/dashboard-selector');
-          });
+        console.log('Navigating couple to dashboard');
+        navigate('/dashboard');
       }
-
+      
       // Close auth modal if it's open
       setShowAuthModal(false);
     }
-  }, [user, navigate, isLoggingOut]);
+  }, [user, navigate]);
 
   const handleLogout = async () => {
     logger.logInteraction('LOGOUT_CLICKED', { userId: user?.id });
     const endTimer = logger.startTimer('LOGOUT_PROCESS');
-
+    
     try {
-      setIsLoggingOut(true); // Prevent auto-redirect during logout
       await signOut();
       logger.logInteraction('LOGOUT_SUCCESS');
-      // Navigation handled by AuthContext
+      navigate('/');
     } catch (error) {
       logger.logError(error as Error, 'LOGOUT_FAILED');
-      setIsLoggingOut(false); // Reset on error
     } finally {
       endTimer();
     }
@@ -164,14 +135,14 @@ const CouplesLanding: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between">
               <div className="text-sm">
-                <span className="font-semibold text-white drop-shadow-sm">Already have an account?</span>
+                <span className="font-medium">Already have an account?</span>
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleLogin}
                   className="bg-white/20 hover:bg-white/30 text-white px-4 py-1 rounded-lg text-sm font-medium transition-colors"
                 >
-                  Login
+                  Couple Login
                 </button>
                 <button
                   onClick={() => navigate('/coach/login')}
@@ -524,11 +495,11 @@ const FreeAssessmentSection = () => {
           <div className="flex justify-center gap-6 text-sm">
             <div className="flex items-center gap-1">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="text-gray-800 font-medium">Singles Welcome</span>
+              <span>Singles Welcome</span>
             </div>
             <div className="flex items-center gap-1">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="text-gray-800 font-medium">Relationship Preparation</span>
+              <span>Relationship Preparation</span>
             </div>
           </div>
         </div>

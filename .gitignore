@@ -256,30 +256,6 @@ monitoring-*.js
 metrics-*.json
 
 # ================================================================
-# ARCHIVED / STALE FILES
-# ================================================================
-
-# Archive directory (old docs, scripts moved here during cleanup)
-archive/
-
-# Stale Playwright configs (only playwright.config.ts is used)
-playwright-*.config.ts
-playwright.e2e.*.config.ts
-
-# Stale root-level scripts (should be in scripts/ directory)
-check-commit.sh
-check-tables.js
-deploy-edge-function.sh
-fix-environment.js
-test-db-connection.cjs
-test-supabase-connection.cjs
-test-performance-report.txt
-
-# Stale ML/security directories (not part of app)
-ml-training/
-security-audit/
-
-# ================================================================
 # MISCELLANEOUS
 # ================================================================
 
@@ -301,23 +277,6 @@ TODO.md
 SCRATCH.md
 notes.txt
 todo.txt
-
-# ================================================================
-# CLAUDE FLOW / AI TOOLING
-# ================================================================
-
-.claude/settings.local.json
-.mcp.json
-claude-flow.config.json
-claude-flow
-.swarm/
-.hive-mind/
-.claude-flow/
-memory/
-coordination/
-hive-mind-prompt-*.txt
-agent-*.json
-.cursorrules
 
 # ================================================================
 # END OF GITIGNORE

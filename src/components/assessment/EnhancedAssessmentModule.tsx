@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import * as database from '../../lib/database';
 import { callTherapyOperation } from '../../lib/database';
-import { calculateMBTIType, calculateValuesProfile } from '../../lib/analysis-service';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Assessment, Question, Submission, Response } from '../../types/database';
 
@@ -286,16 +285,14 @@ const EnhancedAssessmentModule: React.FC = () => {
     // If core section completed, unlock all other sections
     if (currentSection === 'core') {
       setUnlockedSections(new Set(assessmentSections.map(s => s.id)));
-    }
-
-    // Process MBTI scoring when MBTI section is completed
-    if (currentSection === 'mbti') {
-      await processPersonalityResults();
-    }
-
-    // Process Values scoring when values section is completed
-    if (currentSection === 'values') {
-      await processValuesResults();
+      
+      // Calculate and display basic compatibility
+      setShowSectionComplete(true);
+      
+      // Process MBTI if completed
+      if (currentSection === 'mbti') {
+        await processPersonalityResults();
+      }
     }
 
     // Show section complete animation
@@ -317,70 +314,21 @@ const EnhancedAssessmentModule: React.FC = () => {
     if (!submission || !user) return;
 
     try {
-      // Calculate MBTI type locally from collected responses
-      const mbtiResponses = Object.entries(responses)
-        .filter(([qId]) => {
-          // MBTI questions are typically in the personality/mbti section
-          return true; // Include all responses; calculateMBTIType handles filtering
-        })
-        .map(([questionId, value]) => ({
-          questionId,
-          value: typeof value === 'number' ? value : parseInt(String(value), 10) || 3,
-        }));
-
-      const mbtiResult = calculateMBTIType(mbtiResponses);
-
-      // Save MBTI results to assessment_results table
-      await database.supabase
-        .from('assessment_results')
-        .upsert({
-          user_id: user.id,
+      // Trigger personality calculation via edge function
+      const { data, error } = await database.supabase.functions.invoke('process-personality', {
+        body: {
           submission_id: submission.id,
-          result_type: 'mbti',
-          result_data: mbtiResult,
-          created_at: new Date().toISOString(),
-        }, { onConflict: 'user_id,result_type' });
+          user_id: user.id,
+          couple_id: coupleId
+        }
+      });
 
-      setPersonalityResults(mbtiResult);
+      if (!error && data) {
+        setPersonalityResults(data);
+      }
     } catch (error) {
       console.error('Failed to process personality results:', error);
     }
-  };
-
-  const processValuesResults = async () => {
-    if (!submission || !user) return;
-
-    try {
-      const valuesResponses = Object.entries(responses).map(([questionId, value]) => ({
-        questionId,
-        category: guessValuesCategoryFromId(questionId),
-        value: typeof value === 'number' ? value : parseInt(String(value), 10) || 3,
-      }));
-
-      const valuesResult = calculateValuesProfile(valuesResponses);
-
-      await database.supabase
-        .from('assessment_results')
-        .upsert({
-          user_id: user.id,
-          submission_id: submission.id,
-          result_type: 'values',
-          result_data: valuesResult,
-          created_at: new Date().toISOString(),
-        }, { onConflict: 'user_id,result_type' });
-    } catch (error) {
-      console.error('Failed to process values results:', error);
-    }
-  };
-
-  const guessValuesCategoryFromId = (questionId: string): string => {
-    const categories = [
-      'family_relationships', 'career_achievement', 'financial_security',
-      'personal_growth', 'adventure_excitement', 'health_wellness',
-      'social_impact', 'creative_expression'
-    ];
-    const idx = parseInt(questionId.replace(/\D/g, ''), 10) || 0;
-    return categories[idx % categories.length];
   };
 
   const renderQuestionInput = (question: Question) => {

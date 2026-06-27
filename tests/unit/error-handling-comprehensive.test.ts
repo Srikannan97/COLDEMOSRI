@@ -1,5 +1,5 @@
 /**
- * Comprehensive Error Handling Unit Tests
+ * Comprehensive Error Handling Unit Tests  
  * Tests for database errors, network failures, and edge cases
  * Focus: RLS policies, auth failures, constraint violations
  */
@@ -14,69 +14,15 @@ import {
   callTherapyOperation
 } from '../../src/lib/database';
 
-// Mock Supabase client with explicit factory
-jest.mock('../../src/lib/supabase', () => ({
-  supabase: {
-    from: jest.fn(),
-    auth: {
-      getSession: jest.fn(),
-    },
-    storage: {
-      from: jest.fn(),
-    },
-    rpc: jest.fn(),
-    supabaseUrl: 'https://test.supabase.co',
-    supabaseKey: 'test-key'
-  }
-}));
-
-jest.mock('../../src/lib/logger', () => ({
-  logger: {
-    info: jest.fn(),
-    error: jest.fn(),
-    warn: jest.fn(),
-    debug: jest.fn(),
-    performance: jest.fn()
-  }
-}));
-
+// Mock external dependencies
+jest.mock('../../src/lib/supabase');
+jest.mock('../../src/lib/logger');
 global.fetch = jest.fn();
-
-// ── Mock chain helpers matching real Supabase fluent API patterns ──
-
-/** createSubmission first SELECT: .from().select().eq().eq().single() */
-const mockSelectEqEqSingle = (result: { data: any; error: any }) => ({
-  select: jest.fn().mockReturnValue({
-    eq: jest.fn().mockReturnValue({
-      eq: jest.fn().mockReturnValue({
-        single: jest.fn().mockResolvedValue(result)
-      })
-    })
-  })
-});
-
-/** createSubmission INSERT: .from().insert().select().single() */
-const mockInsertSelectSingle = (result: { data: any; error: any }) => ({
-  insert: jest.fn().mockReturnValue({
-    select: jest.fn().mockReturnValue({
-      single: jest.fn().mockResolvedValue(result)
-    })
-  })
-});
-
-/** saveConsents UPSERT: .from().upsert().select().single() */
-const mockUpsertSelectSingle = (result: { data: any; error: any }) => ({
-  upsert: jest.fn().mockReturnValue({
-    select: jest.fn().mockReturnValue({
-      single: jest.fn().mockResolvedValue(result)
-    })
-  })
-});
 
 describe('Comprehensive Error Handling Tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-
+    
     // Default auth session
     (supabase.auth.getSession as jest.Mock).mockResolvedValue({
       data: {
@@ -92,48 +38,42 @@ describe('Comprehensive Error Handling Tests', () => {
     jest.resetAllMocks();
   });
 
-  // ── Database Constraint Violations ──
-  // These test real functions (createSubmission, saveConsents) that use supabase.from chains
-
   describe('Database Constraint Violation Errors', () => {
-    it('should handle unique constraint violations (23505)', async () => {
-      // createSubmission: first SELECT returns PGRST116 (not found), then INSERT fails
-      (supabase.from as jest.Mock)
-        .mockReturnValueOnce(mockSelectEqEqSingle({
-          data: null,
-          error: { code: 'PGRST116', message: 'No rows found' }
-        }))
-        .mockReturnValueOnce(mockInsertSelectSingle({
-          data: null,
-          error: {
-            code: '23505',
-            message: 'duplicate key value violates unique constraint',
-            details: 'Key (assessment_id, user_id) already exists'
-          }
-        }));
+    it('should handle unique constraint violations gracefully', async () => {
+      // Mock unique constraint violation (23505)
+      (supabase.from as jest.Mock).mockReturnValue({
+        insert: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            single: jest.fn().mockRejectedValue({
+              code: '23505',
+              message: 'duplicate key value violates unique constraint',
+              details: 'Key (code)=(DUPLICATE) already exists'
+            })
+          })
+        })
+      });
 
       await expect(
-        createSubmission('assessment-123', 'user-123')
+        callTherapyOperation('create_pair_code', { code: 'DUPLICATE' })
       ).rejects.toMatchObject({
         code: '23505',
         message: expect.stringContaining('duplicate key')
       });
     });
 
-    it('should handle foreign key constraint violations (23503)', async () => {
-      (supabase.from as jest.Mock)
-        .mockReturnValueOnce(mockSelectEqEqSingle({
-          data: null,
-          error: { code: 'PGRST116', message: 'No rows found' }
-        }))
-        .mockReturnValueOnce(mockInsertSelectSingle({
-          data: null,
-          error: {
-            code: '23503',
-            message: 'insert or update on table violates foreign key constraint',
-            details: 'Key (user_id)=(nonexistent-user) is not present in table "user_profiles"'
-          }
-        }));
+    it('should handle foreign key constraint violations', async () => {
+      // Mock foreign key constraint violation (23503)
+      (supabase.from as jest.Mock).mockReturnValue({
+        insert: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            single: jest.fn().mockRejectedValue({
+              code: '23503',
+              message: 'insert or update on table violates foreign key constraint',
+              details: 'Key (user_id)=(nonexistent-user) is not present in table "user_profiles"'
+            })
+          })
+        })
+      });
 
       await expect(
         createSubmission('assessment-123', 'nonexistent-user')
@@ -143,41 +83,43 @@ describe('Comprehensive Error Handling Tests', () => {
       });
     });
 
-    it('should handle check constraint violations (23514)', async () => {
-      // saveConsents uses upsert chain
-      (supabase.from as jest.Mock).mockReturnValue(
-        mockUpsertSelectSingle({
-          data: null,
-          error: {
-            code: '23514',
-            message: 'new row violates check constraint',
-            details: 'Failing row contains invalid enum value'
-          }
+    it('should handle check constraint violations', async () => {
+      // Mock check constraint violation (23514)
+      (supabase.from as jest.Mock).mockReturnValue({
+        insert: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            single: jest.fn().mockRejectedValue({
+              code: '23514',
+              message: 'new row violates check constraint',
+              details: 'Failing row contains invalid enum value'
+            })
+          })
         })
-      );
+      });
 
       await expect(
-        saveConsents('couple-123', 'user-123', { data_sharing: 'invalid_value' as any })
+        saveConsents('couple-123', 'user-123', { 
+          data_sharing: 'invalid_value' as any 
+        })
       ).rejects.toMatchObject({
         code: '23514',
         message: expect.stringContaining('check constraint')
       });
     });
 
-    it('should handle not null constraint violations (23502)', async () => {
-      (supabase.from as jest.Mock)
-        .mockReturnValueOnce(mockSelectEqEqSingle({
-          data: null,
-          error: { code: 'PGRST116', message: 'No rows found' }
-        }))
-        .mockReturnValueOnce(mockInsertSelectSingle({
-          data: null,
-          error: {
-            code: '23502',
-            message: 'null value in column violates not-null constraint',
-            details: 'Column "required_field" cannot be null'
-          }
-        }));
+    it('should handle not null constraint violations', async () => {
+      // Mock not null constraint violation (23502)
+      (supabase.from as jest.Mock).mockReturnValue({
+        insert: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            single: jest.fn().mockRejectedValue({
+              code: '23502',
+              message: 'null value in column violates not-null constraint',
+              details: 'Column "required_field" cannot be null'
+            })
+          })
+        })
+      });
 
       await expect(
         createSubmission('assessment-123', null as any)
@@ -188,68 +130,61 @@ describe('Comprehensive Error Handling Tests', () => {
     });
   });
 
-  // ── RLS Policy Errors ──
-
   describe('RLS Policy Error Handling', () => {
     it('should handle infinite recursion in RLS policies (42P17)', async () => {
-      // createSubmission: first SELECT returns 42P17 with infinite recursion
-      (supabase.from as jest.Mock).mockReturnValue(
-        mockSelectEqEqSingle({
-          data: null,
-          error: {
-            code: '42P17',
-            message: 'infinite recursion detected in policy for relation "couple_members"',
-            hint: 'Check for circular references in RLS policies'
-          }
+      (supabase.from as jest.Mock).mockReturnValue({
+        select: jest.fn().mockRejectedValue({
+          code: '42P17',
+          message: 'infinite recursion detected in policy for relation "couple_members"',
+          hint: 'Check for circular references in RLS policies'
         })
-      );
+      });
 
       await expect(
         createSubmission('assessment-123', 'user-123')
       ).rejects.toThrow('Database policy error: The couple_members table has recursive policies. Please contact support.');
     });
 
-    it('should handle permission denied (42501) on createSubmission insert', async () => {
-      // First SELECT returns PGRST116, then INSERT fails with 42501
-      (supabase.from as jest.Mock)
-        .mockReturnValueOnce(mockSelectEqEqSingle({
-          data: null,
-          error: { code: 'PGRST116', message: 'No rows found' }
-        }))
-        .mockReturnValueOnce(mockInsertSelectSingle({
-          data: null,
-          error: {
+    it('should handle permission denied errors from RLS', async () => {
+      (supabase.from as jest.Mock).mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          eq: jest.fn().mockRejectedValue({
             code: '42501',
             message: 'permission denied for table',
             details: 'RLS policy violation'
-          }
-        }));
+          })
+        })
+      });
 
       await expect(
         createSubmission('assessment-123', 'unauthorized-user')
-      ).rejects.toThrow('Authentication required: Please sign in to continue with the assessment.');
+      ).rejects.toMatchObject({
+        code: '42501',
+        message: expect.stringContaining('permission denied')
+      });
     });
 
-    it('should handle RLS permission errors on saveConsents', async () => {
-      (supabase.from as jest.Mock).mockReturnValue(
-        mockUpsertSelectSingle({
-          data: null,
-          error: {
-            code: '42501',
-            message: 'policy violation: permission denied for table consents',
-            details: 'RLS check failed'
-          }
+    it('should handle RLS policy evaluation errors', async () => {
+      (supabase.from as jest.Mock).mockReturnValue({
+        insert: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            single: jest.fn().mockRejectedValue({
+              code: 'P0001',
+              message: 'RLS policy evaluation failed',
+              details: 'Cannot evaluate security policy expression'
+            })
+          })
         })
-      );
+      });
 
       await expect(
         saveConsents('couple-123', 'user-123', {})
-      ).rejects.toThrow('Permission denied: Unable to save consent preferences');
+      ).rejects.toMatchObject({
+        code: 'P0001',
+        message: expect.stringContaining('RLS policy evaluation')
+      });
     });
   });
-
-  // ── Network & Connectivity ──
-  // These test callTherapyOperation which uses fetch
 
   describe('Network and Connectivity Errors', () => {
     it('should handle network timeouts', async () => {
@@ -294,8 +229,6 @@ describe('Comprehensive Error Handling Tests', () => {
       ).rejects.toThrow('unable to verify the first certificate');
     });
   });
-
-  // ── Authentication & Authorization ──
 
   describe('Authentication and Authorization Errors', () => {
     it('should handle expired JWT tokens', async () => {
@@ -354,34 +287,33 @@ describe('Comprehensive Error Handling Tests', () => {
     });
   });
 
-  // ── File Upload Errors ──
-  // uploadFile uses supabase.storage.from(bucket).upload() which resolves to { data, error }
-
   describe('File Upload Error Scenarios', () => {
     it('should handle file size limit exceeded', async () => {
       (supabase.storage.from as jest.Mock).mockReturnValue({
-        upload: jest.fn().mockResolvedValue({
-          data: null,
-          error: { message: 'Payload too large', statusCode: '413' }
+        upload: jest.fn().mockRejectedValue({
+          error: 'Payload too large',
+          message: 'File size exceeds maximum allowed size',
+          statusCode: '413'
         })
       });
 
-      const largeFile = new File(['x'.repeat(1024)], 'large.jpg', {
+      const largeFile = new File(['x'.repeat(50 * 1024 * 1024)], 'large.jpg', {
         type: 'image/jpeg'
       });
 
       await expect(
         uploadFile('test-bucket', 'path/file.jpg', largeFile)
       ).rejects.toMatchObject({
-        message: 'Payload too large'
+        error: 'Payload too large'
       });
     });
 
     it('should handle invalid file types', async () => {
       (supabase.storage.from as jest.Mock).mockReturnValue({
-        upload: jest.fn().mockResolvedValue({
-          data: null,
-          error: { message: 'File type not allowed', statusCode: '400' }
+        upload: jest.fn().mockRejectedValue({
+          error: 'Invalid file type',
+          message: 'File type not allowed',
+          statusCode: '400'
         })
       });
 
@@ -392,15 +324,16 @@ describe('Comprehensive Error Handling Tests', () => {
       await expect(
         uploadFile('profile-images', 'path/script.exe', invalidFile)
       ).rejects.toMatchObject({
-        message: 'File type not allowed'
+        error: 'Invalid file type'
       });
     });
 
     it('should handle storage quota exceeded', async () => {
       (supabase.storage.from as jest.Mock).mockReturnValue({
-        upload: jest.fn().mockResolvedValue({
-          data: null,
-          error: { message: 'Account has exceeded storage limits', statusCode: '413' }
+        upload: jest.fn().mockRejectedValue({
+          error: 'Storage quota exceeded',
+          message: 'Account has exceeded storage limits',
+          statusCode: '413'
         })
       });
 
@@ -409,15 +342,16 @@ describe('Comprehensive Error Handling Tests', () => {
       await expect(
         uploadFile('test-bucket', 'path/test.jpg', file)
       ).rejects.toMatchObject({
-        message: expect.stringContaining('exceeded storage limits')
+        error: 'Storage quota exceeded'
       });
     });
 
     it('should handle bucket not found errors', async () => {
       (supabase.storage.from as jest.Mock).mockReturnValue({
-        upload: jest.fn().mockResolvedValue({
-          data: null,
-          error: { message: 'The specified bucket does not exist', statusCode: '404' }
+        upload: jest.fn().mockRejectedValue({
+          error: 'Bucket not found',
+          message: 'The specified bucket does not exist',
+          statusCode: '404'
         })
       });
 
@@ -426,15 +360,13 @@ describe('Comprehensive Error Handling Tests', () => {
       await expect(
         uploadFile('nonexistent-bucket', 'path/test.jpg', file)
       ).rejects.toMatchObject({
-        message: expect.stringContaining('bucket does not exist')
+        error: 'Bucket not found'
       });
     });
   });
 
-  // ── Data Validation ──
-
   describe('Data Validation Errors', () => {
-    it('should handle malformed JSON in server operations', async () => {
+    it('should handle malformed JSON in requests', async () => {
       (global.fetch as jest.Mock).mockResolvedValue({
         ok: false,
         status: 400,
@@ -449,7 +381,7 @@ describe('Comprehensive Error Handling Tests', () => {
       ).rejects.toThrow('Invalid JSON');
     });
 
-    it('should handle missing required fields in server operations', async () => {
+    it('should handle missing required fields', async () => {
       (global.fetch as jest.Mock).mockResolvedValue({
         ok: false,
         status: 400,
@@ -465,18 +397,18 @@ describe('Comprehensive Error Handling Tests', () => {
       ).rejects.toThrow('Missing required fields');
     });
 
-    it('should handle data type validation errors on createSubmission', async () => {
-      // First SELECT fails with type error
-      (supabase.from as jest.Mock).mockReturnValue(
-        mockSelectEqEqSingle({
-          data: null,
-          error: {
-            code: '22P02',
-            message: 'invalid input syntax for type uuid',
-            details: 'Expected UUID but got string'
-          }
+    it('should handle data type validation errors', async () => {
+      (supabase.from as jest.Mock).mockReturnValue({
+        insert: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            single: jest.fn().mockRejectedValue({
+              code: '22P02',
+              message: 'invalid input syntax',
+              details: 'Expected UUID but got string'
+            })
+          })
         })
-      );
+      });
 
       await expect(
         createSubmission('not-a-uuid', 'also-not-a-uuid')
@@ -487,52 +419,53 @@ describe('Comprehensive Error Handling Tests', () => {
     });
   });
 
-  // ── Concurrent Operation Errors ──
-
   describe('Concurrent Operation Errors', () => {
-    it('should handle deadlock detection (40P01)', async () => {
-      // saveConsents uses upsert
-      (supabase.from as jest.Mock).mockReturnValue(
-        mockUpsertSelectSingle({
-          data: null,
-          error: {
-            code: '40P01',
-            message: 'deadlock detected',
-            details: 'Process deadlock detected and transaction aborted'
-          }
+    it('should handle deadlock detection', async () => {
+      (supabase.from as jest.Mock).mockReturnValue({
+        update: jest.fn().mockReturnValue({
+          eq: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnValue({
+              single: jest.fn().mockRejectedValue({
+                code: '40P01',
+                message: 'deadlock detected',
+                details: 'Process deadlock detected and transaction aborted'
+              })
+            })
+          })
         })
-      );
+      });
 
       await expect(
-        saveConsents('couple-123', 'user-123', { therapy_consent: true } as any)
+        saveConsents('couple-123', 'user-123', { therapy_consent: true })
       ).rejects.toMatchObject({
         code: '40P01',
         message: expect.stringContaining('deadlock detected')
       });
     });
 
-    it('should handle serialization failures (40001)', async () => {
-      (supabase.from as jest.Mock).mockReturnValue(
-        mockUpsertSelectSingle({
-          data: null,
-          error: {
-            code: '40001',
-            message: 'could not serialize access',
-            details: 'Transaction serialization failure'
-          }
+    it('should handle serialization failures', async () => {
+      (supabase.from as jest.Mock).mockReturnValue({
+        update: jest.fn().mockReturnValue({
+          eq: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnValue({
+              single: jest.fn().mockRejectedValue({
+                code: '40001',
+                message: 'could not serialize access',
+                details: 'Transaction serialization failure'
+              })
+            })
+          })
         })
-      );
+      });
 
       await expect(
-        saveConsents('couple-123', 'user-123', { data_sharing: true } as any)
+        saveConsents('couple-123', 'user-123', { data_sharing: true })
       ).rejects.toMatchObject({
         code: '40001',
         message: expect.stringContaining('could not serialize')
       });
     });
   });
-
-  // ── Rate Limiting ──
 
   describe('Rate Limiting and Quota Errors', () => {
     it('should handle rate limit exceeded errors', async () => {
@@ -567,33 +500,40 @@ describe('Comprehensive Error Handling Tests', () => {
     });
   });
 
-  // ── Error Recovery Patterns ──
-
   describe('Error Recovery Mechanisms', () => {
     it('should implement exponential backoff for retries', async () => {
       let attemptCount = 0;
-
+      const delays: number[] = [];
+      
       (global.fetch as jest.Mock).mockImplementation(async () => {
         attemptCount++;
-
+        const startTime = Date.now();
+        
+        // Simulate retry delay
+        if (attemptCount > 1) {
+          delays.push(Date.now() - startTime);
+        }
+        
         if (attemptCount <= 2) {
           throw new Error('Network error');
         }
-
+        
         return {
           ok: true,
           json: async () => ({ data: { success: true } })
         };
       });
 
-      // Retry wrapper (tests the pattern, not a specific function)
+      // Mock the retry mechanism
       const retryWithBackoff = async (operation: () => Promise<any>, maxRetries = 3) => {
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
           try {
             return await operation();
           } catch (error) {
             if (attempt === maxRetries) throw error;
-            await new Promise(resolve => setTimeout(resolve, 10));
+            
+            const delay = Math.min(1000 * Math.pow(2, attempt - 1), 10000);
+            await new Promise(resolve => setTimeout(resolve, delay));
           }
         }
       };
@@ -602,8 +542,7 @@ describe('Comprehensive Error Handling Tests', () => {
         () => callTherapyOperation('test_operation', {})
       );
 
-      // callTherapyOperation returns result.data from the JSON response
-      expect(result).toEqual({ success: true });
+      expect(result.data.success).toBe(true);
       expect(attemptCount).toBe(3);
     });
 
@@ -612,7 +551,7 @@ describe('Comprehensive Error Handling Tests', () => {
         private failures = 0;
         private state: 'CLOSED' | 'OPEN' | 'HALF_OPEN' = 'CLOSED';
         private lastFailureTime = 0;
-
+        
         constructor(
           private failureThreshold = 5,
           private recoveryTimeout = 60000
@@ -645,7 +584,7 @@ describe('Comprehensive Error Handling Tests', () => {
         private onFailure() {
           this.failures++;
           this.lastFailureTime = Date.now();
-
+          
           if (this.failures >= this.failureThreshold) {
             this.state = 'OPEN';
           }
@@ -653,7 +592,7 @@ describe('Comprehensive Error Handling Tests', () => {
       }
 
       const circuitBreaker = new CircuitBreaker(3, 1000);
-
+      
       // Mock consecutive failures
       (global.fetch as jest.Mock).mockRejectedValue(new Error('Service unavailable'));
 

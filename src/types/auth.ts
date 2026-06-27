@@ -13,6 +13,14 @@ export interface UserProfile {
   role: string;
   first_name?: string;
   last_name?: string;
+  company_name?: string;
+  tier: string;
+  tier_limits: {
+    ai_tools: boolean;
+    campaigns: boolean;
+    max_webinars: number;
+    max_customers: number;
+  };
   created_at: string;
   updated_at: string;
 }
